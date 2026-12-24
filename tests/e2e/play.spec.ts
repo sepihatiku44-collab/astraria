@@ -50,11 +50,19 @@ test('Cleave costs MP and says so when it is not ready', async ({ page, hasTouch
 test('takes damage, is defeated and respawns with full HP', async ({ page, hasTouch }) => {
   test.setTimeout(60_000);
   const player = await TestPlayer.start(page, hasTouch);
-  await player.runTo(700); // between the Mosslings, without fighting back
-  await expect.poll(() => player.meter('HP'), { timeout: 10_000 }).toBeLessThan(120);
-  await expect(page.getByRole('heading', { name: 'You were defeated' })).toBeVisible({
-    timeout: 40_000,
-  });
+  await player.runTo(700);
+  // Hits push the player away, so keep walking back between the Mosslings without fighting
+  const defeat = page.getByRole('heading', { name: 'You were defeated' });
+  let lowest = await player.meter('HP');
+  await expect(async () => {
+    const direction = (await player.status()).x < 700 ? 'right' : 'left';
+    await player.tap(direction, 400);
+    const hp = await player.meter('HP');
+    expect(hp).toBeLessThanOrEqual(lowest); // nothing heals the player
+    lowest = hp;
+    await expect(defeat).toBeVisible({ timeout: 100 });
+  }).toPass({ intervals: [50], timeout: 45_000 });
+  expect(lowest).toBe(0);
   const respawn = page.getByRole('button', { name: 'Respawn' });
   if (hasTouch) await respawn.tap();
   else {
