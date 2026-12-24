@@ -161,6 +161,7 @@ test('everything fits on the screen', async ({ page, hasTouch }) => {
 
   const player = await enter(page, hasTouch, characterAt(1, { count: 3 }));
   await player.runTo(240);
+  if (!hasTouch) await page.setViewportSize({ width: 1000, height: 560 }); // a small window
   const parts = ['.vitals', '.tracker', '.place'];
   if (hasTouch) parts.push('.stick', ...['skill-1', 'item-1', 'interact'].map((n) => `.${n}`));
   else parts.push('.slots', '.help', '.prompt');

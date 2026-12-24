@@ -493,6 +493,13 @@ button.link:active:not(:disabled) {
   font-size: 16px;
   transform: translateX(-50%);
 }
+@media (max-width: 1240px) {
+  /* Below the quest */
+  .help {
+    top: calc(var(--safe-top) + 122px);
+    font-size: 14px;
+  }
+}
 .help kbd:not(:first-child, kbd + kbd) {
   margin-left: 12px;
 }
