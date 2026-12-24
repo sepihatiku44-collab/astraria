@@ -2,7 +2,7 @@
 
 Game 2D side-scrolling pixel art, Action MMORPG, untuk **web browser** dan **telefon (landscape)**.
 
-**Status: Phase 1, boleh dimain offline.** Yang ada sekarang: satu map (Sunleaf Meadow), kelas Warrior
+**Status: Phase 1, boleh dimain offline.** Yang ada sekarang: satu map (Sunleaf Meadow), watak Vanguard
 dengan combo tiga pukulan dan skill Cleave, satu musuh (Mossling), HP/MP, damage, kalah dan respawn,
 HUD, kawalan papan kekunci dan sentuh. Login, simpan kemajuan, bunyi dan multiplayer **belum ada**.
 Rancangan penuh ada dalam [GAME_DESIGN.md](GAME_DESIGN.md), dan kemajuan dalam
@@ -31,7 +31,7 @@ dipaparkan dalam terminal.
 | Lompat               | **Space** (tahan: lebih tinggi) | Butang anak panah                  |
 | Turun dari platform  | **S + Space**                   | Seret ke bawah + butang anak panah |
 | Serang (combo 3x)    | **J**                           | Butang pedang besar                |
-| Skill Cleave (15 MP) | **1**                           | Butang pusingan                    |
+| Skill Cleave (20 MP) | **1**                           | Butang pusingan                    |
 | Pause                | **Esc**                         | Butang pause                       |
 
 Tambah `#debug` di hujung alamat untuk melihat FPS, posisi dan kawasan serangan.

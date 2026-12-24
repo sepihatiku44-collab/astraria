@@ -29,7 +29,7 @@ rare. `parallax` below 1 makes a picture move slower than the ground.
 | -------------------------------- | -------------------------------------------------------- |
 | `combat/hitboxes.ts`             | Size, active time, stagger and knockback of every attack |
 | `classes/`                       | Stats, movement and the combo of a class                 |
-| `skills/`                        | MP cost, cooldown, timing and damage of a skill          |
+| `skills/`                        | MP cost, cooldown, timing and strikes of a skill         |
 | `enemies/`                       | Stats, senses, speeds and the attack of an enemy         |
 
 Distances are in pixels, times in milliseconds, speeds in pixels per second. Hitboxes are measured

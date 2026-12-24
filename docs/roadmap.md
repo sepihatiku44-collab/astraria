@@ -17,14 +17,19 @@ approval before the next one starts.
 
 ## What Phase 1 contains
 
-One map (Sunleaf Meadow), the Warrior with a three-hit combo and Cleave, one enemy (Mossling), HP, MP,
+One map (Sunleaf Meadow), the Vanguard with a three-hit combo and Cleave, one enemy (Mossling), HP, MP,
 damage, defeat and respawn, a HUD, keyboard and touch controls, a pause menu, and first-version pixel
 art. Everything runs in the browser, without a server.
+
+The class table in GAME_DESIGN.md gives the Warrior a greatsword and the Knight a sword and shield. The
+owner's character sheet for the first class shows a sword and shield, so the playable class keeps the ID
+`warrior`, is called Vanguard, and looks like the sheet. How the sheets match the six classes has to be
+decided before Phase 6.
 
 ## Known limits after Phase 1
 
 - Only what is listed above can be done. There is no dodge, level, item, quest, other class or other
-  map, and no sound. Nothing is saved.
+  map, and no sound. The other four heroes on the title screen are pictures only. Nothing is saved.
 - Damage, HP and speeds are a first guess. They need playtesting by people.
 - Phones were tested as emulated screens in Chromium, not on real iPhones or in Safari.
 - Speed was measured in Chromium on a computer: a steady 60 FPS, also with the processor slowed down
