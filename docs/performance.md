@@ -3,7 +3,7 @@
 `npm run build && npm run measure` plays every ultimate in a real browser and writes this table. Run it
 again after a change to drawing or effects.
 
-## Results, 2026-12-24
+## Results of Phase 2, 2026-12-24
 
 Chromium with the screen of an iPhone 14 in landscape (2250 × 1020 real pixels), effects set to High,
 production build, on a 4-core Linux computer **without a graphics card**. "4× slower" is Chromium's own
@@ -31,15 +31,30 @@ change between the two starts a new one.
 **What this does not show:** a real phone. Its graphics chip, heat and battery saver were not measured,
 and neither was Safari. Add `#debug` to the address on the phone to see its real frame rate.
 
+## Phase 3 against Phase 2, 2026-12-24
+
+Both versions one after the other on the same computer, this time with the Supabase stack running next to
+them, so every number is a little higher than above. Vanguard, middle / 95 % of our work per frame:
+
+| What                         | Phase 2                | Phase 3                |
+| ---------------------------- | ---------------------- | ---------------------- |
+| Running                      | 60.0 FPS, 0.8 / 1.3 ms | 60.0 FPS, 0.8 / 1.2 ms |
+| Stormfall Verdict            | 60.0 FPS, 1.0 / 1.5 ms | 60.0 FPS, 1.1 / 1.6 ms |
+| Running, 4× slower           | 60.0 FPS, 3.2 / 5.7 ms | 60.0 FPS, 3.7 / 6.4 ms |
+| Stormfall Verdict, 4× slower | 58.6 FPS, 3.5 / 5.4 ms | 56.4 FPS, 3.8 / 5.4 ms |
+
+Phase 3 adds one draw call for Mira and the objects, and a little work on a slow processor.
+
 ## Size
 
-| Part                                                    | Size                    |
-| ------------------------------------------------------- | ----------------------- |
-| Title screen: React and the menus                       | 240 kB, 76 kB packed    |
-| Game: Phaser, rules and content, loaded after the title | 1,550 kB, 406 kB packed |
-| Pictures of one class: hero + effects                   | 0.3 to 0.5 MB           |
-| Graphics memory for the effects of one class            | 6 to 12 MB              |
-| Music: title / meadow                                   | 0.3 / 0.8 MB            |
+| Part                                                             | Size                    |
+| ---------------------------------------------------------------- | ----------------------- |
+| Title screen: React and the menus                                | 235 kB, 74 kB packed    |
+| Game: Phaser, rules, content, characters, loaded after the title | 1,620 kB, 429 kB packed |
+| Accounts, only in a copy of the game that has them               | 102 kB, 24 kB packed    |
+| Pictures of one class: hero + effects                            | 0.3 to 0.5 MB           |
+| Graphics memory for the effects of one class                     | 6 to 12 MB              |
+| Music: title / meadow                                            | 0.3 / 0.8 MB            |
 
 Only the effects of the chosen class are in memory. Another class replaces them.
 

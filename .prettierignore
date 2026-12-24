@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-accounts
+supabase/functions
 coverage
 playwright-report
 test-results

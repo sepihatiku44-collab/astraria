@@ -38,7 +38,7 @@ export class TestPlayer {
     await page.goto('/#debug');
     if (hero) await page.getByRole('radio', { name: hero }).click();
     await page.getByRole('button', { name: 'Practice' }).click();
-    await expect(page.getByTestId('debug')).toBeVisible();
+    await expect(page.getByRole('meter', { name: 'HP' })).toBeVisible(); // the world has begun
     return new TestPlayer(page, touch, await page.context().newCDPSession(page));
   }
 

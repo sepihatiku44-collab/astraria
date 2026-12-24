@@ -75,8 +75,8 @@ try {
       localStorage.setItem('astraria-settings', JSON.stringify({ classId: id, effects: 'high' }));
     }, classId);
     await page.goto(ADDRESS);
-    await page.getByRole('button', { name: 'Play' }).click();
-    await page.getByTestId('debug').waitFor();
+    await page.getByRole('button', { name: 'Practice' }).click();
+    await page.locator('.vitals').waitFor();
     await page.evaluate(() => (location.hash = ''));
     const session = await context.newCDPSession(page);
     const measure = async (name, milliseconds) => {
@@ -99,7 +99,7 @@ try {
       await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
       await page.getByRole('button', { name: 'Pause' }).click();
       await page.getByRole('button', { name: 'Leave to title' }).click();
-      await page.getByRole('button', { name: 'Play' }).click();
+      await page.getByRole('button', { name: 'Practice' }).click();
       await page.locator('.vitals').waitFor();
       await page.waitForTimeout(300);
     }
