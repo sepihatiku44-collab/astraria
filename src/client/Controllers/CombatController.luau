@@ -16,9 +16,11 @@ local View = script.Parent.Parent.View
 local CombatHud = require(View.CombatHud)
 local EffectsView = require(View.EffectsView)
 local EnemyView = require(View.EnemyView)
+local Sprite = require(View.Sprite)
 
 local SKILL_SLOTS = { "Skill1", "Skill2", "Skill3", "Ultimate" }
 local EFFECT_LIFE = 0.18
+local ACTION_TIME = 0.32 -- how long an attack animation shows
 local WHITE = Color3.new(1, 1, 1)
 local CRITICAL_COLOR = Color3.fromRGB(255, 196, 70)
 local HURT_COLOR = Color3.fromRGB(255, 96, 96)
@@ -49,6 +51,8 @@ function CombatController.new(map: any, body: any, playerView: any, camera: any,
 		MoveTimer = 0,
 		LastDashCount = body.DashCount,
 		LastSnapshot = 0,
+		ClipIndex = 0,
+		HasArt = Sprite.GetSheet("Characters") ~= nil,
 	}, CombatController)
 
 	local combatEvents = remotes:WaitForChild("CombatEvents") :: any
@@ -168,13 +172,21 @@ end
 
 local function showSkill(self: CombatController, skill: SkillConfig.Skill, castId: number)
 	local body = self.Body
+	self.ClipIndex = self.ClipIndex % #skill.Clips + 1
+	self.PlayerView:PlayAction(skill.Clips[self.ClipIndex], math.max(ACTION_TIME, skill.Windup + 0.2))
+
 	local x, y, w, h = CombatMath.GetHitbox(skill, body.X, body.Y, body.W, body.H, body.Facing)
 	if skill.Kind == "Projectile" then
-		self.Effects:AddProjectile(castId, x, y, w, h, body.Facing * (skill.Speed or 0), skill.Range or 0, skill.Color)
+		self.Effects:AddProjectile(castId, x, y, w, h, body.Facing * (skill.Speed or 0), skill.Range or 0, skill.Color, skill.Effect)
 		return
 	end
 	for hit = 1, skill.Hits do
-		self.Effects:ShowBox(x, y, w, h, skill.Color, EFFECT_LIFE, skill.Windup + (hit - 1) * skill.HitInterval)
+		local delay = skill.Windup + (hit - 1) * skill.HitInterval
+		if not self.HasArt then
+			self.Effects:ShowBox(x, y, w, h, skill.Color, EFFECT_LIFE, delay)
+		elseif skill.Effect and (hit == 1 or not skill.EffectOnce) then
+			self.Effects:ShowPicture(skill.Effect, x, y + (skill.EffectY or 0), body.Facing, delay)
+		end
 	end
 end
 

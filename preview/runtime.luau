@@ -63,6 +63,11 @@ local function draw(node, px, py, pw, ph, scale, rect)
 			emit("R", n(x), n(y), n(w), n(h), n(radius), n(alpha), rgb(c1), if c2 then rgb(c2) else "",
 				if stroke then n(stroke.Thickness * own) else "0", if stroke then rgb(stroke.Color) else "")
 		end
+		if p.ClassName == "ImageLabel" and p.Image ~= "" and p.ImageRectSize then
+			local from, part, tint = p.ImageRectOffset, p.ImageRectSize, p.ImageColor3
+			emit("I", p.Image, n(x), n(y), n(w), n(h), n(from[1]), n(from[2]), n(part[1]), n(part[2]), n(1 - (p.ImageTransparency or 0)),
+				if tint and tint[1] + tint[2] + tint[3] < 765 then rgb(tint) else "")
+		end
 		if p.ClassName == "TextLabel" and p.Text and p.Text ~= "" and (p.TextTransparency or 0) < 0.98 then
 			local left = p.TextXAlignment == "TextXAlignment.Left"
 			emit("T", n(if left then x else x + w / 2), n(y + h / 2), n(p.TextSize * own), n(1 - (p.TextTransparency or 0)),
@@ -164,6 +169,8 @@ function Blur() UIS.WindowFocusReleased:Fire() end
 function Start(touch)
 	UIS.TouchEnabled, UIS.KeyboardEnabled = touch, not touch
 	require(SHARED.Config.GameConfig).ShowDebug = false
+	local AssetConfig = require(SHARED.Config.AssetConfig)
+	AssetConfig.Characters, AssetConfig.Scenery = "Characters", "Scenery"
 	require(SERVER.ServerMain)
 	require(CLIENT.ClientMain)
 end

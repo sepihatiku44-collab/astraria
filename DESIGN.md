@@ -32,6 +32,13 @@ HP 300, ATK 40, DEF 20, SPD 100.
 | C | Wick Burst | 3 hit di sekeliling hero |
 | V | Thousand Lanterns | 6 hit kawasan luas, perlu 100% energy |
 
+## Pixel art
+
+- Satu pixel art = 2 unit game. Jangan campur saiz pixel.
+- Semua gambar guna warna dalam `art/palette.px.js`.
+- Bayang warna sejuk, cahaya warna panas dari tanglung.
+- Setiap hero perlu klip: Idle, Run, Jump, Fall, Dash, AttackA, AttackB, Cast, Hurt, Dead.
+
 ## Keputusan event (Phase 7)
 
 - Jadi **event musim sejuk**, bukan terikat pada 25 Disember.

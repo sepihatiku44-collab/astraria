@@ -48,7 +48,7 @@ function MapView.new(map: any, playerGui: PlayerGui)
 	for index, layerInfo in map.Layers do
 		local frame = makeLayer(layerInfo.Name, stage, index, map.Width, map.LayerHeight)
 		for boxIndex, box in layerInfo.Boxes do
-			Sprite.new(box, frame, boxIndex)
+			Sprite.Draw(box, frame, boxIndex)
 		end
 		table.insert(layers, { Frame = frame, Parallax = layerInfo.Parallax })
 	end
@@ -57,11 +57,11 @@ function MapView.new(map: any, playerGui: PlayerGui)
 	local world = makeLayer("World", stage, 100, map.Width, map.Height)
 	local scenery = makeLayer("Scenery", world, 1, map.Width, map.Height)
 	for index, box in map.Scenery do
-		Sprite.new(box, scenery, index)
+		Sprite.Draw(box, scenery, index)
 	end
 	local solids = makeLayer("Solids", world, 2, map.Width, map.Height)
 	for index, box in map.Solids do
-		Sprite.new(box, solids, index)
+		Sprite.Draw(box, solids, index)
 	end
 	local actors = makeLayer("Actors", world, 3, map.Width, map.Height)
 

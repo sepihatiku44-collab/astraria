@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ms"><head><meta charset="utf-8">
 <title>Astraria Preview</title>
-<meta name="claude:search" content="A playable browser preview of Astraria, a 2D side-view action RPG being built for Roblox. Run, jump, dash and fight Ink Imps on a moonlit castle map with sakura trees and lanterns, using keyboard or touch buttons. The art is coloured placeholder boxes. An early test build, like a small side-scrolling platform fighter.">
+<meta name="claude:search" content="A playable browser preview of Astraria, a 2D side-view action RPG being built for Roblox. Run, jump, dash and fight Ink Imps on a moonlit castle map with sakura trees and lanterns, using keyboard or touch buttons. It has original pixel art of a lantern-staff hero. An early test build, like a small side-scrolling platform fighter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
 <style>
@@ -22,7 +22,7 @@ small{font-size:14px;color:#cfc6e6}
 <div id="start"><h1>ASTRARIA</h1>
 <p id="help"></p>
 <button id="play" disabled>Loading</button>
-<small id="note">Preview Phase 2 dalam browser. Art masih kotak placeholder.</small></div>
+<small id="note">Preview Phase 2 dalam browser.</small></div>
 <script type="text/plain" id="game">/*GAME*/</script>
 <script type="module">
 const $=i=>document.getElementById(i), cv=$('view'), c=cv.getContext('2d'), play=$('play');
@@ -31,6 +31,7 @@ $('help').textContent=touch
   ?'Tekan < > untuk gerak. ATTACK boleh ditahan. DASH tepat masa untuk elak serangan bertanda "!".'
   :'A/D gerak, Space lompat, Shift dash, klik serang, Z X C skill, V ultimate. Elak serangan bertanda "!".';
 const fail=e=>{console.error(e);$('start').hidden=false;play.disabled=true;play.textContent='Error';$('note').textContent='Preview tak dapat jalan: '+(e.message||e)};
+const ART=/*ART*/;
 const NAMES=['Frame','Resize','Key','Mouse','Touch','Blur','Start'],queue=[];
 let W=0,H=0,api=null,run=null,playing=false;
 function layout(){
@@ -42,7 +43,17 @@ function layout(){
     api.Resize(0,top,W,g,0,top+g,390,260,s)}
   else api.Resize(0,0,W,H,0,0,W,H,1);
 }
+const sheets={},tinted={};
+// A copy of the sheet multiplied by a colour, like ImageColor3 in Roblox
+function picture(name,tint){
+  if(!tint)return sheets[name];
+  const key=name+tint;if(tinted[key])return tinted[key];
+  const im=sheets[name],k=document.createElement('canvas'),g=k.getContext('2d');k.width=im.width;k.height=im.height;
+  g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.fillStyle=`rgb(${tint})`;g.fillRect(0,0,k.width,k.height);
+  g.globalCompositeOperation='destination-in';g.drawImage(im,0,0);return tinted[key]=k;
+}
 function paint(list){
+  c.imageSmoothingEnabled=false;
   c.globalAlpha=1;c.fillStyle='#0c0e2c';c.fillRect(0,0,W,H);
   let depth=0;
   for(const row of list.split('\n')){
@@ -56,6 +67,11 @@ function paint(list){
       else c.fillStyle=`rgb(${a[7]})`;
       c.globalAlpha=+a[6];c.fill();
       if(+a[9]>0){c.globalAlpha=1;c.lineWidth=+a[9];c.strokeStyle=`rgb(${a[10]})`;c.stroke()}
+    }else if(a[0]==='I'){
+      const im=picture(a[1],a[11]),sw=+a[8],flip=sw<0,w=Math.abs(sw),sx=flip?a[6]-w:+a[6];
+      c.globalAlpha=+a[10];
+      if(flip){c.save();c.translate(+a[2]+ +a[4],+a[3]);c.scale(-1,1);c.drawImage(im,sx,+a[7],w,+a[9],0,0,+a[4],+a[5]);c.restore()}
+      else c.drawImage(im,sx,+a[7],w,+a[9],+a[2],+a[3],+a[4],+a[5]);
     }else if(a[0]==='T'){
       c.globalAlpha=+a[4];c.font=`${a[3]}px "Press Start 2P",monospace`;c.textAlign=a[6];c.textBaseline='middle';
       if(+a[7]>0){c.lineWidth=Math.max(2,a[3]/8);c.lineJoin='round';c.strokeStyle='#000';c.strokeText(a[9],+a[1],+a[2])}
@@ -84,6 +100,7 @@ for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(!playin
 play.onclick=()=>{playing=true;$('start').hidden=true;play.blur()};
 try{
   layout();
+  for(const [k,src] of Object.entries(ART)){const im=new Image();im.src=src;await im.decode();sheets[k]=im}
   const {LuauState}=await import('https://cdn.jsdelivr.net/npm/luau-web@1.5.1/src/index.js');
   const state=await LuauState.createAsync({});
   const [lua]=await state.loadstring($('game').textContent,'Astraria',true)();

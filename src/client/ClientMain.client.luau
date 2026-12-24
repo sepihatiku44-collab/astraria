@@ -17,7 +17,7 @@ local View = script.Parent:WaitForChild("View")
 local InputController = require(Controllers:WaitForChild("InputController"))
 local CameraController = require(Controllers:WaitForChild("CameraController"))
 local TouchControls = require(Controllers:WaitForChild("TouchControls"))
-for _, name in { "Sprite", "EffectsView", "EnemyView", "CombatHud" } do
+for _, name in { "Sprite", "Animator", "EffectsView", "EnemyView", "CombatHud" } do
 	View:WaitForChild(name) -- CombatController needs these
 end
 local CombatController = require(Controllers:WaitForChild("CombatController"))
@@ -63,9 +63,10 @@ end)
 local maps = Astraria.Config:WaitForChild("Maps")
 local map = require(maps:WaitForChild(GameConfig.StartMap)) :: any
 
+local hero = require(Astraria.Config:WaitForChild("HeroConfig"))[GameConfig.StartHero]
 local body = PlayerBody.new(map)
 local mapView = MapView.new(map, playerGui)
-local playerView = PlayerView.new(mapView.Actors, body.W, body.H, map.Width, map.Height)
+local playerView = PlayerView.new(mapView.Actors, hero.Sprite, body.W, body.H, map.Width, map.Height)
 local camera = CameraController.new(map.Width, map.Height)
 
 InputController.Start()

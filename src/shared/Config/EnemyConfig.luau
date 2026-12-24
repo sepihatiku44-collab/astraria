@@ -3,7 +3,7 @@
 
 export type Enemy = {
 	Name: string,
-	Asset: string, -- key in AssetConfig
+	Sprite: string, -- key in ArtConfig.Sprites
 	Color: Color3,
 	Width: number,
 	Height: number,
@@ -29,7 +29,7 @@ export type Enemy = {
 local EnemyConfig: { [string]: Enemy } = {
 	InkImp = {
 		Name = "Ink Imp",
-		Asset = "InkImp",
+		Sprite = "InkImp",
 		Color = Color3.fromRGB(120, 84, 190),
 		Width = 44, Height = 48,
 		HP = 220, ATK = 34, DEF = 10,

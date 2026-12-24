@@ -2,6 +2,10 @@
 local Run = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
 LATENCY = 0.08
+if ART then -- pretend the sprite sheets are uploaded
+	local AssetConfig = require(SHARED.Config.AssetConfig)
+	AssetConfig.Characters, AssetConfig.Scenery = "Characters", "Scenery"
+end
 require(SERVER.ServerMain)
 require(CLIENT.ClientMain)
 local gui = LOCAL_PLAYER.PlayerGui

@@ -8,11 +8,11 @@ code = scripts(MUTATE.split("=>") if MUTATE else None)
 read = lambda n: open(os.path.join(ROOT, "tests", n)).read()
 
 failed = False
-for test in ("movement.luau", "combat.luau", "game.luau"):
-    text = read("mock.luau") + "\n" + code + "\n" + read(test)
+for test, start in (("movement.luau", ""), ("combat.luau", ""), ("game.luau", ""), ("game.luau", "ART = true")):
+    text = read("mock.luau") + "\n" + code + "\n" + start + "\n" + read(test)
     with tempfile.NamedTemporaryFile("w", suffix=".luau", delete=False) as f: f.write(text)
     out = subprocess.run([LUAU, f.name], capture_output=True, text=True)
     lines = [l for l in (out.stdout + out.stderr).splitlines() if not (MUTATE and l.startswith("PASS"))]
-    print(f"== {test}"); print("\n".join(lines[:60]))
+    print(f"== {test} {start}"); print("\n".join(lines[:60]))
     failed |= "FAIL" in out.stdout or out.returncode != 0 or "DONE" not in out.stdout
 sys.exit(1 if failed else 0)

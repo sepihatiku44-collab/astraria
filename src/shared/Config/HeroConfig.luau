@@ -6,6 +6,7 @@ export type Hero = {
 	Name: string,
 	Title: string,
 	Role: string,
+	Sprite: string, -- key in ArtConfig.Sprites
 	HP: number,
 	ATK: number,
 	DEF: number,
@@ -20,6 +21,7 @@ local HeroConfig: { [string]: Hero } = {
 		Name = "Toma",
 		Title = "Lantern Keeper",
 		Role = "Fighter",
+		Sprite = "Toma",
 		HP = 300,
 		ATK = 40,
 		DEF = 20,

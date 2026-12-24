@@ -2,6 +2,7 @@
 -- EffectsView: attack boxes, flying projectiles and damage numbers. Pictures only.
 -- Labels are created once and reused (pooling), which keeps phones fast.
 
+local Animator = require(script.Parent.Animator)
 local Sprite = require(script.Parent.Sprite)
 
 local BOX_COUNT = 16
@@ -14,7 +15,8 @@ EffectsView.__index = EffectsView
 
 type Box = { Label: ImageLabel, Life: number, MaxLife: number, Delay: number }
 type Number = { Label: TextLabel, Life: number, X: number, Y: number }
-type Shot = { Label: ImageLabel, X: number, Y: number, Speed: number, Left: number }
+type Picture = { Animator: Animator.Animator, Delay: number }
+type Shot = { Label: ImageLabel, Animator: Animator.Animator?, X: number, Y: number, Speed: number, Left: number }
 
 function EffectsView.new(parent: Frame, mapWidth: number, mapHeight: number)
 	local boxes: { Box } = {}
@@ -46,6 +48,7 @@ function EffectsView.new(parent: Frame, mapWidth: number, mapHeight: number)
 		Boxes = boxes, NextBox = 1,
 		Numbers = numbers, NextNumber = 1,
 		Shots = {} :: { [number]: Shot },
+		Pictures = {} :: { Picture },
 	}, EffectsView)
 end
 
@@ -68,6 +71,22 @@ function EffectsView.ShowBox(
 	box.Label.Size = UDim2.fromOffset(w, h)
 end
 
+-- Plays an animated effect once. Returns false if its picture is not uploaded yet.
+function EffectsView.ShowPicture(
+	self: EffectsView, spriteKey: string, x: number, y: number, facing: number, delay: number
+): boolean
+	local animator = Animator.new(spriteKey, self.Parent, 20)
+	if not animator then
+		return false
+	end
+	animator.Label.Position = self:ToScreen(x, y)
+	animator.Label.Visible = false
+	animator:SetFacing(facing)
+	animator:Play("Play")
+	table.insert(self.Pictures, { Animator = animator, Delay = delay })
+	return true
+end
+
 function EffectsView.ShowNumber(self: EffectsView, x: number, y: number, text: string, color: Color3, size: number)
 	local number = self.Numbers[self.NextNumber]
 	self.NextNumber = self.NextNumber % NUMBER_COUNT + 1
@@ -82,13 +101,21 @@ end
 
 function EffectsView.AddProjectile(
 	self: EffectsView, id: number, x: number, y: number, w: number, h: number,
-	speed: number, range: number, color: Color3
+	speed: number, range: number, color: Color3, spriteKey: string?
 )
 	self:RemoveProjectile(id)
-	local label = Sprite.new({ X = 0, Y = 0, W = w, H = h, Color = color, Round = true }, self.Parent, 19)
+	local animator = if spriteKey then Animator.new(spriteKey, self.Parent, 19) else nil
+	local label
+	if animator then
+		label = animator.Label
+		animator:SetFacing(if speed > 0 then 1 else -1)
+		animator:Play("Play")
+	else
+		label = Sprite.new({ X = 0, Y = 0, W = w, H = h, Color = color, Round = true }, self.Parent, 19)
+	end
 	label.Name = "Projectile"
 	label.Position = self:ToScreen(x, y)
-	self.Shots[id] = { Label = label, X = x, Y = y, Speed = speed, Left = range }
+	self.Shots[id] = { Label = label, Animator = animator, X = x, Y = y, Speed = speed, Left = range }
 end
 
 function EffectsView.RemoveProjectile(self: EffectsView, id: number)
@@ -110,6 +137,20 @@ function EffectsView.Update(self: EffectsView, dt: number)
 		end
 	end
 
+	for index = #self.Pictures, 1, -1 do
+		local picture = self.Pictures[index]
+		if picture.Delay > 0 then
+			picture.Delay -= dt
+		else
+			picture.Animator.Label.Visible = true
+			picture.Animator:Update(dt)
+			if picture.Animator:IsFinished() then
+				picture.Animator.Label:Destroy()
+				table.remove(self.Pictures, index)
+			end
+		end
+	end
+
 	for _, number in self.Numbers do
 		if number.Life > 0 then
 			number.Life = math.max(0, number.Life - dt)
@@ -125,6 +166,9 @@ function EffectsView.Update(self: EffectsView, dt: number)
 		shot.X += distance
 		shot.Left -= math.abs(distance)
 		shot.Label.Position = self:ToScreen(shot.X, shot.Y)
+		if shot.Animator then
+			shot.Animator:Update(dt)
+		end
 		if shot.Left <= 0 then
 			self:RemoveProjectile(id)
 		end

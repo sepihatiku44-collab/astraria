@@ -12,36 +12,113 @@ Kalau kau buka `Astraria.rbxlx`, semua skrip ni dah siap dipasang. Guna fail ni 
 
 Folder `Remotes` dibuat sendiri oleh server masa game jalan. Jangan buat manual.
 
-## 1. AssetConfig
+## 1. ArtConfig
 
 - Lokasi: **ReplicatedStorage > Astraria > Config**
 - Jenis: **ModuleScript**
 
 ```lua
 --!strict
--- AssetConfig: put your image IDs here later, for example "rbxassetid://1234567890".
--- While an entry is "", the game draws a coloured placeholder box instead.
+-- ArtConfig: where every picture is inside the two sprite sheets.
+-- Made by art/build.py. Do not edit by hand.
+
+export type Image = { Sheet: string, X: number, Y: number, W: number, H: number }
+export type Clip = { Loop: boolean, Times: { number }, Frames: { { number } } }
+export type Sprite = { Sheet: string, W: number, H: number, Clips: { [string]: Clip } }
+
+local ArtConfig = {
+	Scale = 2, -- one art pixel = 2 game units
+
+	Sprites = {
+		Toma = {
+			Sheet = "Characters", W = 96, H = 52,
+			Clips = {
+				Idle = { Loop = true, Times = { 0.22, 0.22, 0.22, 0.22 }, Frames = { { 2, 2 }, { 100, 2 }, { 198, 2 }, { 296, 2 } } },
+				Run = { Loop = true, Times = { 0.08, 0.08, 0.08, 0.08, 0.08, 0.08 }, Frames = { { 394, 2 }, { 492, 2 }, { 590, 2 }, { 688, 2 }, { 786, 2 }, { 884, 2 } } },
+				Jump = { Loop = false, Times = { 0.1 }, Frames = { { 2, 56 } } },
+				Fall = { Loop = false, Times = { 0.1 }, Frames = { { 100, 56 } } },
+				Dash = { Loop = false, Times = { 0.1 }, Frames = { { 198, 56 } } },
+				AttackA = { Loop = false, Times = { 0.05, 0.07, 0.2 }, Frames = { { 296, 56 }, { 394, 56 }, { 492, 56 } } },
+				AttackB = { Loop = false, Times = { 0.05, 0.07, 0.2 }, Frames = { { 590, 56 }, { 688, 56 }, { 786, 56 } } },
+				Cast = { Loop = false, Times = { 0.12, 0.1, 0.3 }, Frames = { { 884, 56 }, { 2, 110 }, { 100, 110 } } },
+				Hurt = { Loop = false, Times = { 0.25 }, Frames = { { 198, 110 } } },
+				Dead = { Loop = false, Times = { 1 }, Frames = { { 296, 110 } } },
+			},
+		},
+		InkImp = {
+			Sheet = "Characters", W = 96, H = 44,
+			Clips = {
+				Walk = { Loop = true, Times = { 0.13, 0.13, 0.13, 0.13 }, Frames = { { 394, 110 }, { 492, 110 }, { 590, 110 }, { 688, 110 } } },
+				Windup = { Loop = false, Times = { 0.2, 0.4 }, Frames = { { 786, 110 }, { 884, 110 } } },
+				Strike = { Loop = false, Times = { 0.12 }, Frames = { { 2, 164 } } },
+				Recover = { Loop = false, Times = { 0.3, 0.5 }, Frames = { { 100, 164 }, { 198, 164 } } },
+				Hurt = { Loop = false, Times = { 0.25 }, Frames = { { 296, 164 } } },
+				Dead = { Loop = false, Times = { 0.08, 0.1, 0.12, 0.3 }, Frames = { { 394, 164 }, { 492, 164 }, { 590, 164 }, { 688, 164 } } },
+			},
+		},
+		Slash = {
+			Sheet = "Characters", W = 70, H = 48,
+			Clips = {
+				Play = { Loop = false, Times = { 0.05, 0.07, 0.07, 0.07 }, Frames = { { 786, 164 }, { 858, 164 }, { 2, 214 }, { 74, 214 } } },
+			},
+		},
+		Burst = {
+			Sheet = "Characters", W = 120, H = 75,
+			Clips = {
+				Play = { Loop = false, Times = { 0.05, 0.05, 0.06, 0.06 }, Frames = { { 146, 214 }, { 268, 214 }, { 390, 214 }, { 512, 214 } } },
+			},
+		},
+		Thousand = {
+			Sheet = "Characters", W = 310, H = 160,
+			Clips = {
+				Play = { Loop = false, Times = { 0.2, 0.2, 0.2, 0.2, 0.2, 0.2 }, Frames = { { 634, 214 }, { 2, 376 }, { 314, 376 }, { 626, 376 }, { 2, 538 }, { 314, 538 } } },
+			},
+		},
+		Lantern = {
+			Sheet = "Characters", W = 17, H = 17,
+			Clips = {
+				Play = { Loop = true, Times = { 0.08, 0.08 }, Frames = { { 626, 538 }, { 645, 538 } } },
+			},
+		},
+	} :: { [string]: Sprite },
+
+	Images = {
+		Castle = { Sheet = "Scenery", X = 2, Y = 2, W = 178, H = 160 },
+		Mountain = { Sheet = "Scenery", X = 182, Y = 2, W = 212, H = 130 },
+		Tree = { Sheet = "Scenery", X = 396, Y = 2, W = 108, H = 128 },
+		Waterfall = { Sheet = "Scenery", X = 2, Y = 164, W = 136, H = 124 },
+		Stone = { Sheet = "Scenery", X = 140, Y = 164, W = 64, H = 96 },
+		Ground = { Sheet = "Scenery", X = 206, Y = 164, W = 64, H = 80 },
+		LanternPost = { Sheet = "Scenery", X = 272, Y = 164, W = 40, H = 68 },
+		Moon = { Sheet = "Scenery", X = 314, Y = 164, W = 60, H = 60 },
+		Platform = { Sheet = "Scenery", X = 376, Y = 164, W = 132, H = 20 },
+	} :: { [string]: Image },
+}
+
+return ArtConfig
+```
+
+## 2. AssetConfig
+
+- Lokasi: **ReplicatedStorage > Astraria > Config**
+- Jenis: **ModuleScript**
+
+```lua
+--!strict
+-- AssetConfig: image IDs of the two sprite sheets.
+-- Upload art/Characters.png and art/Scenery.png in Roblox Studio, then paste the IDs here,
+-- for example Characters = "rbxassetid://1234567890".
+-- While an entry is "", the game draws coloured placeholder boxes instead.
 
 local AssetConfig: { [string]: string } = {
-	Hero = "",
-	InkImp = "",
-
-	Ground = "",
-	StoneBlock = "",
-	WoodPlatform = "",
-
-	Moon = "",
-	Mountain = "",
-	Castle = "",
-	Waterfall = "",
-	SakuraTree = "",
-	Lantern = "",
+	Characters = "",
+	Scenery = "",
 }
 
 return AssetConfig
 ```
 
-## 2. CombatConfig
+## 3. CombatConfig
 
 - Lokasi: **ReplicatedStorage > Astraria > Config**
 - Jenis: **ModuleScript**
@@ -90,7 +167,7 @@ local CombatConfig = {
 return CombatConfig
 ```
 
-## 3. EnemyConfig
+## 4. EnemyConfig
 
 - Lokasi: **ReplicatedStorage > Astraria > Config**
 - Jenis: **ModuleScript**
@@ -101,7 +178,7 @@ return CombatConfig
 
 export type Enemy = {
 	Name: string,
-	Asset: string, -- key in AssetConfig
+	Sprite: string, -- key in ArtConfig.Sprites
 	Color: Color3,
 	Width: number,
 	Height: number,
@@ -127,7 +204,7 @@ export type Enemy = {
 local EnemyConfig: { [string]: Enemy } = {
 	InkImp = {
 		Name = "Ink Imp",
-		Asset = "InkImp",
+		Sprite = "InkImp",
 		Color = Color3.fromRGB(120, 84, 190),
 		Width = 44, Height = 48,
 		HP = 220, ATK = 34, DEF = 10,
@@ -143,7 +220,7 @@ local EnemyConfig: { [string]: Enemy } = {
 return EnemyConfig
 ```
 
-## 4. GameConfig
+## 5. GameConfig
 
 - Lokasi: **ReplicatedStorage > Astraria > Config**
 - Jenis: **ModuleScript**
@@ -189,7 +266,7 @@ local GameConfig = {
 return GameConfig
 ```
 
-## 5. HeroConfig
+## 6. HeroConfig
 
 - Lokasi: **ReplicatedStorage > Astraria > Config**
 - Jenis: **ModuleScript**
@@ -203,6 +280,7 @@ export type Hero = {
 	Name: string,
 	Title: string,
 	Role: string,
+	Sprite: string, -- key in ArtConfig.Sprites
 	HP: number,
 	ATK: number,
 	DEF: number,
@@ -217,6 +295,7 @@ local HeroConfig: { [string]: Hero } = {
 		Name = "Toma",
 		Title = "Lantern Keeper",
 		Role = "Fighter",
+		Sprite = "Toma",
 		HP = 300,
 		ATK = 40,
 		DEF = 20,
@@ -236,7 +315,7 @@ local HeroConfig: { [string]: Hero } = {
 return HeroConfig
 ```
 
-## 6. MovementConfig
+## 7. MovementConfig
 
 - Lokasi: **ReplicatedStorage > Astraria > Config**
 - Jenis: **ModuleScript**
@@ -272,7 +351,7 @@ local MovementConfig = {
 return MovementConfig
 ```
 
-## 7. SkillConfig
+## 8. SkillConfig
 
 - Lokasi: **ReplicatedStorage > Astraria > Config**
 - Jenis: **ModuleScript**
@@ -300,6 +379,10 @@ export type Skill = {
 	Speed: number?, -- projectile only
 	Range: number?, -- projectile only
 	Color: Color3, -- placeholder effect colour
+	Clips: { string }, -- hero animations, used in turn
+	Effect: string?, -- key in ArtConfig.Sprites
+	EffectOnce: boolean?, -- play the effect once instead of on every hit
+	EffectY: number?, -- moves the effect up (negative) or down
 }
 
 local SkillConfig: { [string]: Skill } = {
@@ -309,6 +392,7 @@ local SkillConfig: { [string]: Skill } = {
 		Hits = 1, HitInterval = 0, Width = 84, Height = 70,
 		Knockback = 120, EnergyGain = 5, EnergyCost = 0,
 		Color = Color3.fromRGB(255, 226, 160),
+		Clips = { "AttackA", "AttackB" }, -- the swing is part of the hero picture
 	},
 	EmberCleave = {
 		Name = "Ember Cleave", Kind = "Melee",
@@ -316,6 +400,7 @@ local SkillConfig: { [string]: Skill } = {
 		Hits = 1, HitInterval = 0, Width = 140, Height = 96,
 		Knockback = 360, EnergyGain = 10, EnergyCost = 0,
 		Color = Color3.fromRGB(255, 140, 70),
+		Clips = { "AttackA" }, Effect = "Slash",
 	},
 	FlyingLantern = {
 		Name = "Flying Lantern", Kind = "Projectile",
@@ -324,6 +409,7 @@ local SkillConfig: { [string]: Skill } = {
 		Knockback = 200, EnergyGain = 10, EnergyCost = 0,
 		Speed = 620, Range = 560,
 		Color = Color3.fromRGB(255, 196, 96),
+		Clips = { "AttackB" }, Effect = "Lantern",
 	},
 	WickBurst = {
 		Name = "Wick Burst", Kind = "Area",
@@ -331,6 +417,7 @@ local SkillConfig: { [string]: Skill } = {
 		Hits = 3, HitInterval = 0.18, Width = 240, Height = 150,
 		Knockback = 90, EnergyGain = 5, EnergyCost = 0,
 		Color = Color3.fromRGB(255, 110, 90),
+		Clips = { "Cast" }, Effect = "Burst",
 	},
 	ThousandLanterns = {
 		Name = "Thousand Lanterns", Kind = "Area",
@@ -338,13 +425,14 @@ local SkillConfig: { [string]: Skill } = {
 		Hits = 6, HitInterval = 0.15, Width = 620, Height = 320,
 		Knockback = 60, EnergyGain = 0, EnergyCost = 100,
 		Color = Color3.fromRGB(255, 214, 120),
+		Clips = { "Cast" }, Effect = "Thousand", EffectOnce = true, EffectY = -124,
 	},
 }
 
 return SkillConfig
 ```
 
-## 8. SakuraCastle
+## 9. SakuraCastle
 
 - Lokasi: **ReplicatedStorage > Astraria > Config > Maps**
 - Jenis: **ModuleScript**
@@ -373,7 +461,9 @@ export type Box = {
 	Color2: Color3?, -- if set, makes a top-to-bottom gradient
 	Transparency: number?,
 	Round: boolean?,
-	Asset: string?, -- key in AssetConfig
+	Art: string?, -- key in ArtConfig.Images
+	ArtMode: string?, -- see Sprite.Draw
+	Fallback: { Box }?, -- placeholder boxes used while the picture is not uploaded
 }
 export type Solid = Box & { Kind: string }
 export type Layer = { Name: string, Parallax: number, Boxes: { Box } }
@@ -387,7 +477,7 @@ local solids: { Solid } = {}
 
 local function ground(x: number, width: number)
 	table.insert(solids, {
-		Kind = "Solid", Asset = "Ground",
+		Kind = "Solid", Art = "Ground", ArtMode = "Tile",
 		X = x, Y = GROUND_Y, W = width, H = MAP_HEIGHT - GROUND_Y,
 		Color = rgb(62, 74, 104), Color2 = rgb(24, 28, 52),
 	})
@@ -395,7 +485,7 @@ end
 
 local function block(x: number, width: number, height: number)
 	table.insert(solids, {
-		Kind = "Solid", Asset = "StoneBlock",
+		Kind = "Solid", Art = "Stone", ArtMode = "Crop",
 		X = x, Y = GROUND_Y - height, W = width, H = height,
 		Color = rgb(92, 102, 134), Color2 = rgb(58, 66, 98),
 	})
@@ -403,7 +493,7 @@ end
 
 local function platform(x: number, heightAboveGround: number, width: number)
 	table.insert(solids, {
-		Kind = "OneWay", Asset = "WoodPlatform",
+		Kind = "OneWay", Art = "Platform", ArtMode = "Ends",
 		X = x, Y = GROUND_Y - heightAboveGround, W = width, H = 18,
 		Color = rgb(168, 84, 66), Color2 = rgb(104, 46, 48),
 	})
@@ -432,39 +522,59 @@ platform(3790, 220, 200)
 -------------------------------------------------------------------------------
 -- Scenery
 -------------------------------------------------------------------------------
-local function lantern(boxes: { Box }, x: number, groundY: number)
-	table.insert(boxes, { X = x - 3, Y = groundY - 96, W = 6, H = 96, Color = rgb(44, 32, 48) })
-	table.insert(boxes, { X = x - 36, Y = groundY - 128, W = 72, H = 72, Round = true, Color = rgb(255, 170, 80), Transparency = 0.82 })
-	table.insert(boxes, { X = x - 13, Y = groundY - 112, W = 26, H = 36, Asset = "Lantern", Color = rgb(255, 204, 112), Color2 = rgb(236, 104, 62) })
+-- Adds a picture with its bottom centre at (x, groundY).
+-- drawFallback adds the placeholder boxes used until the picture is uploaded.
+local function picture(
+	boxes: { Box }, art: string, x: number, groundY: number, width: number, height: number, drawFallback: ({ Box }) -> ()
+)
+	local fallback: { Box } = {}
+	drawFallback(fallback)
+	table.insert(boxes, {
+		X = x - width / 2, Y = groundY - height, W = width, H = height,
+		Color = rgb(255, 255, 255), Art = art, Fallback = fallback,
+	})
 end
 
-local function sakuraTree(boxes: { Box }, x: number, groundY: number, size: number)
-	table.insert(boxes, { X = x - 9 * size, Y = groundY - 130 * size, W = 18 * size, H = 130 * size, Color = rgb(74, 48, 62) })
-	table.insert(boxes, { X = x - 100 * size, Y = groundY - 200 * size, W = 120 * size, H = 100 * size, Round = true, Color = rgb(196, 104, 150) })
-	table.insert(boxes, { X = x - 20 * size, Y = groundY - 206 * size, W = 125 * size, H = 100 * size, Round = true, Color = rgb(214, 122, 166) })
-	table.insert(boxes, { X = x - 60 * size, Y = groundY - 250 * size, W = 125 * size, H = 105 * size, Round = true, Color = rgb(238, 156, 192), Asset = "SakuraTree" })
+local function lantern(boxes: { Box }, x: number, groundY: number)
+	-- soft glow behind the lantern
+	table.insert(boxes, { X = x - 46, Y = groundY - 134, W = 92, H = 92, Round = true, Color = rgb(255, 170, 80), Transparency = 0.86 })
+	picture(boxes, "LanternPost", x, groundY, 80, 136, function(list)
+		table.insert(list, { X = x - 3, Y = groundY - 96, W = 6, H = 96, Color = rgb(44, 32, 48) })
+		table.insert(list, { X = x - 13, Y = groundY - 112, W = 26, H = 36, Color = rgb(255, 204, 112), Color2 = rgb(236, 104, 62) })
+	end)
+end
+
+local function sakuraTree(boxes: { Box }, x: number, groundY: number)
+	picture(boxes, "Tree", x, groundY, 216, 256, function(list)
+		table.insert(list, { X = x - 9, Y = groundY - 130, W = 18, H = 130, Color = rgb(74, 48, 62) })
+		table.insert(list, { X = x - 100, Y = groundY - 200, W = 120, H = 100, Round = true, Color = rgb(196, 104, 150) })
+		table.insert(list, { X = x - 20, Y = groundY - 206, W = 125, H = 100, Round = true, Color = rgb(214, 122, 166) })
+		table.insert(list, { X = x - 60, Y = groundY - 250, W = 125, H = 105, Round = true, Color = rgb(238, 156, 192) })
+	end)
 end
 
 local function castle(boxes: { Box }, x: number, groundY: number)
 	local wall, roof, window = rgb(112, 112, 156), rgb(46, 44, 86), rgb(255, 206, 120)
-	table.insert(boxes, { X = x - 170, Y = groundY - 60, W = 340, H = 60, Color = rgb(70, 72, 112), Asset = "Castle" })
-	-- three floors, each one smaller than the floor below
-	for floor = 0, 2 do
-		local width = 250 - floor * 62
-		local bottom = groundY - 60 - floor * 74
-		table.insert(boxes, { X = x - width / 2, Y = bottom - 58, W = width, H = 58, Color = wall })
-		for offset = -1, 1 do
-			table.insert(boxes, { X = x + offset * width * 0.3 - 6, Y = bottom - 40, W = 12, H = 20, Color = window })
+	picture(boxes, "Castle", x, groundY, 356, 320, function(list)
+		table.insert(list, { X = x - 170, Y = groundY - 60, W = 340, H = 60, Color = rgb(70, 72, 112) })
+		-- three floors, each one smaller than the floor below
+		for floor = 0, 2 do
+			local width = 250 - floor * 62
+			local bottom = groundY - 60 - floor * 74
+			table.insert(list, { X = x - width / 2, Y = bottom - 58, W = width, H = 58, Color = wall })
+			for offset = -1, 1 do
+				table.insert(list, { X = x + offset * width * 0.3 - 6, Y = bottom - 40, W = 12, H = 20, Color = window })
+			end
+			table.insert(list, { X = x - width / 2 - 24, Y = bottom - 72, W = width + 48, H = 16, Color = roof })
+			table.insert(list, { X = x - width / 2 + 4, Y = bottom - 82, W = width - 8, H = 12, Color = roof })
 		end
-		table.insert(boxes, { X = x - width / 2 - 24, Y = bottom - 72, W = width + 48, H = 16, Color = roof })
-		table.insert(boxes, { X = x - width / 2 + 4, Y = bottom - 82, W = width - 8, H = 12, Color = roof })
-	end
+	end)
 end
 
 -- Layer 1: moon and stars
 local sky: { Box } = {
 	{ X = 830, Y = 30, W = 190, H = 190, Round = true, Color = rgb(190, 205, 255), Transparency = 0.86 },
-	{ X = 865, Y = 65, W = 120, H = 120, Round = true, Color = rgb(250, 244, 214), Asset = "Moon" },
+	{ X = 865, Y = 65, W = 120, H = 120, Round = true, Color = rgb(250, 244, 214), Art = "Moon" },
 }
 local random = Random.new(7) -- fixed seed, so the stars are always the same
 for _ = 1, 45 do
@@ -479,26 +589,30 @@ end
 local mountains: { Box } = {}
 for index = 0, 7 do
 	local height = if index % 2 == 0 then 210 else 150
-	table.insert(mountains, {
-		X = -120 + index * 290, Y = 420 - height, W = 420, H = height * 2, Round = true,
-		Color = rgb(44, 48, 98), Color2 = rgb(28, 30, 68), Asset = "Mountain",
-	})
+	local x = -120 + index * 290
+	picture(mountains, "Mountain", x + 212, 420 - height + 260, 424, 260, function(list)
+		table.insert(list, {
+			X = x, Y = 420 - height, W = 420, H = height * 2, Round = true,
+			Color = rgb(44, 48, 98), Color2 = rgb(28, 30, 68),
+		})
+	end)
 end
 
 -- Layer 3: castle and waterfall
 local far: { Box } = {
-	{ X = 1010, Y = 150, W = 270, H = 330, Color = rgb(38, 42, 80), Color2 = rgb(26, 30, 62) },
-	{ X = 1100, Y = 158, W = 78, H = 322, Color = rgb(196, 228, 255), Color2 = rgb(96, 150, 220), Transparency = 0.15, Asset = "Waterfall" },
-	{ X = 1078, Y = 366, W = 122, H = 34, Round = true, Color = rgb(226, 242, 255), Transparency = 0.5 },
 	{ X = 0, Y = 395, W = 3000, H = 145, Color = rgb(30, 32, 66), Color2 = rgb(20, 22, 48) },
 }
+picture(far, "Waterfall", 1140, 398, 272, 248, function(list)
+	table.insert(list, { X = 1004, Y = 150, W = 272, H = 248, Color = rgb(38, 42, 80), Color2 = rgb(26, 30, 62) })
+	table.insert(list, { X = 1096, Y = 150, W = 88, H = 248, Color = rgb(196, 228, 255), Color2 = rgb(96, 150, 220) })
+end)
 castle(far, 560, 396)
 castle(far, 1960, 396)
 
 -- Layer 4: trees behind the path
 local near: { Box } = {}
 for index = 0, 7 do
-	sakuraTree(near, 140 + index * 520, 430, if index % 2 == 0 then 1 else 0.8)
+	sakuraTree(near, 140 + index * 520, if index % 2 == 0 then 430 else 450)
 end
 
 -- World scenery: moves together with the player (Parallax 1)
@@ -506,9 +620,9 @@ local scenery: { Box } = {}
 for _, x in { 260, 760, 1420, 1760, 2300, 2760, 3040, 3400, 4020, 4560 } do
 	lantern(scenery, x, GROUND_Y)
 end
-sakuraTree(scenery, 420, GROUND_Y, 1.1)
-sakuraTree(scenery, 2880, GROUND_Y, 1.2)
-sakuraTree(scenery, 4660, GROUND_Y, 1.1)
+sakuraTree(scenery, 420, GROUND_Y)
+sakuraTree(scenery, 2880, GROUND_Y)
+sakuraTree(scenery, 4660, GROUND_Y)
 
 return {
 	Name = "Sakura Castle",
@@ -548,7 +662,7 @@ return {
 }
 ```
 
-## 9. Collision
+## 10. Collision
 
 - Lokasi: **ReplicatedStorage > Astraria > Shared**
 - Jenis: **ModuleScript**
@@ -619,7 +733,7 @@ end
 return Collision
 ```
 
-## 10. CombatMath
+## 11. CombatMath
 
 - Lokasi: **ReplicatedStorage > Astraria > Shared**
 - Jenis: **ModuleScript**
@@ -657,7 +771,7 @@ end
 return CombatMath
 ```
 
-## 11. PlayerBody
+## 12. PlayerBody
 
 - Lokasi: **ReplicatedStorage > Astraria > Shared**
 - Jenis: **ModuleScript**
@@ -878,7 +992,7 @@ end
 return PlayerBody
 ```
 
-## 12. ServerMain
+## 13. ServerMain
 
 - Lokasi: **ServerScriptService > Astraria**
 - Jenis: **Script**
@@ -911,7 +1025,7 @@ end
 CombatService.Start()
 ```
 
-## 13. CombatSession
+## 14. CombatSession
 
 - Lokasi: **ServerScriptService > Astraria > Combat**
 - Jenis: **ModuleScript**
@@ -1231,7 +1345,7 @@ end
 return CombatSession
 ```
 
-## 14. EnemyBrain
+## 15. EnemyBrain
 
 - Lokasi: **ServerScriptService > Astraria > Combat**
 - Jenis: **ModuleScript**
@@ -1436,7 +1550,7 @@ end
 return EnemyBrain
 ```
 
-## 15. MovementGuard
+## 16. MovementGuard
 
 - Lokasi: **ServerScriptService > Astraria > Combat**
 - Jenis: **ModuleScript**
@@ -1583,7 +1697,7 @@ end
 return MovementGuard
 ```
 
-## 16. CombatService
+## 17. CombatService
 
 - Lokasi: **ServerScriptService > Astraria > Services**
 - Jenis: **ModuleScript**
@@ -1676,7 +1790,7 @@ end
 return CombatService
 ```
 
-## 17. RemoteGuard
+## 18. RemoteGuard
 
 - Lokasi: **ServerScriptService > Astraria > Services**
 - Jenis: **ModuleScript**
@@ -1774,7 +1888,7 @@ end)
 return RemoteGuard
 ```
 
-## 18. ClientMain
+## 19. ClientMain
 
 - Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria**
 - Jenis: **LocalScript**
@@ -1799,7 +1913,7 @@ local View = script.Parent:WaitForChild("View")
 local InputController = require(Controllers:WaitForChild("InputController"))
 local CameraController = require(Controllers:WaitForChild("CameraController"))
 local TouchControls = require(Controllers:WaitForChild("TouchControls"))
-for _, name in { "Sprite", "EffectsView", "EnemyView", "CombatHud" } do
+for _, name in { "Sprite", "Animator", "EffectsView", "EnemyView", "CombatHud" } do
 	View:WaitForChild(name) -- CombatController needs these
 end
 local CombatController = require(Controllers:WaitForChild("CombatController"))
@@ -1845,9 +1959,10 @@ end)
 local maps = Astraria.Config:WaitForChild("Maps")
 local map = require(maps:WaitForChild(GameConfig.StartMap)) :: any
 
+local hero = require(Astraria.Config:WaitForChild("HeroConfig"))[GameConfig.StartHero]
 local body = PlayerBody.new(map)
 local mapView = MapView.new(map, playerGui)
-local playerView = PlayerView.new(mapView.Actors, body.W, body.H, map.Width, map.Height)
+local playerView = PlayerView.new(mapView.Actors, hero.Sprite, body.W, body.H, map.Width, map.Height)
 local camera = CameraController.new(map.Width, map.Height)
 
 InputController.Start()
@@ -1925,7 +2040,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 end)
 ```
 
-## 19. CameraController
+## 20. CameraController
 
 - Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria > Controllers**
 - Jenis: **ModuleScript**
@@ -1989,7 +2104,7 @@ end
 return CameraController
 ```
 
-## 20. CombatController
+## 21. CombatController
 
 - Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria > Controllers**
 - Jenis: **ModuleScript**
@@ -2013,9 +2128,11 @@ local View = script.Parent.Parent.View
 local CombatHud = require(View.CombatHud)
 local EffectsView = require(View.EffectsView)
 local EnemyView = require(View.EnemyView)
+local Sprite = require(View.Sprite)
 
 local SKILL_SLOTS = { "Skill1", "Skill2", "Skill3", "Ultimate" }
 local EFFECT_LIFE = 0.18
+local ACTION_TIME = 0.32 -- how long an attack animation shows
 local WHITE = Color3.new(1, 1, 1)
 local CRITICAL_COLOR = Color3.fromRGB(255, 196, 70)
 local HURT_COLOR = Color3.fromRGB(255, 96, 96)
@@ -2046,6 +2163,8 @@ function CombatController.new(map: any, body: any, playerView: any, camera: any,
 		MoveTimer = 0,
 		LastDashCount = body.DashCount,
 		LastSnapshot = 0,
+		ClipIndex = 0,
+		HasArt = Sprite.GetSheet("Characters") ~= nil,
 	}, CombatController)
 
 	local combatEvents = remotes:WaitForChild("CombatEvents") :: any
@@ -2165,13 +2284,21 @@ end
 
 local function showSkill(self: CombatController, skill: SkillConfig.Skill, castId: number)
 	local body = self.Body
+	self.ClipIndex = self.ClipIndex % #skill.Clips + 1
+	self.PlayerView:PlayAction(skill.Clips[self.ClipIndex], math.max(ACTION_TIME, skill.Windup + 0.2))
+
 	local x, y, w, h = CombatMath.GetHitbox(skill, body.X, body.Y, body.W, body.H, body.Facing)
 	if skill.Kind == "Projectile" then
-		self.Effects:AddProjectile(castId, x, y, w, h, body.Facing * (skill.Speed or 0), skill.Range or 0, skill.Color)
+		self.Effects:AddProjectile(castId, x, y, w, h, body.Facing * (skill.Speed or 0), skill.Range or 0, skill.Color, skill.Effect)
 		return
 	end
 	for hit = 1, skill.Hits do
-		self.Effects:ShowBox(x, y, w, h, skill.Color, EFFECT_LIFE, skill.Windup + (hit - 1) * skill.HitInterval)
+		local delay = skill.Windup + (hit - 1) * skill.HitInterval
+		if not self.HasArt then
+			self.Effects:ShowBox(x, y, w, h, skill.Color, EFFECT_LIFE, delay)
+		elseif skill.Effect and (hit == 1 or not skill.EffectOnce) then
+			self.Effects:ShowPicture(skill.Effect, x, y + (skill.EffectY or 0), body.Facing, delay)
+		end
 	end
 end
 
@@ -2226,7 +2353,7 @@ end
 return CombatController
 ```
 
-## 21. InputController
+## 22. InputController
 
 - Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria > Controllers**
 - Jenis: **ModuleScript**
@@ -2341,7 +2468,7 @@ end
 return InputController
 ```
 
-## 22. TouchControls
+## 23. TouchControls
 
 - Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria > Controllers**
 - Jenis: **ModuleScript**
@@ -2531,7 +2658,108 @@ end
 return TouchControls
 ```
 
-## 23. CombatHud
+## 24. Animator
+
+- Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria > View**
+- Jenis: **ModuleScript**
+
+```lua
+--!strict
+-- Animator: plays frames from a sprite sheet on one ImageLabel.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Astraria = ReplicatedStorage:WaitForChild("Astraria")
+local ArtConfig = require(Astraria.Config.ArtConfig)
+local Sprite = require(script.Parent.Sprite)
+
+local Animator = {}
+Animator.__index = Animator
+
+local function create(sheetId: string, spriteKey: string, parent: Instance, zIndex: number)
+	local sprite = ArtConfig.Sprites[spriteKey]
+	local label = Sprite.NewImage(sheetId, parent, zIndex)
+	label.Name = spriteKey
+	label.Size = UDim2.fromOffset(sprite.W * ArtConfig.Scale, sprite.H * ArtConfig.Scale)
+	return setmetatable({
+		Label = label,
+		Sprite = sprite,
+		ClipName = "",
+		Time = 0,
+		Frame = 0, -- 0 = nothing drawn yet
+		Facing = 1,
+	}, Animator)
+end
+
+export type Animator = typeof(create("", "", nil :: any, 1))
+
+-- Returns nil while the sprite sheet has no image ID, so the caller can use a box.
+function Animator.new(spriteKey: string, parent: Instance, zIndex: number): Animator?
+	local sheetId = Sprite.GetSheet(ArtConfig.Sprites[spriteKey].Sheet)
+	return if sheetId then create(sheetId, spriteKey, parent, zIndex) else nil
+end
+
+local function showFrame(self: Animator, frame: number)
+	self.Frame = frame
+	local spot = self.Sprite.Clips[self.ClipName].Frames[frame]
+	local width, height = self.Sprite.W, self.Sprite.H
+	-- A negative width mirrors the picture
+	if self.Facing > 0 then
+		self.Label.ImageRectOffset = Vector2.new(spot[1], spot[2])
+		self.Label.ImageRectSize = Vector2.new(width, height)
+	else
+		self.Label.ImageRectOffset = Vector2.new(spot[1] + width, spot[2])
+		self.Label.ImageRectSize = Vector2.new(-width, height)
+	end
+end
+
+-- Starts a clip. Does nothing if it is already playing, unless restart is true.
+function Animator.Play(self: Animator, clipName: string, restart: boolean?)
+	if self.ClipName ~= clipName or restart then
+		self.ClipName = clipName
+		self.Time = 0
+		showFrame(self, 1)
+	end
+end
+
+function Animator.SetFacing(self: Animator, facing: number)
+	if facing ~= self.Facing then
+		self.Facing = facing
+		if self.Frame > 0 then
+			showFrame(self, self.Frame)
+		end
+	end
+end
+
+function Animator.Update(self: Animator, dt: number)
+	local clip = self.Sprite.Clips[self.ClipName]
+	if not clip then
+		return
+	end
+	self.Time += dt
+	while self.Time >= clip.Times[self.Frame] do
+		if self.Frame < #clip.Frames then
+			self.Time -= clip.Times[self.Frame]
+			showFrame(self, self.Frame + 1)
+		elseif clip.Loop then
+			self.Time -= clip.Times[self.Frame]
+			showFrame(self, 1)
+		else
+			return -- stay on the last frame
+		end
+	end
+end
+
+-- True when a clip that does not loop has finished.
+function Animator.IsFinished(self: Animator): boolean
+	local clip = self.Sprite.Clips[self.ClipName]
+	return clip ~= nil and not clip.Loop and self.Frame == #clip.Frames and self.Time >= clip.Times[self.Frame]
+end
+
+return Animator
+```
+
+## 25. CombatHud
 
 - Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria > View**
 - Jenis: **ModuleScript**
@@ -2687,7 +2915,7 @@ end
 return CombatHud
 ```
 
-## 24. EffectsView
+## 26. EffectsView
 
 - Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria > View**
 - Jenis: **ModuleScript**
@@ -2697,6 +2925,7 @@ return CombatHud
 -- EffectsView: attack boxes, flying projectiles and damage numbers. Pictures only.
 -- Labels are created once and reused (pooling), which keeps phones fast.
 
+local Animator = require(script.Parent.Animator)
 local Sprite = require(script.Parent.Sprite)
 
 local BOX_COUNT = 16
@@ -2709,7 +2938,8 @@ EffectsView.__index = EffectsView
 
 type Box = { Label: ImageLabel, Life: number, MaxLife: number, Delay: number }
 type Number = { Label: TextLabel, Life: number, X: number, Y: number }
-type Shot = { Label: ImageLabel, X: number, Y: number, Speed: number, Left: number }
+type Picture = { Animator: Animator.Animator, Delay: number }
+type Shot = { Label: ImageLabel, Animator: Animator.Animator?, X: number, Y: number, Speed: number, Left: number }
 
 function EffectsView.new(parent: Frame, mapWidth: number, mapHeight: number)
 	local boxes: { Box } = {}
@@ -2741,6 +2971,7 @@ function EffectsView.new(parent: Frame, mapWidth: number, mapHeight: number)
 		Boxes = boxes, NextBox = 1,
 		Numbers = numbers, NextNumber = 1,
 		Shots = {} :: { [number]: Shot },
+		Pictures = {} :: { Picture },
 	}, EffectsView)
 end
 
@@ -2763,6 +2994,22 @@ function EffectsView.ShowBox(
 	box.Label.Size = UDim2.fromOffset(w, h)
 end
 
+-- Plays an animated effect once. Returns false if its picture is not uploaded yet.
+function EffectsView.ShowPicture(
+	self: EffectsView, spriteKey: string, x: number, y: number, facing: number, delay: number
+): boolean
+	local animator = Animator.new(spriteKey, self.Parent, 20)
+	if not animator then
+		return false
+	end
+	animator.Label.Position = self:ToScreen(x, y)
+	animator.Label.Visible = false
+	animator:SetFacing(facing)
+	animator:Play("Play")
+	table.insert(self.Pictures, { Animator = animator, Delay = delay })
+	return true
+end
+
 function EffectsView.ShowNumber(self: EffectsView, x: number, y: number, text: string, color: Color3, size: number)
 	local number = self.Numbers[self.NextNumber]
 	self.NextNumber = self.NextNumber % NUMBER_COUNT + 1
@@ -2777,13 +3024,21 @@ end
 
 function EffectsView.AddProjectile(
 	self: EffectsView, id: number, x: number, y: number, w: number, h: number,
-	speed: number, range: number, color: Color3
+	speed: number, range: number, color: Color3, spriteKey: string?
 )
 	self:RemoveProjectile(id)
-	local label = Sprite.new({ X = 0, Y = 0, W = w, H = h, Color = color, Round = true }, self.Parent, 19)
+	local animator = if spriteKey then Animator.new(spriteKey, self.Parent, 19) else nil
+	local label
+	if animator then
+		label = animator.Label
+		animator:SetFacing(if speed > 0 then 1 else -1)
+		animator:Play("Play")
+	else
+		label = Sprite.new({ X = 0, Y = 0, W = w, H = h, Color = color, Round = true }, self.Parent, 19)
+	end
 	label.Name = "Projectile"
 	label.Position = self:ToScreen(x, y)
-	self.Shots[id] = { Label = label, X = x, Y = y, Speed = speed, Left = range }
+	self.Shots[id] = { Label = label, Animator = animator, X = x, Y = y, Speed = speed, Left = range }
 end
 
 function EffectsView.RemoveProjectile(self: EffectsView, id: number)
@@ -2805,6 +3060,20 @@ function EffectsView.Update(self: EffectsView, dt: number)
 		end
 	end
 
+	for index = #self.Pictures, 1, -1 do
+		local picture = self.Pictures[index]
+		if picture.Delay > 0 then
+			picture.Delay -= dt
+		else
+			picture.Animator.Label.Visible = true
+			picture.Animator:Update(dt)
+			if picture.Animator:IsFinished() then
+				picture.Animator.Label:Destroy()
+				table.remove(self.Pictures, index)
+			end
+		end
+	end
+
 	for _, number in self.Numbers do
 		if number.Life > 0 then
 			number.Life = math.max(0, number.Life - dt)
@@ -2820,6 +3089,9 @@ function EffectsView.Update(self: EffectsView, dt: number)
 		shot.X += distance
 		shot.Left -= math.abs(distance)
 		shot.Label.Position = self:ToScreen(shot.X, shot.Y)
+		if shot.Animator then
+			shot.Animator:Update(dt)
+		end
 		if shot.Left <= 0 then
 			self:RemoveProjectile(id)
 		end
@@ -2829,7 +3101,7 @@ end
 return EffectsView
 ```
 
-## 25. EnemyView
+## 27. EnemyView
 
 - Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria > View**
 - Jenis: **ModuleScript**
@@ -2842,8 +3114,9 @@ return EffectsView
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Astraria = ReplicatedStorage:WaitForChild("Astraria")
-local AssetConfig = require(Astraria.Config.AssetConfig)
+local ArtConfig = require(Astraria.Config.ArtConfig)
 local EnemyConfig = require(Astraria.Config.EnemyConfig)
+local Animator = require(script.Parent.Animator)
 local Sprite = require(script.Parent.Sprite)
 
 local FOLLOW_SPEED = 16
@@ -2852,17 +3125,34 @@ local FLASH_TIME = 0.1
 local WARNING_COLOR = Color3.fromRGB(255, 70, 70)
 local WHITE = Color3.new(1, 1, 1)
 
+-- enemy state on the server -> animation clip
+local CLIPS = {
+	Patrol = "Walk", Chase = "Walk", Windup = "Windup", Strike = "Strike",
+	Recover = "Recover", Stagger = "Hurt", Dead = "Dead",
+}
+
 local EnemyView = {}
 EnemyView.__index = EnemyView
 
 function EnemyView.new(parent: Frame, enemyKey: string, mapWidth: number, mapHeight: number)
 	local stats = EnemyConfig[enemyKey]
 	local body = Sprite.new({
-		X = 0, Y = 0, W = stats.Width, H = stats.Height, Color = stats.Color, Asset = stats.Asset,
+		X = 0, Y = 0, W = stats.Width, H = stats.Height, Color = stats.Color,
 	}, parent, 5)
+	body.Name = enemyKey
 	body.Visible = false
 
-	local usesPlaceholder = (AssetConfig[stats.Asset] or "") == ""
+	-- With a picture, the body box is invisible and only holds the picture, bar and warning
+	local animator = Animator.new(stats.Sprite, body, 1)
+	local usesPlaceholder = animator == nil
+	if animator then
+		body.BackgroundTransparency = 1
+		local sprite = ArtConfig.Sprites[stats.Sprite]
+		animator.Label.Position = UDim2.fromOffset(
+			(stats.Width - sprite.W * ArtConfig.Scale) / 2,
+			stats.Height - (sprite.H - 1) * ArtConfig.Scale
+		)
+	end
 	local eye = Sprite.new({ X = 0, Y = 12, W = 9, H = 9, Color = Color3.fromRGB(255, 90, 90) }, body, 1)
 	eye.Visible = usesPlaceholder
 
@@ -2893,11 +3183,13 @@ function EnemyView.new(parent: Frame, enemyKey: string, mapWidth: number, mapHei
 	return setmetatable({
 		Stats = stats,
 		MapWidth = mapWidth, MapHeight = mapHeight,
-		UsesPlaceholder = usesPlaceholder,
+		Animator = animator,
+		BarBack = barBack,
 		Body = body, Eye = eye, Warning = warning, Mark = mark, Bar = bar,
 		X = 0, Y = 0, TargetX = 0, TargetY = 0,
 		Facing = 1,
 		State = "Dead",
+		Seen = false, -- true after the first position arrives
 		HP = stats.HP,
 		FlashTimer = 0,
 	}, EnemyView)
@@ -2908,6 +3200,7 @@ export type EnemyView = typeof(EnemyView.new(nil :: any, "", 0, 0))
 -- data = { x, y, facing, state, HP }, see CombatSession.GetSnapshot
 function EnemyView.SetData(self: EnemyView, data: { any })
 	local wasDead = self.State == "Dead"
+	self.Seen = true
 	self.TargetX, self.TargetY, self.Facing, self.State, self.HP = data[1], data[2], data[3], data[4], data[5]
 	if wasDead or math.abs(self.TargetX - self.X) > SNAP_DISTANCE then
 		self.X, self.Y = self.TargetX, self.TargetY
@@ -2926,7 +3219,19 @@ function EnemyView.Update(self: EnemyView, dt: number)
 	self.FlashTimer = math.max(0, self.FlashTimer - dt)
 
 	local stats = self.Stats
-	self.Body.Visible = self.State ~= "Dead"
+	local dead = self.State == "Dead"
+	local animator = self.Animator
+	if animator then
+		animator:SetFacing(self.Facing)
+		animator:Play(CLIPS[self.State])
+		animator:Update(dt)
+		animator.Label.ImageTransparency = if self.FlashTimer > 0 then 0.45 else 0
+	else
+		self.Body.BackgroundColor3 = if self.FlashTimer > 0 then WHITE else stats.Color
+	end
+	-- Keep a dead enemy on screen until its death animation ends
+	self.Body.Visible = self.Seen and (not dead or (animator ~= nil and not animator:IsFinished()))
+	self.BarBack.Visible = not dead
 	self.Body.Position = UDim2.fromScale(self.X / self.MapWidth, self.Y / self.MapHeight)
 	self.Bar.Size = UDim2.fromScale(math.clamp(self.HP / stats.HP, 0, 1), 1)
 	self.Eye.Position = UDim2.fromOffset(if self.Facing > 0 then stats.Width - 14 else 5, 12)
@@ -2935,19 +3240,13 @@ function EnemyView.Update(self: EnemyView, dt: number)
 	self.Mark.Visible = warning
 	self.Warning.Visible = warning
 	self.Warning.Position = UDim2.fromOffset(if self.Facing > 0 then stats.Width else -stats.StrikeWidth, -10)
-	self.Warning.BackgroundTransparency = if self.State == "Strike" then 0.2 else 0.65
-
-	if self.UsesPlaceholder then
-		self.Body.BackgroundColor3 = if self.FlashTimer > 0 then WHITE else stats.Color
-	else
-		self.Body.ImageTransparency = if self.FlashTimer > 0 then 0.5 else 0
-	end
+	self.Warning.BackgroundTransparency = if self.State == "Strike" then 0.5 else 0.75
 end
 
 return EnemyView
 ```
 
-## 26. MapView
+## 28. MapView
 
 - Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria > View**
 - Jenis: **ModuleScript**
@@ -3003,7 +3302,7 @@ function MapView.new(map: any, playerGui: PlayerGui)
 	for index, layerInfo in map.Layers do
 		local frame = makeLayer(layerInfo.Name, stage, index, map.Width, map.LayerHeight)
 		for boxIndex, box in layerInfo.Boxes do
-			Sprite.new(box, frame, boxIndex)
+			Sprite.Draw(box, frame, boxIndex)
 		end
 		table.insert(layers, { Frame = frame, Parallax = layerInfo.Parallax })
 	end
@@ -3012,11 +3311,11 @@ function MapView.new(map: any, playerGui: PlayerGui)
 	local world = makeLayer("World", stage, 100, map.Width, map.Height)
 	local scenery = makeLayer("Scenery", world, 1, map.Width, map.Height)
 	for index, box in map.Scenery do
-		Sprite.new(box, scenery, index)
+		Sprite.Draw(box, scenery, index)
 	end
 	local solids = makeLayer("Solids", world, 2, map.Width, map.Height)
 	for index, box in map.Solids do
-		Sprite.new(box, solids, index)
+		Sprite.Draw(box, solids, index)
 	end
 	local actors = makeLayer("Actors", world, 3, map.Width, map.Height)
 
@@ -3068,84 +3367,126 @@ end
 return MapView
 ```
 
-## 27. PlayerView
+## 29. PlayerView
 
 - Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria > View**
 - Jenis: **ModuleScript**
 
 ```lua
 --!strict
--- PlayerView: draws the player. Placeholder = a blue box with a small "eye"
--- that shows which way the hero is facing. The dash leaves a short trail.
+-- PlayerView: draws the hero. Uses the animated sprite when it is uploaded,
+-- otherwise a blue box with a small "eye". The dash leaves a short trail.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Astraria = ReplicatedStorage:WaitForChild("Astraria")
-local AssetConfig = require(Astraria.Config.AssetConfig)
+local ArtConfig = require(Astraria.Config.ArtConfig)
+local Animator = require(script.Parent.Animator)
 local Sprite = require(script.Parent.Sprite)
 
 local TRAIL_COUNT = 5
 local TRAIL_INTERVAL = 0.03
 local TRAIL_LIFE = 0.22
+local FLASH_TIME = 0.12
+local HURT_TIME = 0.25
 local HERO_COLOR = Color3.fromRGB(96, 170, 255)
 local HURT_COLOR = Color3.fromRGB(255, 80, 80)
+local WHITE = Color3.new(1, 1, 1)
 
 local PlayerView = {}
 PlayerView.__index = PlayerView
 
-function PlayerView.new(parent: Frame, width: number, height: number, mapWidth: number, mapHeight: number)
+function PlayerView.new(
+	parent: Frame, spriteKey: string, width: number, height: number, mapWidth: number, mapHeight: number
+)
+	local animator = Animator.new(spriteKey, parent, 11)
+	local artSize = if animator then animator.Label.Size else UDim2.fromOffset(width, height)
+
 	-- The trail is created once and reused, which is cheaper than creating new labels
 	local trail = {}
 	for _ = 1, TRAIL_COUNT do
-		local label = Sprite.new({ X = 0, Y = 0, W = width, H = height, Color = HERO_COLOR }, parent, 1)
+		local label
+		if animator then
+			label = Sprite.NewImage(animator.Label.Image, parent, 10)
+			label.Size = artSize
+			label.ImageColor3 = HERO_COLOR
+		else
+			label = Sprite.new({ X = 0, Y = 0, W = width, H = height, Color = HERO_COLOR }, parent, 10)
+		end
 		label.Name = "DashTrail"
 		label.Visible = false
 		table.insert(trail, { Label = label, Life = 0 })
 	end
 
-	local body = Sprite.new({ X = 0, Y = 0, W = width, H = height, Color = HERO_COLOR, Asset = "Hero" }, parent, 2)
-	local eye = Sprite.new({ X = 0, Y = 14, W = 8, H = 10, Color = Color3.fromRGB(16, 20, 48) }, body, 1)
-	eye.Visible = AssetConfig.Hero == ""
+	local box, eye = nil, nil
+	if not animator then
+		box = Sprite.new({ X = 0, Y = 0, W = width, H = height, Color = HERO_COLOR }, parent, 11)
+		box.Name = "Hero"
+		eye = Sprite.new({ X = 0, Y = 14, W = 8, H = 10, Color = Color3.fromRGB(16, 20, 48) }, box, 1)
+	end
 
+	-- The picture is bigger than the hitbox: line up the feet and the middle
+	local sprite = ArtConfig.Sprites[spriteKey]
 	return setmetatable({
-		Body = body,
-		Eye = eye,
+		Animator = animator,
+		Box = box :: ImageLabel?,
+		Eye = eye :: ImageLabel?,
+		OffsetX = if animator then (width - sprite.W * ArtConfig.Scale) / 2 else 0,
+		OffsetY = if animator then height - (sprite.H - 1) * ArtConfig.Scale else 0,
 		Trail = trail,
 		NextTrail = 1,
 		TrailTimer = 0,
+		FlashTimer = 0,
+		ActionClip = nil :: string?, -- attack or hurt clip that plays over running
+		ActionTimer = 0,
+		Dead = false,
 		Width = width,
 		MapWidth = mapWidth,
 		MapHeight = mapHeight,
-		FlashTimer = 0,
 	}, PlayerView)
 end
 
-export type PlayerView = typeof(PlayerView.new(nil :: any, 0, 0, 0, 0))
+export type PlayerView = typeof(PlayerView.new(nil :: any, "", 0, 0, 0, 0))
 
--- Turns red for a moment after taking damage.
-function PlayerView.Flash(self: PlayerView)
-	self.FlashTimer = 0.12
-end
-
-function PlayerView.SetDead(self: PlayerView, dead: boolean)
-	local transparency = if dead then 0.7 else 0
-	if AssetConfig.Hero == "" then
-		self.Body.BackgroundTransparency = transparency
-	else
-		self.Body.ImageTransparency = transparency
+-- Plays a clip once, for example an attack.
+function PlayerView.PlayAction(self: PlayerView, clipName: string, seconds: number)
+	self.ActionClip = clipName
+	self.ActionTimer = seconds
+	if self.Animator then
+		self.Animator:Play(clipName, true)
 	end
 end
 
-function PlayerView.Update(self: PlayerView, dt: number, x: number, y: number, facing: number, state: string)
-	local position = UDim2.fromScale(x / self.MapWidth, y / self.MapHeight)
-	self.Body.Position = position
-	self.Eye.Position = UDim2.fromOffset(if facing > 0 then self.Width - 14 else 6, 14)
+-- Turns red for a moment after taking damage.
+function PlayerView.Flash(self: PlayerView)
+	self.FlashTimer = FLASH_TIME
+	self:PlayAction("Hurt", HURT_TIME)
+end
 
-	self.FlashTimer = math.max(0, self.FlashTimer - dt)
-	local flashing = self.FlashTimer > 0
-	self.Body.BackgroundColor3 = if flashing then HURT_COLOR else HERO_COLOR
-	self.Body.ImageColor3 = if flashing then HURT_COLOR else Color3.new(1, 1, 1)
+function PlayerView.SetDead(self: PlayerView, dead: boolean)
+	self.Dead = dead
+	self.ActionTimer = 0
+	if self.Box then
+		self.Box.BackgroundTransparency = if dead then 0.7 else 0
+	end
+end
 
+local function updateAnimation(self: PlayerView, animator: Animator.Animator, dt: number, facing: number, state: string)
+	animator:SetFacing(facing)
+	if self.Dead then
+		animator:Play("Dead")
+	elseif state == "Dash" then
+		self.ActionTimer = 0
+		animator:Play("Dash")
+	elseif self.ActionTimer > 0 and self.ActionClip then
+		animator:Play(self.ActionClip)
+	else
+		animator:Play(state)
+	end
+	animator:Update(dt)
+end
+
+local function updateTrail(self: PlayerView, dt: number, position: UDim2, state: string)
 	self.TrailTimer -= dt
 	if state == "Dash" and self.TrailTimer <= 0 then
 		self.TrailTimer = TRAIL_INTERVAL
@@ -3153,29 +3494,57 @@ function PlayerView.Update(self: PlayerView, dt: number, x: number, y: number, f
 		self.NextTrail = self.NextTrail % TRAIL_COUNT + 1
 		ghost.Life = TRAIL_LIFE
 		ghost.Label.Position = position
+		if self.Animator then
+			ghost.Label.ImageRectOffset = self.Animator.Label.ImageRectOffset
+			ghost.Label.ImageRectSize = self.Animator.Label.ImageRectSize
+		end
 	end
 	for _, ghost in self.Trail do
 		ghost.Life = math.max(0, ghost.Life - dt)
 		ghost.Label.Visible = ghost.Life > 0
-		ghost.Label.BackgroundTransparency = 1 - 0.5 * ghost.Life / TRAIL_LIFE
+		local transparency = 1 - 0.5 * ghost.Life / TRAIL_LIFE
+		if self.Animator then
+			ghost.Label.ImageTransparency = transparency
+		else
+			ghost.Label.BackgroundTransparency = transparency
+		end
 	end
+end
+
+function PlayerView.Update(self: PlayerView, dt: number, x: number, y: number, facing: number, state: string)
+	self.FlashTimer = math.max(0, self.FlashTimer - dt)
+	self.ActionTimer = math.max(0, self.ActionTimer - dt)
+	local flashing = self.FlashTimer > 0
+	local position = UDim2.fromScale((x + self.OffsetX) / self.MapWidth, (y + self.OffsetY) / self.MapHeight)
+
+	if self.Animator then
+		self.Animator.Label.Position = position
+		self.Animator.Label.ImageColor3 = if flashing then HURT_COLOR else WHITE
+		updateAnimation(self, self.Animator, dt, facing, state)
+	elseif self.Box and self.Eye then
+		self.Box.Position = position
+		self.Box.BackgroundColor3 = if flashing then HURT_COLOR else HERO_COLOR
+		self.Eye.Position = UDim2.fromOffset(if facing > 0 then self.Width - 14 else 6, 14)
+	end
+	updateTrail(self, dt, position, state)
 end
 
 return PlayerView
 ```
 
-## 28. Sprite
+## 30. Sprite
 
 - Lokasi: **StarterPlayer > StarterPlayerScripts > Astraria > View**
 - Jenis: **ModuleScript**
 
 ```lua
 --!strict
--- Sprite: creates ImageLabels. Shows a coloured box until AssetConfig has an image ID.
+-- Sprite: creates ImageLabels. Shows coloured boxes until AssetConfig has the image IDs.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Astraria = ReplicatedStorage:WaitForChild("Astraria")
+local ArtConfig = require(Astraria.Config.ArtConfig)
 local AssetConfig = require(Astraria.Config.AssetConfig)
 
 export type SpriteInfo = {
@@ -3187,45 +3556,95 @@ export type SpriteInfo = {
 	Color2: Color3?,
 	Transparency: number?,
 	Round: boolean?,
-	Asset: string?,
+	Art: string?, -- key in ArtConfig.Images
+	ArtMode: string?, -- "Tile", "Crop", "Ends", or nil = the whole picture
+	Fallback: { SpriteInfo }?, -- boxes to draw while there is no picture
 }
 
 local Sprite = {}
 
+-- Returns the image ID of a sheet, or nil if it is not uploaded yet.
+function Sprite.GetSheet(sheet: string): string?
+	local id = AssetConfig[sheet]
+	return if id and id ~= "" then id else nil
+end
+
+-- A plain coloured box.
 function Sprite.new(info: SpriteInfo, parent: Instance, zIndex: number): ImageLabel
 	local label = Instance.new("ImageLabel")
-	label.Name = info.Asset or "Box"
+	label.Name = info.Art or "Box"
 	label.Position = UDim2.fromOffset(info.X, info.Y)
 	label.Size = UDim2.fromOffset(info.W, info.H)
 	label.BorderSizePixel = 0
 	label.ZIndex = zIndex
-
-	local image = if info.Asset then AssetConfig[info.Asset] else nil
-	if image and image ~= "" then
-		label.Image = image
-		label.ImageTransparency = info.Transparency or 0
-		label.ResampleMode = Enum.ResamplerMode.Pixelated -- keeps pixel art sharp
-		label.BackgroundTransparency = 1
-	else
-		label.Image = ""
-		label.BackgroundColor3 = info.Color
-		label.BackgroundTransparency = info.Transparency or 0
-		if info.Color2 then
-			label.BackgroundColor3 = Color3.new(1, 1, 1)
-			local gradient = Instance.new("UIGradient")
-			gradient.Color = ColorSequence.new(info.Color, info.Color2)
-			gradient.Rotation = 90
-			gradient.Parent = label
-		end
-		if info.Round then
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0.5, 0)
-			corner.Parent = label
-		end
+	label.Image = ""
+	label.BackgroundColor3 = info.Color
+	label.BackgroundTransparency = info.Transparency or 0
+	if info.Color2 then
+		label.BackgroundColor3 = Color3.new(1, 1, 1)
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = ColorSequence.new(info.Color, info.Color2)
+		gradient.Rotation = 90
+		gradient.Parent = label
 	end
-
+	if info.Round then
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = label
+	end
 	label.Parent = parent
 	return label
+end
+
+-- An empty label for a piece of a sprite sheet.
+function Sprite.NewImage(sheetId: string, parent: Instance, zIndex: number): ImageLabel
+	local label = Instance.new("ImageLabel")
+	label.BackgroundTransparency = 1
+	label.BorderSizePixel = 0
+	label.Image = sheetId
+	label.ResampleMode = Enum.ResamplerMode.Pixelated -- keeps pixel art sharp
+	label.ZIndex = zIndex
+	label.Parent = parent
+	return label
+end
+
+-- Draws one map object: its picture if uploaded, otherwise its placeholder boxes.
+function Sprite.Draw(info: SpriteInfo, parent: Instance, zIndex: number)
+	local art = if info.Art then ArtConfig.Images[info.Art] else nil
+	local sheetId = if art then Sprite.GetSheet(art.Sheet) else nil
+	if not art or not sheetId then
+		for _, box in info.Fallback or { info } do
+			Sprite.new(box, parent, zIndex)
+		end
+		return
+	end
+
+	local scale = ArtConfig.Scale
+	-- Places a part of the picture. All numbers are in art pixels.
+	local function piece(offsetX: number, sourceX: number, width: number, height: number)
+		local label = Sprite.NewImage(sheetId, parent, zIndex)
+		label.Name = info.Art or "Art"
+		label.Position = UDim2.fromOffset(info.X + offsetX * scale, info.Y)
+		label.Size = UDim2.fromOffset(width * scale, height * scale)
+		label.ImageRectOffset = Vector2.new(art.X + sourceX, art.Y)
+		label.ImageRectSize = Vector2.new(width, height)
+	end
+
+	local width, height = info.W / scale, info.H / scale
+	if info.ArtMode == "Tile" then
+		for offset = 0, width - 1, art.W do
+			piece(offset, 0, math.min(art.W, width - offset), art.H)
+		end
+	elseif info.ArtMode == "Crop" then
+		piece(0, 0, math.min(width, art.W), math.min(height, art.H))
+	elseif info.ArtMode == "Ends" then
+		local left = math.floor(width / 2)
+		local right = width - left
+		piece(0, 0, left, art.H)
+		piece(left, art.W - right, right, art.H)
+	else
+		piece(0, 0, art.W, art.H)
+	end
 end
 
 return Sprite

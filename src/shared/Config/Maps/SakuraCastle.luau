@@ -21,7 +21,9 @@ export type Box = {
 	Color2: Color3?, -- if set, makes a top-to-bottom gradient
 	Transparency: number?,
 	Round: boolean?,
-	Asset: string?, -- key in AssetConfig
+	Art: string?, -- key in ArtConfig.Images
+	ArtMode: string?, -- see Sprite.Draw
+	Fallback: { Box }?, -- placeholder boxes used while the picture is not uploaded
 }
 export type Solid = Box & { Kind: string }
 export type Layer = { Name: string, Parallax: number, Boxes: { Box } }
@@ -35,7 +37,7 @@ local solids: { Solid } = {}
 
 local function ground(x: number, width: number)
 	table.insert(solids, {
-		Kind = "Solid", Asset = "Ground",
+		Kind = "Solid", Art = "Ground", ArtMode = "Tile",
 		X = x, Y = GROUND_Y, W = width, H = MAP_HEIGHT - GROUND_Y,
 		Color = rgb(62, 74, 104), Color2 = rgb(24, 28, 52),
 	})
@@ -43,7 +45,7 @@ end
 
 local function block(x: number, width: number, height: number)
 	table.insert(solids, {
-		Kind = "Solid", Asset = "StoneBlock",
+		Kind = "Solid", Art = "Stone", ArtMode = "Crop",
 		X = x, Y = GROUND_Y - height, W = width, H = height,
 		Color = rgb(92, 102, 134), Color2 = rgb(58, 66, 98),
 	})
@@ -51,7 +53,7 @@ end
 
 local function platform(x: number, heightAboveGround: number, width: number)
 	table.insert(solids, {
-		Kind = "OneWay", Asset = "WoodPlatform",
+		Kind = "OneWay", Art = "Platform", ArtMode = "Ends",
 		X = x, Y = GROUND_Y - heightAboveGround, W = width, H = 18,
 		Color = rgb(168, 84, 66), Color2 = rgb(104, 46, 48),
 	})
@@ -80,39 +82,59 @@ platform(3790, 220, 200)
 -------------------------------------------------------------------------------
 -- Scenery
 -------------------------------------------------------------------------------
-local function lantern(boxes: { Box }, x: number, groundY: number)
-	table.insert(boxes, { X = x - 3, Y = groundY - 96, W = 6, H = 96, Color = rgb(44, 32, 48) })
-	table.insert(boxes, { X = x - 36, Y = groundY - 128, W = 72, H = 72, Round = true, Color = rgb(255, 170, 80), Transparency = 0.82 })
-	table.insert(boxes, { X = x - 13, Y = groundY - 112, W = 26, H = 36, Asset = "Lantern", Color = rgb(255, 204, 112), Color2 = rgb(236, 104, 62) })
+-- Adds a picture with its bottom centre at (x, groundY).
+-- drawFallback adds the placeholder boxes used until the picture is uploaded.
+local function picture(
+	boxes: { Box }, art: string, x: number, groundY: number, width: number, height: number, drawFallback: ({ Box }) -> ()
+)
+	local fallback: { Box } = {}
+	drawFallback(fallback)
+	table.insert(boxes, {
+		X = x - width / 2, Y = groundY - height, W = width, H = height,
+		Color = rgb(255, 255, 255), Art = art, Fallback = fallback,
+	})
 end
 
-local function sakuraTree(boxes: { Box }, x: number, groundY: number, size: number)
-	table.insert(boxes, { X = x - 9 * size, Y = groundY - 130 * size, W = 18 * size, H = 130 * size, Color = rgb(74, 48, 62) })
-	table.insert(boxes, { X = x - 100 * size, Y = groundY - 200 * size, W = 120 * size, H = 100 * size, Round = true, Color = rgb(196, 104, 150) })
-	table.insert(boxes, { X = x - 20 * size, Y = groundY - 206 * size, W = 125 * size, H = 100 * size, Round = true, Color = rgb(214, 122, 166) })
-	table.insert(boxes, { X = x - 60 * size, Y = groundY - 250 * size, W = 125 * size, H = 105 * size, Round = true, Color = rgb(238, 156, 192), Asset = "SakuraTree" })
+local function lantern(boxes: { Box }, x: number, groundY: number)
+	-- soft glow behind the lantern
+	table.insert(boxes, { X = x - 46, Y = groundY - 134, W = 92, H = 92, Round = true, Color = rgb(255, 170, 80), Transparency = 0.86 })
+	picture(boxes, "LanternPost", x, groundY, 80, 136, function(list)
+		table.insert(list, { X = x - 3, Y = groundY - 96, W = 6, H = 96, Color = rgb(44, 32, 48) })
+		table.insert(list, { X = x - 13, Y = groundY - 112, W = 26, H = 36, Color = rgb(255, 204, 112), Color2 = rgb(236, 104, 62) })
+	end)
+end
+
+local function sakuraTree(boxes: { Box }, x: number, groundY: number)
+	picture(boxes, "Tree", x, groundY, 216, 256, function(list)
+		table.insert(list, { X = x - 9, Y = groundY - 130, W = 18, H = 130, Color = rgb(74, 48, 62) })
+		table.insert(list, { X = x - 100, Y = groundY - 200, W = 120, H = 100, Round = true, Color = rgb(196, 104, 150) })
+		table.insert(list, { X = x - 20, Y = groundY - 206, W = 125, H = 100, Round = true, Color = rgb(214, 122, 166) })
+		table.insert(list, { X = x - 60, Y = groundY - 250, W = 125, H = 105, Round = true, Color = rgb(238, 156, 192) })
+	end)
 end
 
 local function castle(boxes: { Box }, x: number, groundY: number)
 	local wall, roof, window = rgb(112, 112, 156), rgb(46, 44, 86), rgb(255, 206, 120)
-	table.insert(boxes, { X = x - 170, Y = groundY - 60, W = 340, H = 60, Color = rgb(70, 72, 112), Asset = "Castle" })
-	-- three floors, each one smaller than the floor below
-	for floor = 0, 2 do
-		local width = 250 - floor * 62
-		local bottom = groundY - 60 - floor * 74
-		table.insert(boxes, { X = x - width / 2, Y = bottom - 58, W = width, H = 58, Color = wall })
-		for offset = -1, 1 do
-			table.insert(boxes, { X = x + offset * width * 0.3 - 6, Y = bottom - 40, W = 12, H = 20, Color = window })
+	picture(boxes, "Castle", x, groundY, 356, 320, function(list)
+		table.insert(list, { X = x - 170, Y = groundY - 60, W = 340, H = 60, Color = rgb(70, 72, 112) })
+		-- three floors, each one smaller than the floor below
+		for floor = 0, 2 do
+			local width = 250 - floor * 62
+			local bottom = groundY - 60 - floor * 74
+			table.insert(list, { X = x - width / 2, Y = bottom - 58, W = width, H = 58, Color = wall })
+			for offset = -1, 1 do
+				table.insert(list, { X = x + offset * width * 0.3 - 6, Y = bottom - 40, W = 12, H = 20, Color = window })
+			end
+			table.insert(list, { X = x - width / 2 - 24, Y = bottom - 72, W = width + 48, H = 16, Color = roof })
+			table.insert(list, { X = x - width / 2 + 4, Y = bottom - 82, W = width - 8, H = 12, Color = roof })
 		end
-		table.insert(boxes, { X = x - width / 2 - 24, Y = bottom - 72, W = width + 48, H = 16, Color = roof })
-		table.insert(boxes, { X = x - width / 2 + 4, Y = bottom - 82, W = width - 8, H = 12, Color = roof })
-	end
+	end)
 end
 
 -- Layer 1: moon and stars
 local sky: { Box } = {
 	{ X = 830, Y = 30, W = 190, H = 190, Round = true, Color = rgb(190, 205, 255), Transparency = 0.86 },
-	{ X = 865, Y = 65, W = 120, H = 120, Round = true, Color = rgb(250, 244, 214), Asset = "Moon" },
+	{ X = 865, Y = 65, W = 120, H = 120, Round = true, Color = rgb(250, 244, 214), Art = "Moon" },
 }
 local random = Random.new(7) -- fixed seed, so the stars are always the same
 for _ = 1, 45 do
@@ -127,26 +149,30 @@ end
 local mountains: { Box } = {}
 for index = 0, 7 do
 	local height = if index % 2 == 0 then 210 else 150
-	table.insert(mountains, {
-		X = -120 + index * 290, Y = 420 - height, W = 420, H = height * 2, Round = true,
-		Color = rgb(44, 48, 98), Color2 = rgb(28, 30, 68), Asset = "Mountain",
-	})
+	local x = -120 + index * 290
+	picture(mountains, "Mountain", x + 212, 420 - height + 260, 424, 260, function(list)
+		table.insert(list, {
+			X = x, Y = 420 - height, W = 420, H = height * 2, Round = true,
+			Color = rgb(44, 48, 98), Color2 = rgb(28, 30, 68),
+		})
+	end)
 end
 
 -- Layer 3: castle and waterfall
 local far: { Box } = {
-	{ X = 1010, Y = 150, W = 270, H = 330, Color = rgb(38, 42, 80), Color2 = rgb(26, 30, 62) },
-	{ X = 1100, Y = 158, W = 78, H = 322, Color = rgb(196, 228, 255), Color2 = rgb(96, 150, 220), Transparency = 0.15, Asset = "Waterfall" },
-	{ X = 1078, Y = 366, W = 122, H = 34, Round = true, Color = rgb(226, 242, 255), Transparency = 0.5 },
 	{ X = 0, Y = 395, W = 3000, H = 145, Color = rgb(30, 32, 66), Color2 = rgb(20, 22, 48) },
 }
+picture(far, "Waterfall", 1140, 398, 272, 248, function(list)
+	table.insert(list, { X = 1004, Y = 150, W = 272, H = 248, Color = rgb(38, 42, 80), Color2 = rgb(26, 30, 62) })
+	table.insert(list, { X = 1096, Y = 150, W = 88, H = 248, Color = rgb(196, 228, 255), Color2 = rgb(96, 150, 220) })
+end)
 castle(far, 560, 396)
 castle(far, 1960, 396)
 
 -- Layer 4: trees behind the path
 local near: { Box } = {}
 for index = 0, 7 do
-	sakuraTree(near, 140 + index * 520, 430, if index % 2 == 0 then 1 else 0.8)
+	sakuraTree(near, 140 + index * 520, if index % 2 == 0 then 430 else 450)
 end
 
 -- World scenery: moves together with the player (Parallax 1)
@@ -154,9 +180,9 @@ local scenery: { Box } = {}
 for _, x in { 260, 760, 1420, 1760, 2300, 2760, 3040, 3400, 4020, 4560 } do
 	lantern(scenery, x, GROUND_Y)
 end
-sakuraTree(scenery, 420, GROUND_Y, 1.1)
-sakuraTree(scenery, 2880, GROUND_Y, 1.2)
-sakuraTree(scenery, 4660, GROUND_Y, 1.1)
+sakuraTree(scenery, 420, GROUND_Y)
+sakuraTree(scenery, 2880, GROUND_Y)
+sakuraTree(scenery, 4660, GROUND_Y)
 
 return {
 	Name = "Sakura Castle",

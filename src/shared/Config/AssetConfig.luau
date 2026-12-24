@@ -1,21 +1,12 @@
 --!strict
--- AssetConfig: put your image IDs here later, for example "rbxassetid://1234567890".
--- While an entry is "", the game draws a coloured placeholder box instead.
+-- AssetConfig: image IDs of the two sprite sheets.
+-- Upload art/Characters.png and art/Scenery.png in Roblox Studio, then paste the IDs here,
+-- for example Characters = "rbxassetid://1234567890".
+-- While an entry is "", the game draws coloured placeholder boxes instead.
 
 local AssetConfig: { [string]: string } = {
-	Hero = "",
-	InkImp = "",
-
-	Ground = "",
-	StoneBlock = "",
-	WoodPlatform = "",
-
-	Moon = "",
-	Mountain = "",
-	Castle = "",
-	Waterfall = "",
-	SakuraTree = "",
-	Lantern = "",
+	Characters = "",
+	Scenery = "",
 }
 
 return AssetConfig

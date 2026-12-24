@@ -20,6 +20,10 @@ export type Skill = {
 	Speed: number?, -- projectile only
 	Range: number?, -- projectile only
 	Color: Color3, -- placeholder effect colour
+	Clips: { string }, -- hero animations, used in turn
+	Effect: string?, -- key in ArtConfig.Sprites
+	EffectOnce: boolean?, -- play the effect once instead of on every hit
+	EffectY: number?, -- moves the effect up (negative) or down
 }
 
 local SkillConfig: { [string]: Skill } = {
@@ -29,6 +33,7 @@ local SkillConfig: { [string]: Skill } = {
 		Hits = 1, HitInterval = 0, Width = 84, Height = 70,
 		Knockback = 120, EnergyGain = 5, EnergyCost = 0,
 		Color = Color3.fromRGB(255, 226, 160),
+		Clips = { "AttackA", "AttackB" }, -- the swing is part of the hero picture
 	},
 	EmberCleave = {
 		Name = "Ember Cleave", Kind = "Melee",
@@ -36,6 +41,7 @@ local SkillConfig: { [string]: Skill } = {
 		Hits = 1, HitInterval = 0, Width = 140, Height = 96,
 		Knockback = 360, EnergyGain = 10, EnergyCost = 0,
 		Color = Color3.fromRGB(255, 140, 70),
+		Clips = { "AttackA" }, Effect = "Slash",
 	},
 	FlyingLantern = {
 		Name = "Flying Lantern", Kind = "Projectile",
@@ -44,6 +50,7 @@ local SkillConfig: { [string]: Skill } = {
 		Knockback = 200, EnergyGain = 10, EnergyCost = 0,
 		Speed = 620, Range = 560,
 		Color = Color3.fromRGB(255, 196, 96),
+		Clips = { "AttackB" }, Effect = "Lantern",
 	},
 	WickBurst = {
 		Name = "Wick Burst", Kind = "Area",
@@ -51,6 +58,7 @@ local SkillConfig: { [string]: Skill } = {
 		Hits = 3, HitInterval = 0.18, Width = 240, Height = 150,
 		Knockback = 90, EnergyGain = 5, EnergyCost = 0,
 		Color = Color3.fromRGB(255, 110, 90),
+		Clips = { "Cast" }, Effect = "Burst",
 	},
 	ThousandLanterns = {
 		Name = "Thousand Lanterns", Kind = "Area",
@@ -58,6 +66,7 @@ local SkillConfig: { [string]: Skill } = {
 		Hits = 6, HitInterval = 0.15, Width = 620, Height = 320,
 		Knockback = 60, EnergyGain = 0, EnergyCost = 100,
 		Color = Color3.fromRGB(255, 214, 120),
+		Clips = { "Cast" }, Effect = "Thousand", EffectOnce = true, EffectY = -124,
 	},
 }
 
