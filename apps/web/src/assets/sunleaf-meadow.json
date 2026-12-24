@@ -580,7 +580,7 @@
     "h": 16
    }
   },
-  "platform_left": {
+  "ground_edge_left": {
    "frame": {
     "x": 90,
     "y": 704,
@@ -600,7 +600,7 @@
     "h": 16
    }
   },
-  "platform_mid": {
+  "ground_edge_right": {
    "frame": {
     "x": 0,
     "y": 722,
@@ -620,9 +620,89 @@
     "h": 16
    }
   },
-  "platform_right": {
+  "ground_corner_left": {
    "frame": {
     "x": 18,
+    "y": 722,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "ground_corner_right": {
+   "frame": {
+    "x": 36,
+    "y": 722,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "platform_left": {
+   "frame": {
+    "x": 54,
+    "y": 722,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "platform_mid": {
+   "frame": {
+    "x": 72,
+    "y": 722,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "platform_right": {
+   "frame": {
+    "x": 90,
     "y": 722,
     "w": 16,
     "h": 16
@@ -643,7 +723,7 @@
  },
  "meta": {
   "app": "pxl",
-  "image": "foundation.png",
+  "image": "sunleaf-meadow.png",
   "format": "RGBA8888",
   "size": {
    "w": 1304,

@@ -1,4 +1,4 @@
-// Sunleaf Meadow at golden hour: scenery and 16 x 16 terrain tiles for the Phase 0 test scene.
+// Sunleaf Meadow at golden hour: scenery and 16 x 16 terrain tiles.
 // Original art drawn as code. Build it with claude-pxl, see README.md in this folder.
 pal({
   k: "#1d1b3a",                                                        // darkest line
@@ -115,4 +115,16 @@ sprite("platform_left", { w: 16, h: 16 }, (c) => { plank(c); c.vline(0, 1, 9, "_
 sprite("platform_mid", { w: 16, h: 16 }, (c) => { plank(c); c.vline(11, 4, 5, "E") })
 sprite("platform_right", { w: 16, h: 16 }, (c) => { plank(c); c.vline(15, 1, 9, "_"); c.rect(8, 10, 3, 4, "E"); c.vline(8, 10, 4, "r") })
 
-sheet("foundation", ["sky", "hills_far", "hills_near", "island_*", "cloud_*", "oak", "mushroom_*", "crystal", "bush", "fence", "flowers", "grass_*", "butterfly_*", "ground_*", "platform_*"], { cols: 6, pad: 2 })
+// Laid over the ground tiles where a step has an open side
+sprite("ground_edge_left", { w: 16, h: 16 }, (c) => {
+  c.vline(0, 0, 16, "k"); c.vline(1, 0, 16, "e"); c.dither(2, 0, 2, 16, "_", "e", 0.5)
+  for (const [y, w] of [[2, 3], [9, 4], [13, 2]]) { c.rect(1, y, w, 2, "r"); c.hline(1, y + 2, w, "e") }
+})
+sprite("ground_edge_right", { w: 16, h: 16 }, (c) => c.stamp("ground_edge_left", 0, 0, { flip: "x" }))
+sprite("ground_corner_left", { w: 16, h: 16 }, (c) => {
+  c.vline(0, 6, 10, "k"); c.vline(1, 6, 10, "e")
+  c.vline(0, 0, 9, "d"); c.vline(1, 1, 9, "D"); c.vline(2, 2, 6, "g"); c.px(1, 0, "l"); c.px(0, 0, "G"); c.px(2, 8, "D"); c.px(0, 9, "d")
+})
+sprite("ground_corner_right", { w: 16, h: 16 }, (c) => c.stamp("ground_corner_left", 0, 0, { flip: "x" }))
+
+sheet("sunleaf-meadow", ["sky", "hills_far", "hills_near", "island_*", "cloud_*", "oak", "mushroom_*", "crystal", "bush", "fence", "flowers", "grass_*", "butterfly_*", "ground_*", "platform_*"], { cols: 6, pad: 2 })

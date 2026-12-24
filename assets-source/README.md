@@ -13,8 +13,9 @@ This writes the atlas (`.png` + `.json`) to `apps/web/src/assets/`. Then update
 `packages/content/src/assets/` if a picture was added, renamed or resized. A unit test fails when the
 atlas and the manifest do not match.
 
-| Source             | Atlas        | Used by            |
-| ------------------ | ------------ | ------------------ |
-| `foundation.px.js` | `foundation` | Phase 0 test scene |
+| Source                 | Atlas            | Used for                                     |
+| ---------------------- | ---------------- | -------------------------------------------- |
+| `sunleaf-meadow.px.js` | `sunleaf-meadow` | Scenery and ground tiles of the first map    |
+| `actors.px.js`         | `actors`         | Warrior, Mossling, combat effects, HUD icons |
 
 Never add pictures from other games. Every manifest records its author and license.
