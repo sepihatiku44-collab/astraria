@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type MouseEvent } from 'react';
 import type { Account } from '../../network/account';
 
 interface Props {
@@ -17,9 +17,10 @@ export function SignIn({ account, onSignedIn, onDevice, onBack }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const submit = async (event: FormEvent) => {
+  // Not onSubmit: a page inside a frame may be forbidden to send forms. Enter clicks the button too.
+  const submit = async (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
-    if (!account) return;
+    if (!account || !event.currentTarget.form?.reportValidity()) return;
     setBusy(true);
     setMessage(null);
     const result = await (isNew
@@ -41,7 +42,7 @@ export function SignIn({ account, onSignedIn, onDevice, onBack }: Props) {
           Back
         </button>
       </header>
-      <form onSubmit={(event) => void submit(event)}>
+      <form>
         <label>
           Email
           <input
@@ -67,7 +68,7 @@ export function SignIn({ account, onSignedIn, onDevice, onBack }: Props) {
         </label>
         <p role="status">{message}</p>
         <div className="row">
-          <button type="submit" disabled={busy || !account}>
+          <button type="submit" disabled={busy || !account} onClick={(event) => void submit(event)}>
             {busy ? 'One moment…' : isNew ? 'Create account' : 'Sign in'}
           </button>
           <button

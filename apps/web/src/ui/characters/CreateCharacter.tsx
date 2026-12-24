@@ -6,7 +6,7 @@ import {
   type AppearancePart,
   type CharacterSave,
 } from '@astraria/shared';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import type { GameHandle } from '../../game/create-game';
 import { paints } from '../../game/looks';
 import { ERROR_TEXTS, type GameService } from '../../network/game-service';
@@ -45,7 +45,8 @@ export function CreateCharacter({ game, service, onCreated, onSignedOut, onBack 
 
   useEffect(() => game.showHero(classId, look), [game, classId, look]);
 
-  const create = async (event: FormEvent) => {
+  // Not onSubmit: a page inside a frame may be forbidden to send forms. Enter clicks the button too.
+  const create = async (event: MouseEvent) => {
     event.preventDefault();
     const checked = characterNameSchema.safeParse(name.trim());
     if (!checked.success) {
@@ -68,7 +69,7 @@ export function CreateCharacter({ game, service, onCreated, onSignedOut, onBack 
   };
 
   return (
-    <form className="create" onSubmit={(event) => void create(event)}>
+    <form className="create">
       <section className="side panel">
         <h2>New character</h2>
         <label>
@@ -137,7 +138,7 @@ export function CreateCharacter({ game, service, onCreated, onSignedOut, onBack 
           </button>
         </div>
         <div className="row">
-          <button type="submit" disabled={busy}>
+          <button type="submit" disabled={busy} onClick={(event) => void create(event)}>
             {busy ? 'One moment…' : 'Create'}
           </button>
           <button type="button" className="quiet" onClick={onBack}>

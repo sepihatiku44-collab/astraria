@@ -96,3 +96,28 @@ test('shows a clear message when the pictures cannot load', async ({ page }) => 
   await expect(page.getByRole('alert')).toContainText('could not load');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
+
+test('characters can be made inside a frame that may not send forms or keep anything', async ({
+  page,
+}) => {
+  await page.route('**/frame', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<iframe sandbox="allow-scripts" src="/" style="position:fixed;inset:0;border:0;width:100%;height:100%"></iframe>`,
+    }),
+  );
+  // A frame like this has no origin, so the server must let everyone load the files
+  await page.route('**/assets/**', async (route) => {
+    const response = await route.fetch();
+    const headers = { ...response.headers(), 'access-control-allow-origin': '*' };
+    await route.fulfill({ response, headers });
+  });
+  await page.goto('/frame');
+  const frame = page.frameLocator('iframe');
+  await frame.getByRole('button', { name: 'Play' }).click();
+  await frame.getByLabel('Name').fill('Lyra');
+  await frame.getByRole('button', { name: 'Create' }).click();
+  await expect(frame.getByText('This browser does not allow saving.')).toBeVisible();
+  await frame.getByRole('button', { name: 'Enter the world' }).click();
+  await expect(frame.getByRole('meter', { name: 'XP' })).toBeVisible();
+});

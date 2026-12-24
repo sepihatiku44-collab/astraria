@@ -29,7 +29,7 @@ async function signIn(page: Page, email: string, word = password) {
   await openSignIn(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(word);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.keyboard.press('Enter');
 }
 async function create(page: Page, name: string) {
   await page.getByLabel('Name').fill(name);

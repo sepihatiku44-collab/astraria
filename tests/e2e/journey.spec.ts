@@ -52,7 +52,7 @@ test('makes a character, talks to Mira, and finds both again after a reload', as
   await page.getByLabel('Name').fill('');
   await page.getByLabel('Name').pressSequentially('Jadeqi');
   await expect(page.getByLabel('Name')).toHaveValue('Jadeqi');
-  await page.getByRole('button', { name: 'Create' }).click();
+  await page.keyboard.press('Enter');
   const player = await TestPlayer.enter(page, hasTouch, false);
 
   await player.runTo(240);
