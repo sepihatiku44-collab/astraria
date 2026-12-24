@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react()],
+  base: './', // relative paths, so the build works at any address
   envDir: '../..',
   server: { port: 5173, strictPort: true, host: true }, // host: phones on the same Wi-Fi can open it
   preview: { port: 4173, strictPort: true, host: true },
