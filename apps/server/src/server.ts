@@ -14,7 +14,7 @@ export interface RunningServer {
 
 /**
  * Starts the realtime server. Phase 0 has a health check and the origin rules only:
- * there are no game rooms until Phase 4.
+ * there are no game rooms until Phase 2.
  */
 export async function startServer(config: ServerConfig): Promise<RunningServer> {
   const origins = createOriginPolicy(config.ALLOWED_ORIGINS);

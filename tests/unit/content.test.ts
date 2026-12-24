@@ -1,14 +1,25 @@
-import { assetManifests, npcs, props, startContent } from '@aetheria/content';
+import { assetManifests, gear, heroRig, npcs, props, startContent } from '@aetheria/content';
 import {
   classDefinitionSchema,
+  GEAR_SLOTS,
+  gearDefinitionSchema,
   mapDefinitionSchema,
   monsterDefinitionSchema,
   npcDefinitionSchema,
   propDefinitionSchema,
+  rigDefinitionSchema,
 } from '@aetheria/shared';
-import { createWorld, isBlocked, npcInReach, TALK_RANGE } from '@aetheria/game-rules';
+import {
+  createWorld,
+  DIRECTIONS,
+  isBlocked,
+  layersOf,
+  npcInReach,
+  TALK_RANGE,
+} from '@aetheria/game-rules';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { clips as drawnClips } from '../../assets-source/hero/clips.mjs';
 
 const { map, hero, monsters } = startContent;
 const pictures = new Map(
@@ -22,6 +33,48 @@ it('all content is valid', () => {
   monsters.forEach((monster) => monsterDefinitionSchema.parse(monster));
   npcs.forEach((npc) => npcDefinitionSchema.parse(npc));
   props.forEach((prop) => propDefinitionSchema.parse(prop));
+  gear.forEach((item) => gearDefinitionSchema.parse(item));
+  rigDefinitionSchema.parse(heroRig);
+  expect(new Set(gear.map(({ id }) => id)).size).toBe(gear.length);
+});
+
+describe('gear', () => {
+  const { startGear } = startContent;
+
+  it('the first clothes exist and are in their own slots', () => {
+    for (const [slot, id] of Object.entries(startGear)) {
+      expect(gear.find((item) => item.id === id)?.slot, id).toBe(slot);
+    }
+  });
+
+  it('the rig has the clips that were drawn', () => {
+    for (const [name, { frames, frameRate }] of Object.entries(heroRig.clips)) {
+      const drawn = drawnClips[name];
+      expect(drawn?.count, name).toBe(frames);
+      // Without a frame rate the rules say which frame it is
+      if (frameRate !== null) expect(drawn?.frameRate, name).toBe(frameRate);
+    }
+  });
+
+  it('everything that can be worn has pictures on the same rig', () => {
+    const layers = new Map(assetManifests.flatMap((m) => m.layers.map((name) => [name, m])));
+    for (const item of gear) {
+      const manifest = assetManifests.find(({ id }) => id === item.id);
+      expect(manifest?.rig, item.id).toBe(heroRig.id);
+      expect(manifest?.layers, item.id).toContain(`${item.id}-front`);
+      expect(pictures.has(`gear-${item.id}`), item.id).toBe(true);
+    }
+    for (const look of [startGear, { head: 'tide-helm' }]) {
+      const figure = layersOf(heroRig, hero.look, look, gear).filter(({ gearId }) => !gearId);
+      expect(figure).toHaveLength(3);
+      for (const { sprite } of figure) expect(layers.get(sprite)?.id, sprite).toBe('hero');
+    }
+    const drawn = assetManifests.filter(({ rig, id }) => rig && id !== 'hero');
+    expect(drawn.map(({ id }) => id).sort()).toEqual(gear.map(({ id }) => id).sort());
+  });
+
+  it('every slot can be found in the table', () =>
+    expect(Object.keys(heroRig.slots).sort()).toEqual([...GEAR_SLOTS].sort()));
 });
 
 describe('the map', () => {
@@ -73,11 +126,8 @@ describe('the map', () => {
 });
 
 describe('the pictures', () => {
-  const directions = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
-
-  it('everyone has every clip in all eight directions', () => {
+  it('monsters and people have every clip in all eight directions', () => {
     const clips: [string, string[]][] = [
-      [hero.id, ['idle', 'walk', 'swing', 'crescent', 'hurt', 'defeated']],
       ...monsters.map(({ id }): [string, string[]] => [
         id,
         ['idle', 'hop', 'windup', 'leap', 'hurt', 'defeated'],
@@ -86,7 +136,7 @@ describe('the pictures', () => {
     ];
     for (const [id, names] of clips) {
       for (const name of names) {
-        for (const direction of directions) {
+        for (const direction of DIRECTIONS) {
           expect(pictures.has(`${id}-${name}-${direction}`), `${id}-${name}-${direction}`).toBe(
             true,
           );
@@ -119,21 +169,34 @@ describe('the pictures', () => {
   });
 
   it('every frame is in its atlas, and nothing is called final yet', () => {
-    const files = readdirSync(atlases).filter((name) => name.endsWith('.json'));
-    expect(files.sort()).toEqual(assetManifests.map(({ id }) => `${id}.json`).sort());
-    for (const { id, sprites, license } of assetManifests) {
+    const jsonIn = (folder: URL) =>
+      readdirSync(folder)
+        .filter((name) => name.endsWith('.json'))
+        .map((name) => name.slice(0, -5));
+    const isGear = ({ id, rig }: (typeof assetManifests)[number]) =>
+      rig !== undefined && id !== rig;
+    for (const [folder, ids] of [
+      ['.', assetManifests.filter((manifest) => !isGear(manifest))],
+      ['gear', assetManifests.filter(isGear)],
+    ] as const) {
+      expect(jsonIn(new URL(`${folder}/`, atlases)).sort()).toEqual(ids.map(({ id }) => id).sort());
+    }
+    for (const manifest of assetManifests) {
+      const { id, sprites, layers, license } = manifest;
       expect(license.stage).toBe('placeholder');
       const atlas: { frames: object } = JSON.parse(
-        readFileSync(new URL(`${id}.json`, atlases), 'utf8'),
+        readFileSync(new URL(`${isGear(manifest) ? 'gear/' : ''}${id}.json`, atlases), 'utf8'),
       );
-      const names = new Set(Object.keys(atlas.frames));
-      for (const { id: sprite, frames } of sprites) {
-        for (let i = 0; i < frames; i++) {
-          expect(names.has(`${sprite}_${i}`) || (frames === 1 && names.has(sprite)), sprite).toBe(
-            true,
-          );
-        }
-      }
+      // Every layer has every frame of the rig. So all of them can follow one clock
+      const onRig = layers.flatMap((layer) =>
+        Object.entries(heroRig.clips).flatMap(([clip, { frames }]) =>
+          DIRECTIONS.map((direction) => ({ id: `${layer}-${clip}-${direction}`, frames })),
+        ),
+      );
+      const wanted = [...sprites, ...onRig].flatMap(({ id: sprite, frames }) =>
+        Array.from({ length: frames }, (_, i) => `${sprite}_${i}`),
+      );
+      expect(Object.keys(atlas.frames).sort(), id).toEqual(wanted.sort());
     }
   });
 });

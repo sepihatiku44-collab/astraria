@@ -1,21 +1,40 @@
 import type Phaser from 'phaser';
+import { ClipClock, type Pose } from './clip-clock';
 import { DEPTH, standingDepth } from './depth';
 import { frameOf, gamePicture } from './pictures';
-import type { Pose } from './poses';
 
-/** Someone who stands on the map: a picture and the soft spot below it. */
+/** How someone looks for a moment. safe = nothing can hit them now. */
+export type Mood = 'normal' | 'hit' | 'safe';
+
+const SAFE_TINT = 0x8fb8ff;
+
+export function setMood(image: Phaser.GameObjects.Image, mood: Mood) {
+  if (mood === 'hit') image.setTintFill(0xffffff);
+  else if (mood === 'safe') image.setTint(SAFE_TINT);
+  else image.clearTint();
+}
+
+/** The soft spot below everyone who stands on the map. */
+export function addShadow(scene: Phaser.Scene): Phaser.GameObjects.Image {
+  const spot = gamePicture('shadow');
+  return scene.add.image(0, 0, spot.texture, frameOf(spot)).setDepth(DEPTH.shadow);
+}
+
+/** Someone who always looks the same: one picture and the shadow below it. */
 export class ActorView {
-  readonly sprite: Phaser.GameObjects.Image;
+  private readonly image: Phaser.GameObjects.Image;
   private readonly shadow: Phaser.GameObjects.Image;
-  private pictureId = '';
-  private clipMs = 0;
+  private readonly clock = new ClipClock();
   private flashMs = 0;
 
-  constructor(scene: Phaser.Scene, firstPicture: string) {
-    const { texture, pivot } = gamePicture(firstPicture);
-    const spot = gamePicture('shadow');
-    this.shadow = scene.add.image(0, 0, spot.texture, frameOf(spot)).setDepth(DEPTH.shadow);
-    this.sprite = scene.add.image(0, 0, texture).setOrigin(pivot.x, pivot.y);
+  /** id = the first part of the names of its pictures. */
+  constructor(
+    scene: Phaser.Scene,
+    private readonly id: string,
+  ) {
+    const { texture, pivot } = gamePicture(`${id}-idle-s`);
+    this.shadow = addShadow(scene);
+    this.image = scene.add.image(0, 0, texture).setOrigin(pivot.x, pivot.y);
   }
 
   /** Turns white for a moment. */
@@ -24,33 +43,20 @@ export class ActorView {
   }
 
   /** x, y = the feet. height = how far above the ground. */
-  show(pose: Pose, x: number, y: number, deltaMs: number, height = 0, alpha = 1) {
-    // Turning goes on with the same step, another clip begins at its start
-    const clipOf = (id: string) => id.slice(0, id.lastIndexOf('-'));
-    if (clipOf(pose.pictureId) !== clipOf(this.pictureId)) this.clipMs = 0;
-    else this.clipMs += deltaMs;
-    this.pictureId = pose.pictureId;
-    const picture = gamePicture(pose.pictureId);
-    const playing = Math.floor((this.clipMs / 1000) * (picture.frameRate ?? 0)) % picture.frames;
+  show(pose: Pose, x: number, y: number, deltaMs: number, height = 0, visible = true) {
+    const picture = gamePicture(`${this.id}-${pose.clip}-${pose.direction}`);
+    const { frame } = this.clock.tick(pose, picture, deltaMs);
     const [px, py] = [Math.round(x), Math.round(y)];
-    this.sprite
-      .setTexture(picture.texture, frameOf(picture, pose.frame ?? playing))
+    this.image
+      .setTexture(picture.texture, frameOf(picture, frame))
       .setPosition(px, py - Math.round(height))
       .setDepth(standingDepth(y))
-      .setAlpha(alpha)
-      .setVisible(alpha > 0);
+      .setVisible(visible);
     this.shadow
       .setPosition(px, py)
       .setScale(Math.max(0.5, 1 - height / 80))
-      .setAlpha(alpha)
-      .setVisible(alpha > 0);
-    if (this.flashMs > 0) this.sprite.setTintFill(0xffffff);
-    else this.sprite.clearTint();
+      .setVisible(visible);
+    setMood(this.image, this.flashMs > 0 ? 'hit' : 'normal');
     this.flashMs = Math.max(0, this.flashMs - deltaMs);
-  }
-
-  destroy() {
-    this.sprite.destroy();
-    this.shadow.destroy();
   }
 }

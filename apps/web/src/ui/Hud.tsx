@@ -24,10 +24,11 @@ interface Props {
   settings: SettingsStore;
   stopped: boolean;
   onPause(): void;
+  onGear(): void;
 }
 
 /** Changes only when something on it changes, never every frame. */
-export function Hud({ game, hud, settings, stopped, onPause }: Props) {
+export function Hud({ game, hud, settings, stopped, onPause, onGear }: Props) {
   const { keys, buttonSize } = useSyncExternalStore(settings.subscribe, settings.get);
   const touch = useMediaQuery('(pointer: coarse)');
   const alive = hud.status === 'alive';
@@ -50,6 +51,17 @@ export function Hud({ game, hud, settings, stopped, onPause }: Props) {
             Defeated: <span className="count">{hud.defeated}</span>
           </span>
         </p>
+        <button
+          type="button"
+          className="square"
+          aria-label="Gear"
+          disabled={!free}
+          onClick={onGear}
+        >
+          <svg viewBox="0 0 10 10" width="26" height="26" aria-hidden="true">
+            <path fill="currentColor" d="M3 1h1v1h2V1h1l3 2v2H8v4H2V5H0V3z" />
+          </svg>
+        </button>
         <button type="button" className="square" aria-label="Pause" onClick={onPause}>
           <svg viewBox="0 0 10 10" width="20" height="20" aria-hidden="true">
             <path fill="currentColor" d="M1 1h3v8H1zM6 1h3v8H6z" />
@@ -147,7 +159,7 @@ function Help({ keys }: { keys: Settings['keys'] }) {
         <kbd key={action}>{keyName(keys[action][0])}</kbd>
       ))}{' '}
       walk <kbd>{keyName(keys.attack[0])}</kbd> attack <kbd>{keyName(keys['skill-1'][0])}</kbd>{' '}
-      skill <kbd>{keyName(keys.interact[0])}</kbd> talk
+      skill <kbd>{keyName(keys.interact[0])}</kbd> talk <kbd>{keyName(keys.gear[0])}</kbd> gear
     </p>
   );
 }

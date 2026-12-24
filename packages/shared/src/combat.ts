@@ -34,6 +34,8 @@ export const classDefinitionSchema = z.strictObject({
   id: contentIdSchema,
   name: z.string().min(1).max(40),
   summary: z.string().min(1).max(120),
+  /** The head and the hair of the figure. */
+  look: z.strictObject({ face: contentIdSchema, hair: contentIdSchema }),
   /** Half the width of the feet, for collisions. */
   radius: z.number().positive(),
   moveSpeed: speed,

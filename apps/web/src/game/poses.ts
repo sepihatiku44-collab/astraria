@@ -1,10 +1,5 @@
 import { attackMs, directionOf, type Monster, type Player } from '@aetheria/game-rules';
-
-/** Which picture shows someone, and which of its frames. null = plays with the time. */
-export interface Pose {
-  pictureId: string;
-  frame: number | null;
-}
+import type { Pose } from './clip-clock';
 
 /** How many frames of an attack come before it hits, and how many it has. */
 const ATTACK_CLIPS: Record<string, { clip: string; before: number; all: number }> = {
@@ -15,14 +10,9 @@ const DEFEATED_FRAME_MS = 140;
 
 const last = (count: number, frame: number) => Math.min(count - 1, Math.max(0, Math.floor(frame)));
 
-export function playerPose(
-  { facing, attack, walking, hurtMs, defeatedMs }: Player,
-  heroId: string,
-): Pose {
-  const pose = (clip: string, frame: number | null): Pose => ({
-    pictureId: `${heroId}-${clip}-${directionOf(facing)}`,
-    frame,
-  });
+export function playerPose({ facing, attack, walking, hurtMs, defeatedMs }: Player): Pose {
+  const direction = directionOf(facing);
+  const pose = (clip: string, frame: number | null): Pose => ({ clip, direction, frame });
   if (defeatedMs !== null) return pose('defeated', last(4, defeatedMs / DEFEATED_FRAME_MS));
   if (attack) {
     const { startupMs } = attack.skill;
@@ -47,10 +37,8 @@ const MELT_FRAME_MS = 70;
 export const MELT_MS = MELT_FRAMES * MELT_FRAME_MS;
 
 export function monsterPose({ definition, facing, state, stateMs }: Monster): Pose {
-  const pose = (clip: string, frame: number | null): Pose => ({
-    pictureId: `${definition.id}-${clip}-${directionOf(facing)}`,
-    frame,
-  });
+  const direction = directionOf(facing);
+  const pose = (clip: string, frame: number | null): Pose => ({ clip, direction, frame });
   switch (state) {
     case 'idle':
     case 'alert':

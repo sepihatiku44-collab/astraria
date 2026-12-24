@@ -91,6 +91,7 @@ export class Painter {
       }
     }
     for (const at of painted) this.parts[at] = id;
+    this.onPainted?.(painted);
     if (shadow) this.contactShadow(painted, id);
     return id;
   }
@@ -103,6 +104,7 @@ export class Painter {
       for (const next of [at + width, at + 1, at - 1]) {
         if (this.parts[next] === id || !this.parts[next] || done.has(next)) continue;
         done.add(next);
+        this.onShadow?.(next);
         const amount = next === at + width ? 0.58 : 0.74;
         const cold = [amount, amount * 0.97, Math.min(1, amount * 1.12)];
         for (let c = 0; c < 3; c++) data[next * 4 + c] *= cold[c];

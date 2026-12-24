@@ -1,5 +1,6 @@
 export * from './damage';
 export * from './fixed-step';
+export * from './gear';
 export * from './math';
 export * from './random';
 export * from './world/collision';

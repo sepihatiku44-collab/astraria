@@ -53,6 +53,7 @@ export class TestPlayer {
     return {
       ...{ x: Number(data.x), y: Number(data.y), facing: data.facing, state: data.state },
       ...{ nearest: { dx, dy }, sprites, motes, sound: data.sound ?? '' },
+      layers: data.layers ?? '',
     };
   }
 
@@ -73,8 +74,7 @@ export class TestPlayer {
       if (!area) return;
       const start = { x: area.x + 80, y: area.y + area.height - 90, id: 1 };
       if (length === 0) {
-        if (this.fingers.delete('stick')) await this.send('touchEnd');
-        return;
+        return this.lift('stick');
       }
       if (!this.fingers.has('stick')) {
         this.fingers.set('stick', start);
@@ -139,8 +139,7 @@ export class TestPlayer {
 
   async release(button: Button) {
     if (!this.touch) return this.page.keyboard.up(KEYS[button]);
-    this.fingers.delete(button);
-    await this.send('touchEnd');
+    await this.lift(button);
   }
 
   async tap(button: Button) {
@@ -174,7 +173,18 @@ export class TestPlayer {
     await this.lean(0, 0);
   }
 
-  private send(type: 'touchStart' | 'touchMove' | 'touchEnd') {
+  /** The browser wants to know which finger goes up. The others stay down. */
+  private async lift(name: string) {
+    const finger = this.fingers.get(name);
+    if (!finger) return;
+    this.fingers.delete(name);
+    await this.session.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [finger],
+    });
+  }
+
+  private send(type: 'touchStart' | 'touchMove') {
     return this.session.send('Input.dispatchTouchEvent', {
       type,
       touchPoints: [...this.fingers.values()],

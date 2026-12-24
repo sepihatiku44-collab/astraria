@@ -1,19 +1,16 @@
-// Measures the speed of every ultimate in a real browser: npm run build && npm run measure
-// Names of classes after "--" measure only these: npm run measure -- mage priest
-// The numbers for docs/performance.md come from here.
-/* global window, location, WebGLRenderingContext, WebGL2RenderingContext */
+// Measures the speed of the game in a real browser: npm run build && npm run measure
+// It writes the numbers for docs/test-plan.md.
+/* global window, WebGLRenderingContext, WebGL2RenderingContext */
 import { chromium, devices } from '@playwright/test';
 import { preview } from 'vite';
 
 const PORT = 4175;
-const ADDRESS = `http://localhost:${PORT}/#debug`;
-const ALL = ['warrior', 'mage', 'assassin', 'archer', 'priest'];
 /** How much slower the processor is made. 4 is about the speed of a cheap phone. */
 const SLOWER = [1, 4];
-const ULTIMATE_MS = 3600;
-
-const wanted = process.argv.slice(2);
-const classes = wanted.length > 0 ? wanted : ALL;
+const ALL_NEW_GEAR = [
+  ...['Tidebreaker', 'Tide Shield', 'Tidewarden Helm', 'Tidewarden Plate'],
+  ...['Tidewarden Gauntlets', 'Tidewarden Greaves', 'Tidewarden Cloak'],
+];
 const phone = { ...devices['iPhone 14 landscape'] };
 delete phone.defaultBrowserType; // Chromium is the browser that can be made slower
 
@@ -67,43 +64,39 @@ const server = await preview({
 });
 try {
   const browser = await chromium.launch();
-  for (const classId of classes) {
-    const context = await browser.newContext(phone);
-    const page = await context.newPage();
-    await page.addInitScript(watchFrames);
-    await page.addInitScript((id) => {
-      localStorage.setItem('aetheria-settings', JSON.stringify({ classId: id, effects: 'high' }));
-    }, classId);
-    await page.goto(ADDRESS);
-    await page.getByRole('button', { name: 'Practice' }).click();
-    await page.locator('.vitals').waitFor();
-    await page.evaluate(() => (location.hash = ''));
-    const session = await context.newCDPSession(page);
-    const measure = async (name, milliseconds) => {
-      await page.evaluate(() => (window.watch.frames.length = 0));
-      await page.waitForTimeout(milliseconds);
-      table[name] = summarize(await page.evaluate(() => window.watch.frames));
-    };
-    for (const rate of SLOWER) {
-      const speed = rate === 1 ? '' : `, processor ${rate}× slower`;
-      await session.send('Emulation.setCPUThrottlingRate', { rate });
-      if (classId === classes[0]) {
-        await page.keyboard.down('d');
-        await measure(`running${speed}`, 2200);
-        await page.keyboard.up('d');
-      }
-      await page.keyboard.press('2');
-      await measure(`${classId}, ultimate${speed}`, ULTIMATE_MS);
-      if (rate === SLOWER.at(-1)) break;
-      // A fresh run, so the next ultimate does not have to wait
-      await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-      await page.getByRole('button', { name: 'Pause' }).click();
-      await page.getByRole('button', { name: 'Leave to title' }).click();
-      await page.getByRole('button', { name: 'Practice' }).click();
-      await page.locator('.vitals').waitFor();
-      await page.waitForTimeout(300);
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  await page.addInitScript(watchFrames);
+  await page.addInitScript(() => {
+    localStorage.setItem('aetheria-settings', JSON.stringify({ effects: 'high' }));
+  });
+  await page.goto(`http://localhost:${PORT}/`);
+  await page.getByRole('button', { name: 'Play' }).click();
+  await page.locator('.vitals').waitFor();
+  const session = await context.newCDPSession(page);
+  const measure = async (name, milliseconds) => {
+    await page.evaluate(() => (window.watch.frames.length = 0));
+    await page.waitForTimeout(milliseconds);
+    table[name] = summarize(await page.evaluate(() => window.watch.frames));
+  };
+  for (const rate of SLOWER) {
+    const speed = rate === 1 ? '' : `, processor ${rate}× slower`;
+    await session.send('Emulation.setCPUThrottlingRate', { rate });
+    const [there, back] = rate === 1 ? ['w', 's'] : ['s', 'w'];
+    await page.keyboard.down(there);
+    await measure(`walking${speed}`, 2000);
+    await page.keyboard.up(there);
+    await page.keyboard.press('1');
+    await measure(`Crescent Strike${speed}`, 1600);
+    if (rate === 1) {
+      await page.keyboard.press('c');
+      for (const name of ALL_NEW_GEAR) await page.getByRole('button', { name }).click();
+      await page.getByRole('button', { name: 'Done' }).click();
     }
-    await context.close();
+    await page.keyboard.down(back);
+    await measure(`walking in other gear${speed}`, 2000);
+    await page.keyboard.up(back);
+    await page.waitForTimeout(4000); // The skill cools down
   }
   await browser.close();
   console.table(table);

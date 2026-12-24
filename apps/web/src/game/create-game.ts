@@ -1,3 +1,4 @@
+import type { GearSlot } from '@aetheria/shared';
 import Phaser from 'phaser';
 import { AudioEngine } from '../audio/audio-engine';
 import type { Action } from '../settings/settings';
@@ -5,7 +6,9 @@ import type { SettingsStore } from '../settings/settings-store';
 import { Controls, listenToKeyboard } from './controls';
 import type { HudStore } from './hud-store';
 import { computeViewport } from './viewport';
-import { WorldScene, type GameStatus } from './world-scene';
+import { WorldScene, type GameStatus, type MirrorClip } from './world-scene';
+
+export type { MirrorClip };
 
 /** The only way React talks to the game. No Phaser types leave this folder. */
 export interface GameHandle {
@@ -24,6 +27,13 @@ export interface GameHandle {
   /** The joystick, -1 to 1 in both ways. */
   move(x: number, y: number): void;
   respawn(): void;
+  /** The wardrobe: the world waits, and the hero stands in front of the camera. */
+  setMirror(open: boolean): void;
+  /** Turns the hero there, in steps of an eighth. */
+  turnMirror(steps: number): void;
+  showInMirror(clip: MirrorClip): void;
+  wear(gearId: string): void;
+  takeOff(slot: GearSlot): void;
   setDebug(debug: boolean): void;
   readStatus(): GameStatus & {
     width: number;
@@ -105,6 +115,11 @@ export function createGame(parent: HTMLElement, options: GameOptions): GameHandl
       if (scene.canControl()) controls.move(x, y);
     },
     respawn: () => controls.respawn(),
+    setMirror: (open) => scene.setMirror(open),
+    turnMirror: (steps) => scene.turnMirror(steps),
+    showInMirror: (clip) => scene.showInMirror(clip),
+    wear: (gearId) => scene.wear(gearId),
+    takeOff: (slot) => scene.takeOff(slot),
     setDebug: (debug) => scene.setDebug(debug),
     readStatus: () => ({
       ...scene.takeStatus(),

@@ -82,6 +82,53 @@ test('talks with Pella', async ({ page, hasTouch }) => {
   await expect(box).toBeHidden();
 });
 
+test('changes gear: every layer goes on and off, and the world waits', async ({
+  page,
+  hasTouch,
+}) => {
+  const errors = watchForErrors(page);
+  const player = await TestPlayer.start(page, hasTouch);
+  const layers = async () => (await player.status()).layers;
+  await expect.poll(layers).toContain('harbor-blade-front');
+  const at = await player.status();
+  if (hasTouch) await page.getByRole('button', { name: 'Gear' }).tap();
+  else await page.keyboard.press('c');
+  const panel = page.getByRole('dialog', { name: 'Gear' });
+  await expect(panel).toBeVisible();
+
+  // Another weapon takes the place of the first. A helm presses the hair
+  await panel.getByRole('button', { name: /^Tidebreaker/ }).click();
+  await panel.getByRole('button', { name: /^Tidewarden Helm/ }).click();
+  await expect.poll(layers).toContain('tide-helm-front');
+  const armed = (await layers()).split(' ');
+  expect(armed).toContain('hair-windblown-pressed');
+  expect(armed).not.toContain('harbor-blade-front');
+  const order = ['tidebreaker-back', 'body', 'squire-tunic-front', 'face-calm', 'tide-helm-front'];
+  expect(armed.filter((layer) => order.includes(layer))).toEqual(order);
+
+  // A costume covers the tunic, and gives it back
+  const robe = panel.getByRole('button', { name: /^Lantern Robe/ });
+  await robe.click();
+  await expect(robe).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(layers).toContain('lantern-robe-front');
+  expect(await layers()).not.toContain('squire-tunic');
+  await robe.click();
+  await expect.poll(layers).toContain('squire-tunic-front');
+
+  await panel.getByRole('button', { name: 'Turn left' }).click();
+  await panel.getByRole('button', { name: 'Skill' }).click();
+  if (!hasTouch) await page.keyboard.press('d', { delay: 200 });
+  await panel.getByRole('button', { name: 'Done' }).click();
+  await expect(panel).toBeHidden();
+  // Nothing has moved, and the new weapon fights
+  expect(await player.status()).toMatchObject({ x: at.x, y: at.y });
+  await player.press('attack');
+  await expect.poll(async () => (await player.status()).state).toBe('sword-swing');
+  await player.release('attack');
+  expect(await layers()).toContain('tidebreaker-front');
+  expect(errors).toEqual([]);
+});
+
 test('defeats Puddle Puffs with the sword and with Crescent Strike', async ({ page, hasTouch }) => {
   const errors = watchForErrors(page);
   const player = await TestPlayer.start(page, hasTouch);

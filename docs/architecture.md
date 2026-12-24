@@ -1,133 +1,85 @@
 # Architecture
 
-Rules come from [GAME_DESIGN.md](../GAME_DESIGN.md). This page says how the code follows them.
+Rules come from [GAME_DESIGN.md](../GAME_DESIGN.md). This page says how the code follows them, and only
+describes what exists.
 
 ## Layers
 
 ```text
-packages/shared      ids, network messages, content schemas (zod)       no dependencies on the rest
-packages/game-rules  the simulation: movement, combat, enemies, damage  no browser, no Node
-packages/content     maps, classes, skills, enemies, effects, manifests data only
-apps/api             the game service: who may change a character       no browser, no Node
+packages/shared      ids, content schemas (zod), network messages       no dependencies on the rest
+packages/game-rules  the simulation: walking, combat, monsters, gear    no browser, no Node
+packages/content     maps, class, monsters, people, gear, rig, manifests data only
 apps/web/src/game    Phaser: scene, camera, input, effects, drawing     no React, no network
-apps/web/src/journey the character that is played, and its saving       no React, no Phaser
-apps/web/src/network accounts and characters on the device              no React, no Phaser
-apps/web/src/ui      React: title, characters, HUD, menus               no Phaser
-apps/server          Node + Colyseus, the authority                     no React, no Phaser
-supabase             migrations, rollbacks, the local stack             see accounts-and-saving.md
+apps/web/src/ui      React: title, HUD, dialogue, gear, menus           no Phaser
+apps/web/src/audio   sounds and music                                   no Phaser, no React
+apps/server          Node + Colyseus. Today only a health check         no React, no Phaser
 ```
 
-ESLint enforces the "no ..." column (`no-restricted-imports` in `eslint.config.js`), so breaking a
-layer fails CI.
+ESLint enforces the "no ..." column (`eslint.config.js`), so breaking a layer fails CI. The folders differ
+from the sketch in GAME_DESIGN.md section 2 because the rules must run in the browser now and on the
+server in Phase 2. As packages they can be used by both.
 
 ## Simulation
 
-`createWorld(content, seed)` builds a world and `stepWorld(world, input, seconds)` moves it one step.
-It returns events (`hit`, `jumped`, `enemy-defeated`, ...) with an ID and a tick.
+`createWorld(content, seed)` builds a world. `stepWorld(world, input, seconds)` moves it one step of 1/60
+second and fills `world.events` with what happened.
 
-- It uses its own random numbers, so the same seed and the same input always give the same result.
-- The input is only what buttons say. The world decides about hits, damage, HP and MP. In Phase 4 the
-  server runs the same code, and the browser sends the same input.
-- Attacks hit through boxes from `packages/content`, never through pictures.
-- Bodies move in small sweeps, so nobody falls through the ground at a low frame rate.
+- The same seed and the same input always give the same result.
+- The input is only what a player wants: a direction, "attack", a skill slot. The world decides about hits,
+  damage, HP and cooldowns. In Phase 2 the server runs the same code and the browser sends the same input.
+- Distances on the ground are measured with `groundDistance`: the ground is seen from above at an angle, so
+  a step up the screen counts more than a step to the side.
+- Nobody hits by pictures. Attacks have a reach and an arc in `packages/content`.
 
 ## From simulation to screen
 
-`WorldScene` runs the steps and draws between the last two. `actor-poses.ts` picks the picture from the
-state of the simulation. Hit stop, shake, flashes, sparks and numbers only happen in the drawing, so
-they cannot change a fight. With "reduce motion" there is no shake, blinking, look-ahead or butterflies.
+`WorldScene` runs the steps and draws between the last two. `poses.ts` picks a clip from the state of the
+simulation. Hit stop, shake, flashes and numbers only happen in the drawing, so they cannot change a fight.
+Everything that stands is sorted by its y, so whoever is lower on the screen is in front.
 
-## Characters and the story
+React talks to the game only through `GameHandle`, and reads it through `HudStore`, which changes only when
+something on the HUD changes.
 
-`Journey` holds the saved character. When something happens in the world, `Storyteller` tells it to the journey,
-`applyActions` decides what comes out, and the world follows: a new level, an unlocked skill, the next
-goal. The simulation knows nothing about quests or saving. Practice is a world without a journey.
+## Gear in layers
 
-`applyActions` is the only place with rules for XP, items and quests. The page, the device and the server
-all use it: see [accounts-and-saving.md](accounts-and-saving.md).
+A hero is a bare figure with separate pictures over and behind it. Three things make this work:
 
-Players choose colours for hair, skin, eyes and outfit. `looks.ts` paints them once into the picture of the
-hero, so they cost nothing while playing.
-
-## Skill effects
+1. **One rig.** Every piece of gear is drawn on the same figure, in the same clips with the same frames
+   (`packages/content/src/gear/rig.ts`). A test compares every atlas with that table.
+2. **One table.** `heroRig.layers` is the drawing order from back to front, and `heroRig.slots` says which
+   two layers each slot fills: one before the body and one behind it.
+3. **One clock.** `ClipClock` turns "walking, for 0.4 seconds, to the east" into one moment: clip, direction
+   and frame. `HeroView` shows that moment on every layer, so nothing can be a frame late.
 
 ```text
-attack in the rules ─┐
-                     ├─ buildTimeline ─ SkillVfx ─┬─ LiveSprites, Motes, Ghosts   pools with a limit
-cues from content ───┘   (which cue, when)        ├─ ScreenLight                  dark and flash
-                                                  └─ shake, sound
+player.worn ─ layersOf(rig, look, worn, gear) ─ ordered sprites ─┐
+                                                                 ├─ HeroView ─ one container on the map
+state of the player ─ playerPose ─ ClipClock ─ one moment ───────┘
 ```
 
-- `buildTimeline(spec, cues)` takes every time from the attack itself. An effect cannot drift away from
-  its strikes, and nobody types a time twice.
-- `SkillVfx` reads how far the attack is (`elapsedMs`) and never tells it anything. Hit stop holds only the pictures of the
-  two fighters for a moment (`actor-view.ts`).
-- An attack that is interrupted cuts its effect short.
-- Limits, cleanup and quality levels: [performance.md](performance.md). How to add a skill:
-  [content-pipeline.md](content-pipeline.md#skill-effects).
+| From back to front         | Filled by                          |
+| -------------------------- | ---------------------------------- |
+| `cape-back` … `head-back`  | what is behind the body, each slot |
+| `body`                     | the figure                         |
+| `boots`, `clothes`         | boots, body                        |
+| `costume`                  | costume, hides body, gloves, cape  |
+| `gloves`, `cape`, `charm`  | gloves, accessory 1, accessory 2   |
+| `face`, `hair`, `headgear` | the figure, head                   |
+| `offhand`, `weapon`        | offhand, weapon                    |
 
-## Sound
+A sword that swings behind the body changes from `weapon` to `weapon-back` by itself: its picture was cut at
+the body when it was drawn. So the order never has to change while playing.
 
-`apps/web/src/audio` uses Web Audio and knows nothing about the game. It starts with the first tap, because
-browsers forbid sound before. Music, ambience and effects each have a volume. There are no voices.
+`wear` and `takeOff` are rules. The browser only asks for them, and in Phase 2 the server will decide the
+same way whether someone owns a thing. Gear has no stats yet.
 
-## Settings
+Gear is downloaded when it is first worn. Until it is there, the old clothes stay on.
 
-`apps/web/src/settings` holds sound, picture, controls and the chosen hero, in the browser's local storage.
-Everything that is read from there is checked, because anyone can edit it.
+**Later:** a hero is up to about 15 pictures. That is fine for one hero. Before 20 to 40 players stand in
+one place (Phase 2), measure it, and if needed draw each hero once into a texture of their own.
 
-## Input
+## Security
 
-Keys and touch buttons both go to `Controls`. It keeps a tap until the next step, so none is lost, and
-lets go of everything when the window loses focus. Phaser's own input is switched off.
-
-## React and Phaser
-
-- `createGame(parent, options)` returns a `GameHandle`. It is the only link between the two.
-- React does not redraw every frame. The HUD is told about changes at most ten times per second, and
-  only if a number on it changed. The joystick writes to the page directly.
-- Phaser is loaded after the title screen appears, so the first download is small. The effects of a class
-  are loaded when the player presses Play.
-- `#debug` at the end of the address shows frame rate, position, effects and hit areas. The browser tests use it.
-
-## Time
-
-`createFixedStep(60)` runs game logic in equal steps on every screen, 60 Hz or 144 Hz, and returns
-how far drawing is between two steps. After a long pause it drops time instead of catching up. The
-server will use the same rules.
-
-## Screen
-
-`computeViewport` turns any screen into a view of at least 480 × 270 logical pixels:
-
-- It works in real device pixels and uses a whole-number zoom, so every art pixel has the same size.
-- Where that would show over 35% more world than the base view, it uses the exact zoom instead. On
-  dense phone screens the limit is 10%: characters get bigger and uneven pixels are too small to see.
-- Wider screens see more to the sides. Nothing is letterboxed. A view limit for fair play belongs in
-  Phase 4, when players share a map.
-- Portrait pauses the game and asks the player to turn the phone.
-
-Use a Blitter or images for backgrounds, not Phaser's `TileSprite`: in Phaser 3 it resizes pictures
-to a power of two, which blurs pixel art.
-
-## Server
-
-The server has `/health`, origin rules and a 4 KB message limit. There are no rooms, so nobody can join
-anything yet. Colyseus by default answers every website with "allowed, with credentials". We replace
-that with the exact list in `ALLOWED_ORIGINS`, for HTTP and for WebSocket.
-
-An origin check stops other websites. It does not stop scripts, which can send any origin. Real
-protection is login, which the game service already has, and fights on the server (Phase 4).
-
-## Decisions
-
-| Decision                      | Reason                                                             |
-| ----------------------------- | ------------------------------------------------------------------ |
-| Phaser 3.90, not 4            | The design document asks for Phaser 3                              |
-| TypeScript 6, not 7           | typescript-eslint does not support 7 yet                           |
-| npm workspaces, no build tool | Few packages; they export TypeScript and Vite/esbuild compile them |
-| Own movement and hit code     | Phaser physics cannot run on the server with the same result       |
-| zod in `shared`               | One schema gives both the type and the check for untrusted data    |
-| Own game service, not SQL     | The rules exist once, in TypeScript, for the page and the server   |
-| Art and sound made by code    | Original, free, and a change needs no other program                |
-| Roblox version kept           | Moved unchanged to `legacy-roblox/`. Not used by the web game      |
+- The page holds no secrets. The build stops if a `VITE_` value looks like a secret key.
+- `npm run check:secrets` looks through all files before every commit in CI.
+- Nothing is saved yet except settings, on the device.

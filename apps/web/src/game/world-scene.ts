@@ -1,27 +1,32 @@
-import { npcs, startContent } from '@aetheria/content';
+import { heroRig, npcs, startContent } from '@aetheria/content';
 import {
   createFixedStep,
   createWorld,
+  DIRECTIONS,
   directionOf,
   directionTo,
   feetOf,
   npcInReach,
   STEPS_PER_SECOND,
   stepWorld,
+  takeOff,
+  wear,
   type GameEvent,
   type Point,
 } from '@aetheria/game-rules';
+import type { GearSlot } from '@aetheria/shared';
 import Phaser from 'phaser';
 import type { AudioEngine } from '../audio/audio-engine';
 import type { SettingsStore } from '../settings/settings-store';
-import { ActorView } from './actor-view';
+import { ActorView, type Mood } from './actor-view';
 import { AttackEffects } from './attack-effects';
 import { NO_GAME_INPUT, type Controls, type GameInput } from './controls';
 import { DEPTH } from './depth';
 import { FightSigns } from './fight-signs';
+import { HeroView } from './hero-view';
 import { createHudStore, readHud, type HudDialogue } from './hud-store';
 import { MapView } from './map-view';
-import { frameOf, gamePicture, loadPictures } from './pictures';
+import { frameOf, gamePicture, loadGear, loadPictures, startGearIds } from './pictures';
 import { leapHeight, MELT_MS, monsterPose, playerPose } from './poses';
 import { Effects } from './vfx/effects';
 import { AutoQuality, VFX_QUALITY, type VfxQuality } from './vfx/quality';
@@ -34,10 +39,17 @@ const FLASH_MS = 70;
 const CAMERA_LEFT = 0.002;
 const LOOK_AHEAD = 22;
 /** The middle of the hero, not the feet, is the middle of the screen. */
-const CAMERA_UP = 18;
+const CAMERA_UP = 24;
 /** Where the title looks. */
-const TITLE_VIEW = { x: 576, y: 520 };
+const TITLE_VIEW = { x: 576, y: 490 };
 const STEP_SOUND_MS = 290;
+/** What the hero can show in the mirror of the wardrobe, and how fast attacks play there. */
+export const MIRROR_CLIPS = ['idle', 'walk', 'swing', 'crescent'] as const;
+export type MirrorClip = (typeof MIRROR_CLIPS)[number];
+const MIRROR_FRAME_MS = 95;
+/** The camera goes this much closer to the mirror, and holds the hero at this part of the screen. */
+const MIRROR_ZOOM = 2;
+const MIRROR_PLACE = { wide: { x: 0.2, y: 0.46 }, tall: { x: 0.5, y: 0.23 } };
 
 export interface GameStatus {
   x: number;
@@ -50,6 +62,8 @@ export interface GameStatus {
   /** How many effects are visible. */
   effects: string;
   slowestFrameMs: number;
+  /** The layers of the hero, from back to front. */
+  layers: string;
 }
 
 interface SceneOptions {
@@ -87,7 +101,9 @@ export class WorldScene extends Phaser.Scene {
   private attacks!: AttackEffects;
   private mapView!: MapView;
   private signs!: FightSigns;
-  private heroView!: ActorView;
+  private heroView!: HeroView;
+  /** The wardrobe is open: the world waits, and the hero turns in front of the camera. */
+  private mirror: { turn: number; clip: MirrorClip; ms: number } | null = null;
   private monsterViews: ActorView[] = [];
   private npcViews = new Map<string, ActorView>();
   private talkSign!: Phaser.GameObjects.Image;
@@ -98,12 +114,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.once(Phaser.Loader.Events.FILE_LOAD_ERROR, () => this.options.onError());
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, this.options.onError);
     loadPictures(this.load);
   }
 
   create() {
-    const { settings, onReady, audio } = this.options;
+    const { settings, onReady, onError, audio } = this.options;
+    // Later downloads are single things to wear. The game goes on without them
+    this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
     this.effects = new Effects(
       this,
       () => this.quality(),
@@ -121,12 +139,12 @@ export class WorldScene extends Phaser.Scene {
     const { map } = this.world;
     this.mapView = new MapView(this, map, this.effects);
     this.signs = new FightSigns(this);
-    this.heroView = new ActorView(this, `${this.world.hero.id}-idle-s`);
+    this.heroView = new HeroView(this, this.world.hero.look);
     this.monsterViews = this.world.monsters.map(
-      ({ definition }) => new ActorView(this, `${definition.id}-idle-s`),
+      ({ definition }) => new ActorView(this, definition.id),
     );
     for (const { npcId } of map.npcs) {
-      this.npcViews.set(npcId, new ActorView(this, `${npcId}-idle-s`));
+      this.npcViews.set(npcId, new ActorView(this, npcId));
     }
     const sign = gamePicture('icon-talk');
     this.talkSign = this.add.image(0, 0, sign.texture, frameOf(sign)).setDepth(DEPTH.marker);
@@ -134,11 +152,11 @@ export class WorldScene extends Phaser.Scene {
     this.remember();
     audio.setLoop('music', 'harbor-theme');
     audio.setLoop('ambience', 'harbor-waves');
-    onReady();
+    void loadGear(this, startGearIds).then(onReady);
   }
 
   canControl(): boolean {
-    return this.mode === 'playing' && !this.paused && this.dialogue === null;
+    return this.mode === 'playing' && !this.paused && !this.mirror && this.dialogue === null;
   }
 
   play() {
@@ -152,6 +170,7 @@ export class WorldScene extends Phaser.Scene {
     this.mode = mode;
     this.world = createWorld(startContent, Math.floor(Math.random() * 2 ** 31));
     this.dialogue = null;
+    this.mirror = null;
     this.defeated = 0;
     this.hitStopMs = 0;
     this.setPaused(false);
@@ -179,6 +198,34 @@ export class WorldScene extends Phaser.Scene {
     this.updateHud();
   }
 
+  /** Opens or closes the wardrobe. */
+  setMirror(open: boolean) {
+    const { player } = this.world;
+    if (open && (player.defeatedMs !== null || this.mode !== 'playing')) return;
+    this.mirror = open ? { turn: DIRECTIONS.indexOf('s'), clip: 'idle', ms: 0 } : null;
+    this.options.controls.releaseAll();
+  }
+
+  turnMirror(steps: number) {
+    if (this.mirror) this.mirror.turn += steps + DIRECTIONS.length;
+  }
+
+  showInMirror(clip: MirrorClip) {
+    if (this.mirror) Object.assign(this.mirror, { clip, ms: 0 });
+  }
+
+  /** The rules decide whether something can be worn. */
+  wear(gearId: string) {
+    this.playSoundOf(wear(this.world, gearId));
+  }
+  takeOff(slot: GearSlot) {
+    this.playSoundOf(takeOff(this.world, slot));
+  }
+  private playSoundOf(done: boolean) {
+    if (!done) this.options.audio.play('refused');
+    this.updateHud();
+  }
+
   takeStatus(): GameStatus {
     const { player, monsters } = this.world;
     const ways = monsters
@@ -199,6 +246,7 @@ export class WorldScene extends Phaser.Scene {
       nearest: ways[0]?.join(' ') ?? '',
       effects: this.effects ? `${this.effects.sprites.count}+${this.effects.motes.count}` : '0',
       slowestFrameMs: this.slowestFrameMs,
+      layers: this.heroView && !this.heroView.loading ? this.heroView.sprites.join(' ') : '',
     };
     this.slowestFrameMs = 0;
     return status;
@@ -209,6 +257,7 @@ export class WorldScene extends Phaser.Scene {
     this.auto.addFrame(deltaMs);
     if (this.paused) return;
     this.timeMs += deltaMs;
+    if (this.mirror) return this.drawMirror(this.mirror, deltaMs);
     const between = this.fixedStep.advance(deltaMs, (seconds) => {
       this.remember();
       const input = this.readInput();
@@ -336,16 +385,18 @@ export class WorldScene extends Phaser.Scene {
     this.hitStopMs = Math.max(0, this.hitStopMs - deltaMs);
 
     if (!stopped) {
-      // Blinks while nothing can hit the hero. Calmer without flashes
+      // Has a blue light while nothing can hit the hero. It blinks, or is calm without flashes
       const { flashes } = this.options.settings.get();
       const safe = player.safeMs > 0 && player.defeatedMs === null && player.hurtMs === 0;
-      const alpha = safe ? (flashes && Math.floor(this.timeMs / 80) % 2 ? 0.45 : 0.8) : 1;
-      this.heroView.show(playerPose(player, world.hero.id), hero.x, hero.y, deltaMs, 0, alpha);
+      const mood: Mood =
+        safe && (!flashes || Math.floor(this.timeMs / 80) % 2 === 0) ? 'safe' : 'normal';
+      this.heroView.dress(player.worn);
+      this.heroView.show(playerPose(player), hero.x, hero.y, deltaMs, mood);
       monsters.forEach((monster, index) => {
         const { x, y } = mix(before.monsters[index] ?? monster.position, monster.position);
         const gone = monster.state === 'dead' && monster.stateMs > MELT_MS;
         const pose = monsterPose(monster);
-        this.monsterViews[index]?.show(pose, x, y, deltaMs, leapHeight(monster), gone ? 0 : 1);
+        this.monsterViews[index]?.show(pose, x, y, deltaMs, leapHeight(monster), !gone);
       });
     }
     this.signs.draw(world);
@@ -354,6 +405,29 @@ export class WorldScene extends Phaser.Scene {
     this.moveCamera(hero, deltaMs);
     this.soundOfSteps(deltaMs);
     if (this.debug) this.drawDebug();
+  }
+
+  /** The world stands still. Only the hero moves, near the camera. */
+  private drawMirror(mirror: { turn: number; clip: MirrorClip; ms: number }, deltaMs: number) {
+    const { player } = this.world;
+    const direction = DIRECTIONS[mirror.turn % DIRECTIONS.length] ?? 's';
+    mirror.ms += deltaMs;
+    // Attacks follow the rules in a fight. Here they play by themselves, with a short rest
+    const frames = heroRig.clips[mirror.clip]?.frames ?? 1;
+    const playing = Math.floor(mirror.ms / MIRROR_FRAME_MS) % (frames + 4);
+    const plays = heroRig.clips[mirror.clip]?.frameRate !== null;
+    this.heroView.dress(player.worn);
+    this.heroView.show(
+      { clip: mirror.clip, direction, frame: plays ? null : Math.min(playing, frames - 1) },
+      ...([player.position.x, player.position.y, deltaMs] as const),
+    );
+    const { width, height } = this.scale;
+    const place = width >= height ? MIRROR_PLACE.wide : MIRROR_PLACE.tall;
+    this.cameras.main.setZoom(MIRROR_ZOOM).setScroll(
+      // The camera zooms around its middle
+      Math.round(player.position.x - ((place.x - 0.5) * width) / MIRROR_ZOOM - width / 2),
+      Math.round(player.position.y - 34 - ((place.y - 0.5) * height) / MIRROR_ZOOM - height / 2),
+    );
   }
 
   private drawPeople(hero: Point, deltaMs: number) {
@@ -365,13 +439,11 @@ export class WorldScene extends Phaser.Scene {
       const direction = greets ? directionOf(directionTo({ x, y }, hero)) : 's';
       const clip =
         talking || (near?.npcId === npcId && this.timeMs % 4000 < 1000) ? 'talk' : 'idle';
-      this.npcViews
-        .get(npcId)
-        ?.show({ pictureId: `${npcId}-${clip}-${direction}`, frame: null }, x, y, deltaMs);
+      this.npcViews.get(npcId)?.show({ clip, direction, frame: null }, x, y, deltaMs);
     }
     this.talkSign.setVisible(near !== null);
     if (near)
-      this.talkSign.setPosition(near.x, Math.round(near.y - 58 + Math.sin(this.timeMs / 260) * 2));
+      this.talkSign.setPosition(near.x, Math.round(near.y - 72 + Math.sin(this.timeMs / 260) * 2));
   }
 
   private moveCamera(hero: Point, deltaMs: number) {
@@ -380,7 +452,7 @@ export class WorldScene extends Phaser.Scene {
     let goal: Point;
     if (this.mode === 'title') {
       const turn = reducedMotion ? 0 : this.timeMs / 9000;
-      goal = { x: TITLE_VIEW.x + Math.sin(turn) * 70, y: TITLE_VIEW.y + Math.sin(turn * 0.7) * 26 };
+      goal = { x: TITLE_VIEW.x + Math.sin(turn) * 70, y: TITLE_VIEW.y + Math.sin(turn * 0.7) * 10 };
     } else {
       const ahead = reducedMotion || !player.walking ? 0 : LOOK_AHEAD;
       goal = {
@@ -400,10 +472,12 @@ export class WorldScene extends Phaser.Scene {
     this.shakeMs = Math.max(0, this.shakeMs - deltaMs);
     const power = this.shakeMs > 0 ? this.shakePixels * Math.min(1, this.shakeMs / 120) : 0;
     const wobble = () => Math.round((Math.random() * 2 - 1) * power);
-    this.cameras.main.setScroll(
-      Math.round(this.camera.x - width / 2) + wobble(),
-      Math.round(this.camera.y - height / 2) + wobble(),
-    );
+    this.cameras.main
+      .setZoom(1)
+      .setScroll(
+        Math.round(this.camera.x - width / 2) + wobble(),
+        Math.round(this.camera.y - height / 2) + wobble(),
+      );
   }
 
   private soundOfSteps(deltaMs: number) {

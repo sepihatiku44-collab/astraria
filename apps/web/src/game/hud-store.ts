@@ -1,4 +1,5 @@
 import { canRespawn, type World } from '@aetheria/game-rules';
+import type { WornGear } from '@aetheria/shared';
 
 export interface HudSkill {
   id: string;
@@ -34,6 +35,7 @@ export interface HudState extends HudExtras {
   /** In the order of the hotbar. */
   skills: HudSkill[];
   status: 'alive' | 'defeated' | 'can-respawn';
+  worn: WornGear;
 }
 
 export interface HudStore {
@@ -57,6 +59,7 @@ export function readHud({ player, hero, map }: World, extras: HudExtras): HudSta
       remainingMs: inSteps(player.cooldowns[id] ?? 0),
     })),
     status: player.defeatedMs === null ? 'alive' : canRespawn(player) ? 'can-respawn' : 'defeated',
+    worn: player.worn,
     ...extras,
   };
 }

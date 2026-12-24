@@ -1,9 +1,11 @@
 import type {
   ClassDefinition,
+  GearDefinition,
   MapDefinition,
   MonsterDefinition,
   PropDefinition,
   SkillDefinition,
+  WornGear,
 } from '@aetheria/shared';
 import { rollDamage } from '../damage';
 import { createRandom, nextRandom, type Random } from '../random';
@@ -21,12 +23,16 @@ export interface WorldContent {
   props: readonly PropDefinition[];
   hero: ClassDefinition;
   monsters: readonly MonsterDefinition[];
+  /** Everything that can be worn. */
+  gear: readonly GearDefinition[];
+  startGear: WornGear;
 }
 
 export interface World {
   map: MapDefinition;
   hero: ClassDefinition;
   obstacles: Obstacles;
+  gear: readonly GearDefinition[];
   player: Player;
   monsters: Monster[];
   random: Random;
@@ -35,7 +41,8 @@ export interface World {
 }
 
 /** The same content, seed and input always give the same world. */
-export function createWorld({ map, props, hero, monsters }: WorldContent, seed: number): World {
+export function createWorld(content: WorldContent, seed: number): World {
+  const { map, props, hero, monsters, gear, startGear } = content;
   const random = createRandom(seed);
   const obstacles = createObstacles(
     map,
@@ -46,7 +53,8 @@ export function createWorld({ map, props, hero, monsters }: WorldContent, seed: 
     map,
     hero,
     obstacles,
-    player: createPlayer(hero, map.spawn),
+    gear,
+    player: createPlayer(hero, map.spawn, startGear),
     monsters: [],
     random,
     events: [],

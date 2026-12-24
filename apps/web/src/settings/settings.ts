@@ -1,5 +1,5 @@
 /** Choices of this player on this device. Nothing here changes the rules of the game. */
-export type Action = 'up' | 'left' | 'down' | 'right' | 'attack' | 'skill-1' | 'interact';
+export type Action = 'up' | 'left' | 'down' | 'right' | 'attack' | 'skill-1' | 'interact' | 'gear';
 export type VolumeName = 'master' | 'music' | 'ambience' | 'sfx';
 /** auto = the game lowers it by itself on a slow device. */
 export const EFFECTS_QUALITIES = ['auto', 'low', 'medium', 'high'] as const;
@@ -33,6 +33,7 @@ export const DEFAULT_KEYS: Settings['keys'] = {
   attack: ['Space', 'KeyJ'],
   'skill-1': ['Digit1', 'KeyK'],
   interact: ['KeyE', 'KeyF'],
+  gear: ['KeyC', 'KeyO'],
 };
 /** For a new action whose default key the player has already given to something else. */
 const SPARE_KEYS = ['KeyQ', 'KeyR', 'KeyT', 'KeyG', 'KeyH', 'KeyB', 'KeyN', 'KeyM'];

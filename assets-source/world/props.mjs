@@ -2,7 +2,7 @@
 // The pivot is the middle of the front edge, where the thing touches the ground.
 import { material, Painter, rgb } from '../render/paint.mjs';
 import { clouds, noise } from '../render/energy.mjs';
-import { gold, steel, white } from '../chibi/materials.mjs';
+import { gold, steel, white } from './materials.mjs';
 
 const TAU = Math.PI * 2;
 const plaster = material('8a6a72 bf9e94 e6cdb4 fbecd2 fffaf0', { ambient: 0.5 });

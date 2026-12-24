@@ -24,6 +24,7 @@ const keyLines = (keys: Settings['keys'], skill: string): Lines => {
     [keyName(keys.attack[0]), 'Attack. Hold it to go on'],
     [keyName(keys['skill-1'][0]), skill],
     [keyName(keys.interact[0]), 'Talk'],
+    [keyName(keys.gear[0]), 'Gear'],
     ['Esc', 'Pause'],
   ];
 };
@@ -33,6 +34,7 @@ const touchLines = (skill: string): Lines => [
   ['Big button', 'Attack. Hold it to go on'],
   ['Small button', skill],
   ['Yellow button', 'Talk'],
+  ['Shirt', 'Gear'],
 ];
 
 export function PauseMenu({ game, settings, onResume, onSettings, onLeave }: Props) {

@@ -26,12 +26,18 @@ export const spriteAssetSchema = z
     path: ['frameRate'],
   });
 
-export const assetManifestSchema = z.strictObject({
-  id: contentIdSchema,
-  version: versionSchema,
-  license: licenseSchema,
-  sprites: z.array(spriteAssetSchema).min(1),
-});
+export const assetManifestSchema = z
+  .strictObject({
+    id: contentIdSchema,
+    version: versionSchema,
+    license: licenseSchema,
+    sprites: z.array(spriteAssetSchema).default([]),
+    /** The layers of a rig. Their clips, frames and pivot are in its definition: see gear.ts. */
+    rig: contentIdSchema.optional(),
+    layers: z.array(contentIdSchema).default([]),
+  })
+  .refine(({ sprites, layers }) => sprites.length + layers.length > 0, 'an atlas needs pictures')
+  .refine(({ rig, layers }) => layers.length === 0 || rig !== undefined, 'layers need a rig');
 
 export type SpriteAsset = z.infer<typeof spriteAssetSchema>;
 export type AssetManifest = z.infer<typeof assetManifestSchema>;

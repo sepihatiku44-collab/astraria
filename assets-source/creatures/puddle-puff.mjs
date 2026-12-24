@@ -1,6 +1,6 @@
 // Puddle Puff: a round drop of well water with two bubble ears and a face that turns with it.
 import { material, Painter, rgb } from '../render/paint.mjs';
-import { FOOT_X, FOOT_Y, HEIGHT, viewOf, WIDTH } from './rig.mjs';
+import { FOOT_X, FOOT_Y, HEIGHT, viewOf, WIDTH } from './view.mjs';
 
 const jelly = material('1c4a8c 2470b4 38a0d8 66ccf0 a4ecfc e4fdff', { shine: 0.7, ambient: 0.3 });
 const bubble = material('3a92cc 74d0f0 b8f2ff ffffff', { shine: 0.8, ambient: 0.55 });

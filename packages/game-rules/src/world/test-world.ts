@@ -1,4 +1,9 @@
-import type { ClassDefinition, MapDefinition, MonsterDefinition } from '@aetheria/shared';
+import type {
+  ClassDefinition,
+  GearDefinition,
+  MapDefinition,
+  MonsterDefinition,
+} from '@aetheria/shared';
 import type { GameEvent } from './events';
 import { NO_INPUT, type PlayerInput } from './player';
 import { createWorld, stepWorld, STEPS_PER_SECOND, type World } from './world';
@@ -31,6 +36,7 @@ const hero: ClassDefinition = {
   id: 'hero',
   name: 'Hero',
   summary: 'For tests.',
+  look: { face: 'face', hair: 'hair' },
   radius: 8,
   moveSpeed: 100,
   stats: { maxHp: 100, power: 20, defense: 0, criticalChance: 0 },
@@ -58,6 +64,18 @@ export const blob: MonsterDefinition = {
   },
 };
 
+const wear = (id: string, slot: GearDefinition['slot']): GearDefinition => ({
+  ...{ id, slot, name: id, description: 'For tests.', hides: [], pressesHair: false },
+});
+export const testGear: GearDefinition[] = [
+  wear('sword', 'weapon'),
+  wear('axe', 'weapon'),
+  wear('coat', 'body'),
+  wear('cape', 'accessory-1'),
+  { ...wear('hat', 'head'), pressesHair: true },
+  { ...wear('robe', 'costume'), hides: ['body', 'accessory-1'] },
+];
+
 export const testWorld = (change: Partial<MapDefinition> = {}, seed = 1) =>
   createWorld(
     {
@@ -65,6 +83,8 @@ export const testWorld = (change: Partial<MapDefinition> = {}, seed = 1) =>
       props: [{ id: 'pole', solids: [{ x: -4, y: -4, width: 8, height: 8 }] }],
       hero,
       monsters: [blob],
+      gear: testGear,
+      startGear: { weapon: 'sword', body: 'coat' },
     },
     seed,
   );

@@ -11,7 +11,7 @@ export interface Comfort {
 }
 
 /** The middle of the body, seen from the feet. */
-const CHEST = -15;
+const CHEST = -22;
 
 const GATHER: MoteShape = {
   spriteIds: ['mote-lumen', 'mote-gem', 'mote-gold'],
@@ -136,7 +136,7 @@ export class AttackEffects {
     play(`crescent-${direction}`, false);
     play(`crescent-gold-${direction}`, true);
     play(`crescent-wave-${direction}`, true);
-    this.after(70, () => play(`crescent-wave-${direction}`, true, { alpha: 0.55, scale: 0.8 }));
+    this.after(70, () => play(`crescent-wave-${direction}`, true, { alpha: 0.4, scale: 0.8 }));
     play('lumen-ring', true, { y, depth: DEPTH.groundLight });
     if (flashes) screen.flash(0xb8fff0, 0.2, 150);
     if (!reducedMotion) this.shake(170, 4);
@@ -168,7 +168,7 @@ export class AttackEffects {
     const depth = DEPTH.effect;
     if (strong) {
       sprites.play({ spriteId: 'hit-pillar', x, y: y + 2, depth });
-      sprites.play({ spriteId: 'hit-burst', x, y: y - 10, depth });
+      sprites.play({ spriteId: 'hit-burst', x, y: y - 10, depth, alpha: 0.75 });
     } else sprites.play({ spriteId: 'hit-spark', x, y: y - 10, depth });
     this.group(SPARKS, strong ? 12 : 6, x, y - 10);
     this.group(DROPS, strong ? 8 : 4, x, y - 8);
@@ -196,7 +196,7 @@ export class AttackEffects {
 
   playerHit({ x, y }: Point, damage: number) {
     this.effects.sprites.play({ spriteId: 'hurt-burst', x, y: y + CHEST, depth: DEPTH.effect });
-    this.effects.numbers.add(damage, x, y - 48, 'digit-hurt');
+    this.effects.numbers.add(damage, x, y - 64, 'digit-hurt');
     if (!this.comfort().reducedMotion) this.shake(140, 3);
   }
 

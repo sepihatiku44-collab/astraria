@@ -8,7 +8,7 @@ export interface OriginPolicy {
  * Colyseus accepts every website by default, so this replaces its rule.
  *
  * Requests without an Origin come from tools and monitoring, not from a web page. They pass here;
- * identity is checked separately (Phase 3 and 4), never by Origin.
+ * identity is checked separately (Phase 2), never by Origin.
  */
 export function createOriginPolicy(allowedOrigins: readonly string[]): OriginPolicy {
   const allowed = new Set(allowedOrigins);

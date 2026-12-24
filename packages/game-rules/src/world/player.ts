@@ -1,4 +1,4 @@
-import type { ClassDefinition, SkillDefinition } from '@aetheria/shared';
+import type { ClassDefinition, SkillDefinition, WornGear } from '@aetheria/shared';
 import { limitToOne, type Point } from './geometry';
 import { moveBody } from './collision';
 import type { World } from './world';
@@ -32,6 +32,7 @@ export interface Player {
   facing: Point;
   walking: boolean;
   hp: number;
+  worn: WornGear;
   attack: PlayerAttack | null;
   /** An attack that was asked for a little too early. It starts as soon as it can. */
   waiting: { skill: SkillDefinition; leftMs: number } | null;
@@ -52,12 +53,13 @@ const HURT_MS = 260;
 const HURT_SPEED = 0.55;
 export const RESPAWN_AFTER_MS = 1200;
 
-export function createPlayer(hero: ClassDefinition, spawn: Point): Player {
+export function createPlayer(hero: ClassDefinition, spawn: Point, worn: WornGear): Player {
   return {
     position: { ...spawn },
     facing: { x: 0, y: 1 },
     walking: false,
     hp: hero.stats.maxHp,
+    worn,
     attack: null,
     waiting: null,
     cooldowns: {},
@@ -180,7 +182,7 @@ export function hurtPlayer({ player, events }: World, damage: number) {
 }
 
 function respawn(world: World) {
-  world.player = createPlayer(world.hero, world.map.spawn);
+  world.player = createPlayer(world.hero, world.map.spawn, world.player.worn);
   world.player.safeMs = SAFE_AFTER_HIT_MS * 2;
   world.events.push({ type: 'player-respawned', at: { ...world.map.spawn } });
 }
