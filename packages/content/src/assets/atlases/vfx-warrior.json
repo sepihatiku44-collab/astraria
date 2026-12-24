@@ -1,0 +1,411 @@
+{
+ "id": "vfx-warrior",
+ "version": 1,
+ "license": {
+  "status": "original",
+  "author": "Astraria project",
+  "source": "assets-source/vfx"
+ },
+ "sprites": [
+  {
+   "id": "warrior-arc-1",
+   "width": 150,
+   "height": 150,
+   "frames": [
+    "warrior-arc-1_0",
+    "warrior-arc-1_1",
+    "warrior-arc-1_2",
+    "warrior-arc-1_3",
+    "warrior-arc-1_4"
+   ],
+   "frameRate": 20,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-arc-2",
+   "width": 150,
+   "height": 150,
+   "frames": [
+    "warrior-arc-2_0",
+    "warrior-arc-2_1",
+    "warrior-arc-2_2",
+    "warrior-arc-2_3",
+    "warrior-arc-2_4"
+   ],
+   "frameRate": 20,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-arc-3",
+   "width": 176,
+   "height": 176,
+   "frames": [
+    "warrior-arc-3_0",
+    "warrior-arc-3_1",
+    "warrior-arc-3_2",
+    "warrior-arc-3_3",
+    "warrior-arc-3_4",
+    "warrior-arc-3_5"
+   ],
+   "frameRate": 20,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-whirl-a",
+   "width": 190,
+   "height": 190,
+   "frames": [
+    "warrior-whirl-a_0",
+    "warrior-whirl-a_1",
+    "warrior-whirl-a_2",
+    "warrior-whirl-a_3",
+    "warrior-whirl-a_4"
+   ],
+   "frameRate": 26,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-whirl-b",
+   "width": 200,
+   "height": 200,
+   "frames": [
+    "warrior-whirl-b_0",
+    "warrior-whirl-b_1",
+    "warrior-whirl-b_2",
+    "warrior-whirl-b_3",
+    "warrior-whirl-b_4"
+   ],
+   "frameRate": 26,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "storm-bolt-a",
+   "width": 150,
+   "height": 250,
+   "frames": [
+    "storm-bolt-a_0",
+    "storm-bolt-a_1",
+    "storm-bolt-a_2",
+    "storm-bolt-a_3",
+    "storm-bolt-a_4",
+    "storm-bolt-a_5",
+    "storm-bolt-a_6"
+   ],
+   "frameRate": 15,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9359999999999999
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "storm-bolt-b",
+   "width": 150,
+   "height": 250,
+   "frames": [
+    "storm-bolt-b_0",
+    "storm-bolt-b_1",
+    "storm-bolt-b_2",
+    "storm-bolt-b_3",
+    "storm-bolt-b_4",
+    "storm-bolt-b_5",
+    "storm-bolt-b_6"
+   ],
+   "frameRate": 15,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9359999999999999
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "storm-bolt-c",
+   "width": 150,
+   "height": 250,
+   "frames": [
+    "storm-bolt-c_0",
+    "storm-bolt-c_1",
+    "storm-bolt-c_2",
+    "storm-bolt-c_3",
+    "storm-bolt-c_4",
+    "storm-bolt-c_5",
+    "storm-bolt-c_6"
+   ],
+   "frameRate": 15,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9359999999999999
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "storm-crackle",
+   "width": 92,
+   "height": 92,
+   "frames": [
+    "storm-crackle_0",
+    "storm-crackle_1",
+    "storm-crackle_2",
+    "storm-crackle_3",
+    "storm-crackle_4",
+    "storm-crackle_5"
+   ],
+   "frameRate": 18,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "storm-aura",
+   "width": 96,
+   "height": 124,
+   "frames": [
+    "storm-aura_0",
+    "storm-aura_1",
+    "storm-aura_2",
+    "storm-aura_3",
+    "storm-aura_4",
+    "storm-aura_5",
+    "storm-aura_6",
+    "storm-aura_7"
+   ],
+   "frameRate": 14,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9193548387096774
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "storm-circle",
+   "width": 182,
+   "height": 61,
+   "frames": [
+    "storm-circle_0",
+    "storm-circle_1",
+    "storm-circle_2",
+    "storm-circle_3",
+    "storm-circle_4",
+    "storm-circle_5",
+    "storm-circle_6",
+    "storm-circle_7",
+    "storm-circle_8",
+    "storm-circle_9",
+    "storm-circle_10",
+    "storm-circle_11"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "storm-pillar",
+   "width": 200,
+   "height": 250,
+   "frames": [
+    "storm-pillar_0",
+    "storm-pillar_1",
+    "storm-pillar_2",
+    "storm-pillar_3",
+    "storm-pillar_4",
+    "storm-pillar_5",
+    "storm-pillar_6",
+    "storm-pillar_7",
+    "storm-pillar_8",
+    "storm-pillar_9",
+    "storm-pillar_10"
+   ],
+   "frameRate": 14,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.912
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "storm-wave",
+   "width": 330,
+   "height": 74,
+   "frames": [
+    "storm-wave_0",
+    "storm-wave_1",
+    "storm-wave_2",
+    "storm-wave_3",
+    "storm-wave_4",
+    "storm-wave_5",
+    "storm-wave_6",
+    "storm-wave_7",
+    "storm-wave_8"
+   ],
+   "frameRate": 18,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7837837837837838
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "storm-cracks",
+   "width": 210,
+   "height": 40,
+   "frames": [
+    "storm-cracks_0",
+    "storm-cracks_1",
+    "storm-cracks_2",
+    "storm-cracks_3",
+    "storm-cracks_4",
+    "storm-cracks_5",
+    "storm-cracks_6",
+    "storm-cracks_7"
+   ],
+   "frameRate": 9,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "storm-impact",
+   "width": 84,
+   "height": 84,
+   "frames": [
+    "storm-impact_0",
+    "storm-impact_1",
+    "storm-impact_2",
+    "storm-impact_3",
+    "storm-impact_4",
+    "storm-impact_5"
+   ],
+   "frameRate": 22,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "gold-aura",
+   "width": 96,
+   "height": 124,
+   "frames": [
+    "gold-aura_0",
+    "gold-aura_1",
+    "gold-aura_2",
+    "gold-aura_3",
+    "gold-aura_4",
+    "gold-aura_5",
+    "gold-aura_6",
+    "gold-aura_7"
+   ],
+   "frameRate": 14,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9193548387096774
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "gold-wave",
+   "width": 250,
+   "height": 74,
+   "frames": [
+    "gold-wave_0",
+    "gold-wave_1",
+    "gold-wave_2",
+    "gold-wave_3",
+    "gold-wave_4",
+    "gold-wave_5",
+    "gold-wave_6",
+    "gold-wave_7",
+    "gold-wave_8"
+   ],
+   "frameRate": 18,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7837837837837838
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "gold-pillar",
+   "width": 120,
+   "height": 190,
+   "frames": [
+    "gold-pillar_0",
+    "gold-pillar_1",
+    "gold-pillar_2",
+    "gold-pillar_3",
+    "gold-pillar_4",
+    "gold-pillar_5",
+    "gold-pillar_6",
+    "gold-pillar_7",
+    "gold-pillar_8"
+   ],
+   "frameRate": 16,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8842105263157894
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "glow-storm",
+   "width": 240,
+   "height": 240,
+   "frames": [
+    "glow-storm_0"
+   ],
+   "frameRate": 10,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  }
+ ]
+}

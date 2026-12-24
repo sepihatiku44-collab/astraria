@@ -1,17 +1,44 @@
+import type { GameHandle } from '../game/create-game';
 import { canUseFullscreen, toggleFullscreen } from './fullscreen';
+import { PixelPicture } from './PixelPicture';
 import type { LoadState } from './use-game';
 
 interface Props {
   loadState: LoadState;
+  game: GameHandle | null;
+  classId: string;
+  /** The effects of the chosen class are still on their way. */
+  starting: boolean;
+  onChoose(classId: string): void;
   onPlay(): void;
+  onSettings(): void;
 }
 
-export function TitleScreen({ loadState, onPlay }: Props) {
+export function TitleScreen({
+  loadState,
+  game,
+  classId,
+  starting,
+  onChoose,
+  onPlay,
+  onSettings,
+}: Props) {
+  const loading = loadState === 'loading' || starting;
+  const chosen = game?.classes.find(({ id }) => id === classId);
   return (
     <main className="title">
       <h1>
         Astraria <span>Realms Online</span>
       </h1>
+      <p className="fine-print">
+        <span>Test build for one player.</span>
+        <span>Your progress is not saved.</span>
+      </p>
+      {canUseFullscreen() && (
+        <button type="button" className="quiet corner" onClick={() => void toggleFullscreen()}>
+          Full screen
+        </button>
+      )}
       {loadState === 'error' ? (
         <div role="alert" className="panel">
           <p>The game could not load. Check your connection, then try again.</p>
@@ -21,19 +48,39 @@ export function TitleScreen({ loadState, onPlay }: Props) {
         </div>
       ) : (
         <div className="start">
-          <div className="row">
-            <button type="button" onClick={onPlay} disabled={loadState === 'loading'}>
-              {loadState === 'loading' ? 'Loading…' : 'Play'}
-            </button>
-            {canUseFullscreen() && (
-              <button type="button" className="quiet" onClick={() => void toggleFullscreen()}>
-                Full screen
-              </button>
+          {game && (
+            <div className="heroes" role="radiogroup" aria-label="Choose your hero">
+              {game.classes.map(({ id, name }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={id === classId}
+                  aria-label={name}
+                  onClick={() => onChoose(id)}
+                >
+                  <PixelPicture id={`portrait-${id}`} scale={1.5} />
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="note hero-note" aria-live="polite">
+            {chosen ? (
+              <>
+                <strong>{chosen.name}</strong> {chosen.summary}
+              </>
+            ) : (
+              'The heroes are on their way.'
             )}
-          </div>
-          <p className="note">
-            Test build for one player. Only the Vanguard can be played, and nothing is saved.
           </p>
+          <div className="row">
+            <button type="button" onClick={onPlay} disabled={loading}>
+              {loading ? 'Loading…' : 'Play'}
+            </button>
+            <button type="button" className="quiet" onClick={onSettings}>
+              Settings
+            </button>
+          </div>
         </div>
       )}
     </main>

@@ -16,6 +16,7 @@ export function still(
     frames: [id.replaceAll('-', '_')],
     frameRate: null,
     pivot,
+    phases: null,
     hitboxes: {},
   };
 }

@@ -10,6 +10,8 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
+    // Sounds stay files: pages with strict rules may not download from a data address
+    assetsInlineLimit: (path) => (path.endsWith('.mp3') ? false : undefined),
     // Phaser alone is about 1.2 MB before compression. It is a separate file, loaded after the title.
     chunkSizeWarningLimit: 1300,
   },

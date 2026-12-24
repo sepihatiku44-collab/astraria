@@ -26,6 +26,15 @@ describe('Controls', () => {
     expect(controls.take()).toEqual(NO_INPUT);
   });
 
+  it('tells the two skills apart', () => {
+    const controls = new Controls();
+    controls.press('skill-2', 'Digit2');
+    expect(controls.take().skillSlot).toBe(2);
+    expect(controls.take().skillSlot).toBeNull();
+    controls.press('skill-1', 'Digit1');
+    expect(controls.take().skillSlot).toBe(1);
+  });
+
   it('keeps moving when one of two sources lets go', () => {
     const controls = new Controls();
     controls.press('left', 'KeyA');

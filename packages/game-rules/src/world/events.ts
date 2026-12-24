@@ -14,6 +14,7 @@ type EventBody =
       y: number;
     }
   | { type: 'attack-started'; actorId: string; attackId: string }
+  | { type: 'healed'; actorId: string; amount: number; x: number; y: number }
   | { type: 'skill-refused'; skillId: string; reason: 'cooldown' | 'mp' }
   | { type: 'jumped'; actorId: string; inAir: boolean }
   | { type: 'landed'; actorId: string }

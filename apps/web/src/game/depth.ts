@@ -5,14 +5,18 @@ export const DEPTH = {
   terrain: 2,
   /** Darkens the map during a big skill, but not the fighters. */
   dim: 3,
-  aura: 4,
-  enemy: 5,
-  ghost: 6,
-  player: 7,
-  effect: 8,
-  foreground: 9,
-  marker: 10,
-  number: 11,
-  flash: 12,
-  debug: 13,
+  /** Light of a skill on the ground. */
+  groundLight: 4,
+  aura: 5,
+  enemy: 6,
+  ghost: 7,
+  player: 8,
+  effect: 9,
+  mote: 10,
+  foreground: 11,
+  /** Warnings stay visible in front of every effect. */
+  marker: 12,
+  number: 13,
+  flash: 14,
+  debug: 15,
 } as const;

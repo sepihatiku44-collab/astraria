@@ -19,7 +19,11 @@ export interface AttackSpec {
   recoveryMs: number;
   cancelFromMs: number;
   maxTargets: number;
+  /** Moves forward from lungeFromMs until the last strike has ended. */
   lungeSpeed: number;
+  lungeFromMs: number;
+  /** Part of the full HP that comes back when the last strike starts. */
+  healShare: number;
   animationId: string;
   vfxId: string;
   protectsUser: boolean;
@@ -33,6 +37,8 @@ export interface ActiveAttack {
   strikeIndex: number;
   /** Everyone already hit by this strike. One strike hits each target once. */
   hitIds: string[];
+  /** How many strikes have begun. */
+  startedStrikes: number;
 }
 
 function findHitbox(hitboxes: readonly HitboxDefinition[], id: string): HitboxDefinition {
@@ -47,6 +53,8 @@ export function specFromComboHit(hit: ComboHit, hitboxes: readonly HitboxDefinit
   return {
     ...rest,
     activeMs: hitbox.activeMs,
+    lungeFromMs: 0,
+    healShare: 0,
     protectsUser: false,
     strikes: [{ index: 0, atMs: 0, hitbox, damageCoefficient }],
   };
@@ -72,7 +80,9 @@ export function specFromSkill(
     recoveryMs: skill.recoveryMs,
     cancelFromMs: skill.castTimeMs + activeMs + skill.recoveryMs, // skills cannot be cut short
     maxTargets: skill.maxTargets,
-    lungeSpeed: 0,
+    lungeSpeed: skill.lungeSpeed,
+    lungeFromMs: skill.castTimeMs,
+    healShare: skill.healShare,
     animationId: skill.animationId,
     vfxId: skill.vfxId,
     protectsUser: skill.protectsUser,

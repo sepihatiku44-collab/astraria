@@ -4,3 +4,6 @@ export * from './ids';
 export * from './map';
 export * from './protocol';
 export * from './skill';
+export * from './sounds';
+export * from './tiled';
+export * from './vfx';

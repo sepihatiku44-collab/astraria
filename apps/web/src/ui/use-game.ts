@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { GameHandle } from '../game/create-game';
+import type { SettingsStore } from '../settings/settings-store';
 
 export type LoadState = 'loading' | 'ready' | 'error';
 
@@ -8,10 +9,12 @@ interface GameState {
   loadState: LoadState;
   /** Set once everything is loaded. */
   game: GameHandle | null;
+  /** Something that the game needs could not be loaded later on. */
+  fail(error: unknown): void;
 }
 
 /** Creates the game once and removes it again with the page. */
-export function useGame(): GameState {
+export function useGame(settings: SettingsStore): GameState {
   const containerRef = useRef<HTMLDivElement>(null);
   const [game, setGame] = useState<GameHandle | null>(null);
   const [failed, setFailed] = useState(false);
@@ -27,7 +30,7 @@ export function useGame(): GameState {
       .then(({ createGame }) => {
         if (cancelled || !containerRef.current) return;
         handle = createGame(containerRef.current, {
-          reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+          settings,
           onReady: () => {
             if (!cancelled && handle) setGame(handle);
           },
@@ -43,7 +46,12 @@ export function useGame(): GameState {
       setGame(null);
       handle?.destroy();
     };
+  }, [settings]);
+
+  const fail = useCallback((error: unknown) => {
+    console.error(error);
+    setFailed(true);
   }, []);
 
-  return { containerRef, loadState: failed ? 'error' : game ? 'ready' : 'loading', game };
+  return { fail, containerRef, loadState: failed ? 'error' : game ? 'ready' : 'loading', game };
 }

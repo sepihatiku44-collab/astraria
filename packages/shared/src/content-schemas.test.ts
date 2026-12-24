@@ -12,7 +12,8 @@ const map: MapDefinition = {
   height: 160,
   maxPlayers: 20,
   musicCue: null,
-  tilesets: ['tiles'],
+  ambienceCue: null,
+  tilesets: { ground: 'ground', platform: 'platform' },
   backgroundLayers: [],
   decorations: [],
   solids: [{ x: 0, y: 144, width: 320, height: 16 }],
@@ -60,6 +61,9 @@ it('skillDefinitionSchema rejects negative damage', () => {
     followUps: [],
     protectsUser: false,
     maxTargets: 4,
+    ultimate: false,
+    lungeSpeed: 0,
+    healShare: 0,
     statusEffectIds: [],
     animationId: 'warrior-cleave',
     vfxId: 'cleave',
@@ -77,6 +81,7 @@ it('spriteAssetSchema needs a frame rate for animations', () => {
     frames: ['bird_0', 'bird_1'],
     frameRate: null,
     pivot: { x: 0.5, y: 1 },
+    phases: null,
     hitboxes: {},
   };
   expect(spriteAssetSchema.safeParse(sprite).success).toBe(false);

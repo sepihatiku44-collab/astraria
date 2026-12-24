@@ -1,0 +1,323 @@
+{
+ "id": "hero-mage",
+ "version": 1,
+ "license": {
+  "status": "original",
+  "author": "Astraria project",
+  "source": "assets-source/heroes"
+ },
+ "sprites": [
+  {
+   "id": "mage-idle",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-idle_0",
+    "mage-idle_1",
+    "mage-idle_2",
+    "mage-idle_3",
+    "mage-idle_4",
+    "mage-idle_5",
+    "mage-idle_6",
+    "mage-idle_7"
+   ],
+   "frameRate": 7,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-run",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-run_0",
+    "mage-run_1",
+    "mage-run_2",
+    "mage-run_3",
+    "mage-run_4",
+    "mage-run_5",
+    "mage-run_6",
+    "mage-run_7",
+    "mage-run_8",
+    "mage-run_9"
+   ],
+   "frameRate": 16,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-jump",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-jump_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-apex",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-apex_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-fall",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-fall_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-land",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-land_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-air-jump",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-air-jump_0",
+    "mage-air-jump_1",
+    "mage-air-jump_2",
+    "mage-air-jump_3",
+    "mage-air-jump_4",
+    "mage-air-jump_5"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-hurt",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-hurt_0",
+    "mage-hurt_1"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-defeated",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-defeated_0",
+    "mage-defeated_1",
+    "mage-defeated_2",
+    "mage-defeated_3",
+    "mage-defeated_4",
+    "mage-defeated_5"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-bolt-1",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-bolt-1_0",
+    "mage-bolt-1_1",
+    "mage-bolt-1_2",
+    "mage-bolt-1_3",
+    "mage-bolt-1_4",
+    "mage-bolt-1_5",
+    "mage-bolt-1_6"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    2,
+    2,
+    3
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-bolt-2",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-bolt-2_0",
+    "mage-bolt-2_1",
+    "mage-bolt-2_2",
+    "mage-bolt-2_3",
+    "mage-bolt-2_4",
+    "mage-bolt-2_5",
+    "mage-bolt-2_6"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    2,
+    2,
+    3
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-bolt-3",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-bolt-3_0",
+    "mage-bolt-3_1",
+    "mage-bolt-3_2",
+    "mage-bolt-3_3",
+    "mage-bolt-3_4",
+    "mage-bolt-3_5",
+    "mage-bolt-3_6",
+    "mage-bolt-3_7",
+    "mage-bolt-3_8",
+    "mage-bolt-3_9"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    3,
+    3,
+    4
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-frost-ring",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-frost-ring_0",
+    "mage-frost-ring_1",
+    "mage-frost-ring_2",
+    "mage-frost-ring_3",
+    "mage-frost-ring_4",
+    "mage-frost-ring_5",
+    "mage-frost-ring_6",
+    "mage-frost-ring_7",
+    "mage-frost-ring_8",
+    "mage-frost-ring_9",
+    "mage-frost-ring_10",
+    "mage-frost-ring_11",
+    "mage-frost-ring_12"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    4,
+    6,
+    3
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "mage-falling-star",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "mage-falling-star_0",
+    "mage-falling-star_1",
+    "mage-falling-star_2",
+    "mage-falling-star_3",
+    "mage-falling-star_4",
+    "mage-falling-star_5",
+    "mage-falling-star_6",
+    "mage-falling-star_7",
+    "mage-falling-star_8",
+    "mage-falling-star_9",
+    "mage-falling-star_10",
+    "mage-falling-star_11",
+    "mage-falling-star_12",
+    "mage-falling-star_13",
+    "mage-falling-star_14",
+    "mage-falling-star_15",
+    "mage-falling-star_16",
+    "mage-falling-star_17",
+    "mage-falling-star_18",
+    "mage-falling-star_19",
+    "mage-falling-star_20",
+    "mage-falling-star_21",
+    "mage-falling-star_22"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    11,
+    8,
+    4
+   ],
+   "hitboxes": {}
+  }
+ ]
+}

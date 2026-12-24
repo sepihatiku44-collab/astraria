@@ -1,29 +1,36 @@
-import { sunleafMeadow, warrior } from '@astraria/content';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { GameHandle } from '../game/create-game';
+import { keyName } from '../settings/key-names';
+import type { Settings } from '../settings/settings';
+import type { SettingsStore } from '../settings/settings-store';
 import { PixelPicture } from './PixelPicture';
 import { cooldownStyle } from './cooldown';
+import { SKILL_ACTIONS } from './skill-actions';
 import { TouchControls } from './TouchControls';
+import { UltimateBanner } from './UltimateBanner';
 import { useMediaQuery } from './use-media-query';
 
 const HELP_MS = 9000;
 
 interface Props {
   game: GameHandle;
+  settings: SettingsStore;
   paused: boolean;
   onPause(): void;
 }
 
 /** Changes only when a number on it changes, never every frame. */
-export function Hud({ game, paused, onPause }: Props) {
+export function Hud({ game, settings, paused, onPause }: Props) {
   const hud = useSyncExternalStore(game.hud.subscribe, game.hud.getSnapshot);
+  const { keys, buttonSize } = useSyncExternalStore(settings.subscribe, settings.get);
   const touch = useMediaQuery('(pointer: coarse)');
   const alive = hud.status === 'alive';
+  const ultimate = hud.skills.find(({ id }) => id === hud.ultimate) ?? null;
 
   return (
     <div className="hud" inert={paused}>
-      <section className="vitals" aria-label={warrior.name}>
-        <PixelPicture frame="portrait" scale={1.5} />
+      <section className="vitals" aria-label={hud.className}>
+        <PixelPicture id={`portrait-${hud.classId}`} scale={1.5} />
         <div>
           <Bar name="HP" value={hud.hp} max={hud.maxHp} />
           <Bar name="MP" value={hud.mp} max={hud.maxMp} />
@@ -32,7 +39,7 @@ export function Hud({ game, paused, onPause }: Props) {
 
       <section className="place">
         <p>
-          <strong>{sunleafMeadow.name}</strong>
+          <strong>{hud.mapName}</strong>
           <span>
             Mosslings defeated: <span className="count">{hud.defeatedEnemies}</span>
           </span>
@@ -51,18 +58,35 @@ export function Hud({ game, paused, onPause }: Props) {
       )}
       {alive && !touch && (
         <>
-          <Help />
+          <Help keys={keys} />
           <div className="slots">
-            <Slot keyName="J" label="Attack">
-              <PixelPicture frame="icon_attack" scale={1.5} />
+            <Slot keyName={keyName(keys.attack[0])} label="Attack">
+              <PixelPicture id={`icon-attack-${hud.classId}`} scale={1.5} />
             </Slot>
-            <Slot keyName="1" label={hud.skill.name} skill={hud.skill} mp={hud.mp}>
-              <PixelPicture frame="icon_cleave" scale={1.5} />
-            </Slot>
+            {hud.skills.map((skill, index) => (
+              <Slot
+                key={skill.id}
+                keyName={keyName(keys[SKILL_ACTIONS[index] ?? 'skill-1'][0])}
+                label={skill.name}
+                skill={skill}
+                mp={hud.mp}
+              >
+                <PixelPicture id={`icon-${skill.id}`} scale={1.5} />
+              </Slot>
+            ))}
           </div>
         </>
       )}
-      {alive && touch && !paused && <TouchControls game={game} skill={hud.skill} mp={hud.mp} />}
+      {alive && touch && !paused && (
+        <TouchControls
+          game={game}
+          classId={hud.classId}
+          skills={hud.skills}
+          mp={hud.mp}
+          size={buttonSize}
+        />
+      )}
+      <UltimateBanner classId={hud.classId} skill={ultimate} />
       {!alive && (
         <div className="defeat" role="alertdialog" aria-labelledby="defeat-title">
           <h2 id="defeat-title">You were defeated</h2>
@@ -119,7 +143,7 @@ function Slot({ keyName, label, skill, mp = 0, children }: SlotProps) {
 }
 
 /** The keys, for the first seconds of a run. They are always in the pause menu too. */
-function Help() {
+function Help({ keys }: { keys: Settings['keys'] }) {
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const timer = setTimeout(() => setVisible(false), HELP_MS);
@@ -128,8 +152,10 @@ function Help() {
   if (!visible) return null;
   return (
     <p className="help">
-      <kbd>A</kbd> <kbd>D</kbd> move <kbd>Space</kbd> jump <kbd>J</kbd> attack, three times for a
-      combo
+      <kbd>{keyName(keys.left[0])}</kbd> <kbd>{keyName(keys.right[0])}</kbd> move{' '}
+      <kbd>{keyName(keys.jump[0])}</kbd> jump, twice to go higher{' '}
+      <kbd>{keyName(keys.attack[0])}</kbd> attack, three times for a combo{' '}
+      <kbd>{keyName(keys['skill-1'][0])}</kbd> <kbd>{keyName(keys['skill-2'][0])}</kbd> skills
     </p>
   );
 }

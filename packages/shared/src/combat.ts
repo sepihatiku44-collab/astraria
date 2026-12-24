@@ -22,6 +22,8 @@ export const hitboxDefinitionSchema = z.strictObject({
   poiseDamage: z.int().min(0),
   /** Logical pixels per second, away from the attacker and up. */
   knockback: z.strictObject({ x: speed, up: speed }),
+  /** The box flies forward on its own, like an arrow. null = it stays with the attacker. */
+  flight: z.strictObject({ speed: z.number().positive(), lifeMs: z.int().positive() }).nullable(),
 });
 
 /** One hit of a normal attack chain. */
@@ -38,6 +40,7 @@ export const comboHitSchema = z.strictObject({
   lungeSpeed: speed,
   animationId: contentIdSchema,
   vfxId: contentIdSchema,
+  sfxId: contentIdSchema,
 });
 
 const bodySchema = z.strictObject({ width: z.int().positive(), height: z.int().positive() });
@@ -57,6 +60,8 @@ export const movementDefinitionSchema = z.strictObject({
 export const classDefinitionSchema = z.strictObject({
   id: contentIdSchema,
   name: z.string().min(1),
+  /** One short sentence for the class selection. */
+  summary: z.string().min(1).max(80),
   body: bodySchema,
   stats: z.strictObject({
     maxHp: z.int().positive(),

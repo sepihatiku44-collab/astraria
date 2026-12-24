@@ -11,11 +11,13 @@ import { specFromComboHit, specFromSkill, type Strike } from './attack';
 import { bodyBox } from './body';
 import { createEnemy, DEFEATED_MS, hurtEnemy, stepEnemy, type Enemy } from './enemy';
 import type { Emit, GameEvent } from './events';
-import { directionTo, overlaps, placeBox, type Box } from './geometry';
+import { directionTo, overlaps, placeBox, type Box, type Facing } from './geometry';
+import { moveProjectile, projectileBox, type Projectile } from './projectile';
 import {
   canBeHit,
   canRespawn,
   createPlayer,
+  healPlayer,
   hurtPlayer,
   PLAYER_ID,
   RESPAWN_INVULNERABLE_MS,
@@ -59,8 +61,10 @@ export interface World {
   readonly groups: SpawnGroup[];
   player: Player;
   enemies: Enemy[];
+  projectiles: Projectile[];
   tick: number;
   nextEventId: number;
+  nextProjectileId: number;
 }
 
 function find<T extends { id: string }>(list: readonly T[], id: string, kind: string): T {
@@ -95,8 +99,10 @@ export function createWorld(content: WorldContent, seed = 1): World {
     }),
     player: createPlayer(kit, spawnPoint(map)),
     enemies: [],
+    projectiles: [],
     tick: 0,
     nextEventId: 1,
+    nextProjectileId: 1,
   };
   for (const group of world.groups) {
     for (let i = 0; i < group.place.maxAlive; i++) {
@@ -143,9 +149,10 @@ export function stepWorld(world: World, input: PlayerInput, seconds: number): Ga
   }
   const { player } = world;
   for (const strike of stepPlayer(player, world.kit, world.map, input, seconds, emit)) {
-    playerHits(world, strike, emit);
+    playerStrikes(world, strike, emit);
   }
   updateCombo(player);
+  updateProjectiles(world, seconds, emit);
 
   const target = canBeTargeted(world) ? player.body : null;
   for (const enemy of world.enemies) {
@@ -179,31 +186,105 @@ function middleOf(a: Box, b: Box): { x: number; y: number } {
   return { x: middle(a.x, a.width, b.x, b.width), y: middle(a.y, a.height, b.y, b.height) };
 }
 
-function playerHits(world: World, strike: Strike, emit: Emit) {
-  const { player, kit } = world;
+function playerStrikes(world: World, strike: Strike, emit: Emit) {
+  const { player } = world;
   // The attack may have ended in this very step. Then there is nothing left to do.
   const attack = player.attack;
   if (!attack) return;
+  const { spec } = attack;
   if (attack.strikeIndex !== strike.index) {
     attack.strikeIndex = strike.index;
     attack.hitIds = [];
   }
-  const { spec, hitIds } = attack;
-  const area = placeBox(strike.hitbox, player.body, player.facing);
+  if (strike.index >= attack.startedStrikes) {
+    attack.startedStrikes = strike.index + 1;
+    beginStrike(world, strike, emit);
+  }
+  if (strike.hitbox.flight) return; // the projectile hits, not the hand that sent it
+  hitEnemies(
+    world,
+    {
+      strike,
+      attackId: spec.id,
+      maxTargets: spec.maxTargets,
+      hitIds: attack.hitIds,
+      area: placeBox(strike.hitbox, player.body, player.facing),
+      facing: player.facing,
+      fromX: player.body.x,
+    },
+    emit,
+  );
+}
+
+/** What happens once, at the first moment of a strike. */
+function beginStrike(world: World, strike: Strike, emit: Emit) {
+  const { player, kit } = world;
+  const spec = player.attack?.spec;
+  if (!spec) return;
+  if (strike.hitbox.flight) {
+    world.projectiles.push({
+      id: `projectile-${world.nextProjectileId++}`,
+      attackId: spec.id,
+      vfxId: spec.vfxId,
+      maxTargets: spec.maxTargets,
+      strike,
+      facing: player.facing,
+      x: player.body.x,
+      y: player.body.y,
+      previousX: player.body.x,
+      ageMs: 0,
+      hitIds: [],
+    });
+  }
+  if (spec.healShare > 0 && strike.index === spec.strikes.length - 1) {
+    const amount = healPlayer(player, kit.definition.stats.maxHp, spec.healShare);
+    const { x, y } = player.body;
+    if (amount > 0) emit({ type: 'healed', actorId: player.id, amount, x, y });
+  }
+}
+
+function updateProjectiles(world: World, seconds: number, emit: Emit) {
+  world.projectiles = world.projectiles.filter((projectile) => {
+    const { strike, attackId, maxTargets, hitIds, facing, previousX } = projectile;
+    const flies = moveProjectile(projectile, world.map, seconds);
+    // The whole way of this step, so a fast arrow cannot jump over a thin enemy
+    const area = projectileBox(projectile);
+    hitEnemies(
+      world,
+      { strike, attackId, maxTargets, hitIds, area, facing, fromX: previousX },
+      emit,
+    );
+    return flies && hitIds.length < maxTargets;
+  });
+}
+
+interface Blow {
+  strike: Strike;
+  attackId: string;
+  maxTargets: number;
+  /** Everyone already hit. Grows. */
+  hitIds: string[];
+  area: Box;
+  facing: Facing;
+  /** Where the attack comes from. The nearest enemies are hit first. */
+  fromX: number;
+}
+
+function hitEnemies(world: World, blow: Blow, emit: Emit) {
+  const { strike, attackId, maxTargets, hitIds, area, facing, fromX } = blow;
   // A combo pushes everyone one way. A strike to both sides pushes away from the player.
   const bothSides = -strike.hitbox.x > strike.hitbox.width / 4;
-  const isBehind = (enemy: Enemy) =>
-    bothSides && (enemy.body.x - player.body.x) * player.facing < 0;
-  const near = (enemy: Enemy) => Math.abs(enemy.body.x - player.body.x);
+  const isBehind = (enemy: Enemy) => bothSides && (enemy.body.x - fromX) * facing < 0;
+  const near = (enemy: Enemy) => Math.abs(enemy.body.x - fromX);
   const targets = world.enemies
     .filter((enemy) => enemy.state !== 'defeated' && !hitIds.includes(enemy.id))
     .filter((enemy) => overlaps(area, bodyBox(enemy.body)))
     .sort((a, b) => near(a) - near(b))
-    .slice(0, Math.max(0, spec.maxTargets - hitIds.length));
+    .slice(0, Math.max(0, maxTargets - hitIds.length));
 
   for (const enemy of targets) {
     hitIds.push(enemy.id);
-    const { stats } = kit.definition;
+    const { stats } = world.kit.definition;
     const { damage, critical } = rollDamage(
       {
         attack: stats.attack,
@@ -219,7 +300,7 @@ function playerHits(world: World, strike: Strike, emit: Emit) {
       type: 'hit',
       attackerId: PLAYER_ID,
       targetId: enemy.id,
-      attackId: spec.id,
+      attackId,
       strike: strike.index,
       damage,
       critical,
@@ -227,7 +308,7 @@ function playerHits(world: World, strike: Strike, emit: Emit) {
     });
     const defeated = hurtEnemy(enemy, {
       damage,
-      direction: isBehind(enemy) ? (player.facing === 1 ? -1 : 1) : player.facing,
+      direction: isBehind(enemy) ? (facing === 1 ? -1 : 1) : facing,
       staggerMs,
       poiseDamage,
       knockback,

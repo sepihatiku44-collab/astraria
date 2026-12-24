@@ -1,12 +1,26 @@
 import { canRespawn, type World } from '@astraria/game-rules';
 
+export interface HudSkill {
+  id: string;
+  name: string;
+  mpCost: number;
+  cooldownMs: number;
+  remainingMs: number;
+}
+
 /** What the HUD shows. React reads it, and only the game writes it. */
 export interface HudState {
+  mapName: string;
+  classId: string;
+  className: string;
   hp: number;
   maxHp: number;
   mp: number;
   maxMp: number;
-  skill: { name: string; mpCost: number; cooldownMs: number; remainingMs: number };
+  /** In the order of the skill buttons. */
+  skills: HudSkill[];
+  /** The ultimate that has just begun. Its name fills the screen for a moment. */
+  ultimate: string | null;
   defeatedEnemies: number;
   status: 'alive' | 'defeated' | 'can-respawn';
   notice: string | null;
@@ -19,21 +33,26 @@ export interface HudStore {
 
 const COOLDOWN_STEP_MS = 100;
 
-export function readHud(world: World, defeatedEnemies: number, notice: string | null): HudState {
+export function readHud(
+  world: World,
+  defeatedEnemies: number,
+  notice: string | null,
+  ultimate: string | null,
+): HudState {
   const { player, kit } = world;
-  const skill = kit.skills[0]?.definition;
-  const remaining = skill ? (player.cooldowns[skill.id] ?? 0) : 0;
   return {
+    mapName: world.map.name,
+    classId: kit.definition.id,
+    className: kit.definition.name,
     hp: player.hp,
     maxHp: kit.definition.stats.maxHp,
     mp: Math.floor(player.mp),
     maxMp: kit.definition.stats.maxMp,
-    skill: {
-      name: skill?.name ?? '',
-      mpCost: skill?.mpCost ?? 0,
-      cooldownMs: skill?.cooldownMs ?? 0,
-      remainingMs: Math.ceil(remaining / COOLDOWN_STEP_MS) * COOLDOWN_STEP_MS,
-    },
+    skills: kit.skills.map(({ definition: { id, name, mpCost, cooldownMs } }) => {
+      const steps = Math.ceil((player.cooldowns[id] ?? 0) / COOLDOWN_STEP_MS);
+      return { id, name, mpCost, cooldownMs, remainingMs: steps * COOLDOWN_STEP_MS };
+    }),
+    ultimate,
     defeatedEnemies,
     status: player.state !== 'defeated' ? 'alive' : canRespawn(player) ? 'can-respawn' : 'defeated',
     notice,

@@ -6,32 +6,46 @@ import {
   hitboxDefinitionSchema,
   mapDefinitionSchema,
   skillDefinitionSchema,
+  vfxDefinitionSchema,
+  type AssetManifest,
+  type VfxCue,
 } from '@astraria/shared';
 import {
   actorAssets,
-  cleave,
-  hitboxes,
-  mossling,
-  sunleafMeadow,
+  classes,
+  commonVfxAssets,
   heroAssets,
+  hitboxes,
+  iconAssets,
+  mossling,
+  skills,
+  sounds,
+  sunleafMeadow,
   sunleafMeadowAssets,
-  warrior,
+  vfx,
+  vfxAssets,
 } from '@astraria/content';
 import { describe, expect, it } from 'vitest';
 
 const ASSET_FOLDER = 'apps/web/src/assets';
-type Atlas = { frames: Record<string, { frame: { w: number; h: number } }> };
 
 // Add every new piece of content here
 const maps = [sunleafMeadow];
-const manifests = [sunleafMeadowAssets, actorAssets, heroAssets];
-const classes = [warrior];
-const skills = [cleave];
+/** Drawn as pixels by "npm run art". */
+const drawn = [sunleafMeadowAssets, actorAssets];
+/** Made by "npm run heroes", "npm run vfx" and "npm run icons". */
+const generated = [
+  ...Object.values(heroAssets),
+  commonVfxAssets,
+  ...Object.values(vfxAssets),
+  iconAssets,
+];
+const manifests = [...drawn, ...generated];
 const enemies = [mossling];
 
 const ids = (list: readonly { id: string }[]) => list.map(({ id }) => id);
 const mapPictures = ids(sunleafMeadowAssets.sprites);
-const actorPictures = ids(actorAssets.sprites);
+const spriteIds = (manifest?: AssetManifest) => ids(manifest?.sprites ?? []);
 
 describe.each(maps)('map $mapId', (map) => {
   it('is valid', () => expect(mapDefinitionSchema.safeParse(map).error).toBeUndefined());
@@ -69,23 +83,121 @@ describe('combat data', () => {
     }
   });
 
-  it('only points to hitboxes, skills, classes and pictures that exist', () => {
+  it('only points to hitboxes, skills and classes that exist', () => {
     for (const { skillIds } of classes) {
       for (const id of skillIds) expect(ids(skills)).toContain(id);
     }
     for (const { classId } of skills) expect(ids(classes)).toContain(classId);
     for (const { attack } of enemies) expect(ids(hitboxes)).toContain(attack.hitboxId);
     for (const attack of [...classes.flatMap(({ combo }) => combo), ...skills]) {
-      expect(ids(hitboxes)).toContain(attack.hitboxId);
-      expect(actorPictures).toContain(attack.animationId);
-      expect(actorPictures).toContain(attack.vfxId);
+      const used = 'followUps' in attack ? [attack, ...attack.followUps] : [attack];
+      for (const { hitboxId } of used) expect(ids(hitboxes)).toContain(hitboxId);
     }
   });
 });
 
-describe.each(manifests)('art $id', (manifest) => {
-  const atlas = JSON.parse(readFileSync(`${ASSET_FOLDER}/${manifest.id}.json`, 'utf8')) as Atlas;
+describe.each(classes.map((entry) => [entry.name, entry] as const))('%s', (_name, playerClass) => {
+  const own = skills.filter(({ classId }) => classId === playerClass.id);
+  const effects = vfx[playerClass.id] ?? [];
+  const lights = [...spriteIds(commonVfxAssets), ...spriteIds(vfxAssets[playerClass.id])];
+  const effectOf = (id: string) => {
+    const effect = effects.find((entry) => entry.id === id);
+    if (!effect) throw new Error(`"${playerClass.id}" has no effect "${id}"`);
+    return effect;
+  };
 
+  it('has two skills, and the second one is the ultimate', () => {
+    expect(playerClass.skillIds).toEqual(ids(own));
+    expect(own.map(({ ultimate }) => ultimate)).toEqual([false, true]);
+  });
+
+  it('has an animation, an effect, a sound and an icon for every attack', () => {
+    for (const attack of [...playerClass.combo, ...own]) {
+      expect(spriteIds(heroAssets[playerClass.id])).toContain(attack.animationId);
+      expect(ids(sounds.sounds)).toContain(attack.sfxId);
+      expect(ids(effects)).toContain(attack.vfxId);
+    }
+    const icons = [`portrait-${playerClass.id}`, `cut-in-${playerClass.id}`];
+    icons.push(`icon-attack-${playerClass.id}`, ...own.map(({ id }) => `icon-${id}`));
+    for (const id of icons) expect(spriteIds(iconAssets)).toContain(id);
+  });
+
+  it('has a flying picture exactly for the attacks that send something flying', () => {
+    for (const { hitboxId, vfxId } of [...playerClass.combo, ...own]) {
+      const flies = hitboxes.find(({ id }) => id === hitboxId)?.flight != null;
+      expect(effectOf(vfxId).projectile !== null, vfxId).toBe(flies);
+    }
+  });
+
+  it('has valid effects that only use pictures and sounds that are loaded', () => {
+    for (const effect of effects) {
+      expect(vfxDefinitionSchema.safeParse(effect).error).toBeUndefined();
+      const { projectile } = effect;
+      const used = projectile ? [projectile.spriteId, projectile.trailId ?? 'mote-gold'] : [];
+      for (const cue of effect.cues) {
+        if ('spriteIds' in cue) used.push(...cue.spriteIds);
+        if (cue.kind === 'sound') expect(ids(sounds.sounds)).toContain(cue.sfxId);
+      }
+      for (const id of used) expect(lights, effect.id).toContain(id);
+    }
+  });
+
+  it('shows every part of a skill: cast, charge, strikes, impact, and what is left', () => {
+    for (const skill of own) {
+      const { cues } = effectOf(skill.vfxId);
+      const has = (part: string, check: (cue: VfxCue) => boolean) =>
+        expect(cues.some(check), `${skill.id}: ${part}`).toBe(true);
+      has('cast', ({ kind, on }) => kind === 'sprite' && on === 'start');
+      has('charge', (cue) => cue.kind === 'particles' && cue.pattern === 'gather');
+      has('strikes', ({ kind, on }) => kind === 'sprite' && ['release', 'strike'].includes(on));
+      has('last blow', ({ kind, on }) => kind === 'sprite' && ['last', 'release'].includes(on));
+      has('impact', ({ kind, on }) => kind === 'sprite' && on === 'hit');
+      has('shake', ({ kind }) => kind === 'shake');
+      has('flash', ({ kind }) => kind === 'flash');
+      has('what is left', ({ kind, on }) => kind === 'particles' && on !== 'start');
+      if (skill.ultimate) has('darkness', ({ kind }) => kind === 'dim');
+    }
+  });
+
+  it('is complete without the cues that are left out on slow phones', () => {
+    for (const { id, cues } of effects) {
+      const rest = cues.filter(({ extra }) => !extra);
+      expect(
+        rest.some(({ kind, on }) => kind === 'sprite' && on === 'hit'),
+        id,
+      ).toBe(true);
+      expect(
+        rest.some(({ kind, on }) => kind === 'sprite' && on !== 'hit'),
+        id,
+      ).toBe(true);
+    }
+  });
+});
+
+it('no picture in the game world has the same ID as another one', () => {
+  const all = [actorAssets, ...generated].flatMap(({ sprites }) => ids(sprites));
+  expect(all.filter((id, index) => all.indexOf(id) !== index)).toEqual([]);
+});
+
+/** Name and size of every picture in an atlas. */
+function readAtlas(id: string): Record<string, string> {
+  if (drawn.some((manifest) => manifest.id === id)) {
+    const text = readFileSync(`${ASSET_FOLDER}/${id}.json`, 'utf8');
+    const { frames } = JSON.parse(text) as {
+      frames: Record<string, { frame: { w: number; h: number } }>;
+    };
+    return Object.fromEntries(
+      Object.entries(frames).map(([name, { frame }]) => [name, `${frame.w}x${frame.h}`]),
+    );
+  }
+  const text = readFileSync(`${ASSET_FOLDER}/atlases/${id}.json`, 'utf8');
+  const { frames } = JSON.parse(text) as { frames: Record<string, number[]> };
+  return Object.fromEntries(
+    Object.entries(frames).map(([name, place]) => [name, `${place[6]}x${place[7]}`]),
+  );
+}
+
+describe.each(manifests)('art $id', (manifest) => {
   it('is valid', () => expect(assetManifestSchema.safeParse(manifest).error).toBeUndefined());
 
   it('matches the atlas exactly', () => {
@@ -94,14 +206,16 @@ describe.each(manifests)('art $id', (manifest) => {
         frames.map((frame) => [frame, `${width}x${height}`]),
       ),
     );
-    const inAtlas = Object.fromEntries(
-      Object.entries(atlas.frames).map(([name, { frame }]) => [name, `${frame.w}x${frame.h}`]),
-    );
-    expect(inManifest).toEqual(inAtlas);
+    expect(inManifest).toEqual(readAtlas(manifest.id));
   });
 });
 
 it('every atlas has a manifest, so no picture has an unknown license', () => {
-  const pictures = readdirSync(ASSET_FOLDER).filter((name) => /\.(png|webp|jpe?g|gif)$/.test(name));
-  expect(pictures.sort()).toEqual(manifests.map(({ id }) => `${id}.png`).sort());
+  const pictures = (folder: string) =>
+    readdirSync(folder)
+      .filter((name) => /\.(png|webp|jpe?g|gif)$/.test(name))
+      .sort();
+  const files = (list: AssetManifest[]) => list.map(({ id }) => `${id}.png`).sort();
+  expect(pictures(ASSET_FOLDER)).toEqual(files(drawn));
+  expect(pictures(`${ASSET_FOLDER}/atlases`)).toEqual(files(generated));
 });

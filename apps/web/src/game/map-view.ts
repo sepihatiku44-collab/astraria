@@ -11,17 +11,15 @@ interface Background {
   parallax: number;
 }
 
-/** Horizontal position of the butterflies above the meadow. Only decoration. */
-const BUTTERFLIES = [240, 610, 1000, 1500, 1950, 2380, 2860];
-
 /** Draws one map from its data. It has no game rules. */
 export class MapView {
   private readonly backgrounds: Background[] = [];
+  private readonly animated: Phaser.GameObjects.Sprite[] = [];
+  private readonly flying: Phaser.GameObjects.Sprite[] = [];
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly map: MapDefinition,
-    private readonly reducedMotion: boolean,
   ) {
     this.createBackgrounds();
     map.decorations.forEach((item, index) => {
@@ -31,22 +29,32 @@ export class MapView {
         .setOrigin(picture.pivot.x, picture.pivot.y)
         .setScrollFactor(item.parallax, 1)
         .setDepth(item.layer === 'front' ? DEPTH.foreground : DEPTH.decoration);
-      if (picture.frameRate !== null && !reducedMotion) {
+      if (picture.frameRate !== null) {
         image.play({
           key: this.animation(item.assetId),
           startFrame: index % picture.frames.length,
         });
+        this.animated.push(image);
       }
+      if (item.motion === 'flutter') this.flutter(image, index % 7);
     });
-    this.createButterflies();
 
     // One Blitter draws every tile in a single batch
     const terrain = scene.add
-      .blitter(0, 0, mapPicture('ground-deep').texture)
+      .blitter(0, 0, mapPicture(`${map.tilesets.ground}-deep`).texture)
       .setDepth(DEPTH.terrain);
     for (const tile of buildTerrain(map)) {
       terrain.create(tile.x, tile.y, frameOf(mapPicture(tile.assetId)));
     }
+  }
+
+  /** Grass and crystals stand still, and butterflies are gone, when moves is false. */
+  setLiving(moves: boolean) {
+    for (const sprite of this.animated) {
+      if (moves) sprite.anims.resume();
+      else sprite.anims.pause();
+    }
+    for (const sprite of this.flying) sprite.setVisible(moves);
   }
 
   /** Adds copies when the screen gets wider. */
@@ -95,22 +103,17 @@ export class MapView {
     return key;
   }
 
-  private createButterflies() {
-    if (this.reducedMotion) return;
-    const picture = mapPicture('butterfly');
-    BUTTERFLIES.forEach((x, index) => {
-      const sprite = this.scene.add
-        .sprite(x, 396, picture.texture, frameOf(picture))
-        .setDepth(DEPTH.decoration)
-        .play(this.animation('butterfly'));
-      const loop = { targets: sprite, yoyo: true, repeat: -1 };
-      this.scene.tweens.add({ ...loop, x: x + 70, duration: 5200 });
-      this.scene.tweens.add({
-        ...loop,
-        y: 366,
-        duration: 1300 + index * 170,
-        ease: 'Sine.easeInOut',
-      });
+  /** Flies slowly around its place. */
+  private flutter(sprite: Phaser.GameObjects.Sprite, index: number) {
+    this.flying.push(sprite);
+    const { x, y } = sprite;
+    const loop = { targets: sprite, yoyo: true, repeat: -1 };
+    this.scene.tweens.add({ ...loop, x: x + 70, duration: 5200 });
+    this.scene.tweens.add({
+      ...loop,
+      y: y - 30,
+      duration: 1300 + index * 170,
+      ease: 'Sine.easeInOut',
     });
   }
 }

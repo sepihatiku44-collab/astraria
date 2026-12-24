@@ -15,9 +15,11 @@ export const mapDefinitionSchema = z
     width: size,
     height: size,
     maxPlayers: z.int().min(1).max(40),
-    /** null until the map has music. */
+    /** Sound IDs. null = silent. */
     musicCue: contentIdSchema.nullable(),
-    tilesets: z.array(contentIdSchema).min(1),
+    ambienceCue: contentIdSchema.nullable(),
+    /** First part of the picture IDs: "ground" uses ground-top-0, ground-fill-0 and so on. */
+    tilesets: z.strictObject({ ground: contentIdSchema, platform: contentIdSchema }),
     /** Drawn back to front. parallax 0 = never moves, 1 = moves with the world. */
     backgroundLayers: z.array(
       z.strictObject({ assetId: contentIdSchema, parallax: z.number().min(0).max(1) }),
@@ -29,6 +31,8 @@ export const mapDefinitionSchema = z
         /** back = behind the terrain, front = in front of the characters. */
         layer: z.enum(['back', 'front']),
         parallax: z.number().min(0).max(1),
+        /** flutter = flies around its place, for example a butterfly. */
+        motion: z.enum(['none', 'flutter']),
       }),
     ),
     /** Blocks from every side. */

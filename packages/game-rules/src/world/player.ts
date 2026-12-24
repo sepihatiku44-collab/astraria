@@ -215,7 +215,7 @@ function startActions(
 
 function startAttack(player: Player, spec: AttackSpec, input: PlayerInput, emit: Emit) {
   if (input.moveX !== 0) player.facing = input.moveX;
-  player.attack = { spec, elapsedMs: 0, strikeIndex: 0, hitIds: [] };
+  player.attack = { spec, elapsedMs: 0, strikeIndex: 0, hitIds: [], startedStrikes: 0 };
   player.rising = false;
   setState(player, 'attacking');
   emit({ type: 'attack-started', actorId: player.id, attackId: spec.id });
@@ -279,7 +279,8 @@ function runAttack(
   const attack = player.attack as ActiveAttack;
   const { spec } = attack;
   const strikes = advanceAttack(attack, stepMs);
-  const swinging = attack.elapsedMs < spec.startupMs + spec.activeMs;
+  const swinging =
+    attack.elapsedMs >= spec.lungeFromMs && attack.elapsedMs < spec.startupMs + spec.activeMs;
   if (player.body.grounded) {
     if (swinging) player.body.vx = player.facing * spec.lungeSpeed;
     else slowDown(player, kit.definition.movement.friction * seconds);
@@ -298,6 +299,13 @@ function endAttack(player: Player) {
 /** Restarts the chain when the player waited too long. */
 export function updateCombo(player: Player) {
   if (!player.attack && player.comboGraceMs === 0) player.comboStep = 0;
+}
+
+/** Gives HP back. Returns how much it really was. */
+export function healPlayer(player: Player, maxHp: number, share: number): number {
+  const amount = Math.min(maxHp - player.hp, Math.round(maxHp * share));
+  player.hp += amount;
+  return amount;
 }
 
 export interface IncomingHit {

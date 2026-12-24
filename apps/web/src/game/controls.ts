@@ -1,19 +1,5 @@
 import { NO_INPUT, type PlayerInput } from '@astraria/game-rules';
-
-export type Action = 'left' | 'right' | 'down' | 'jump' | 'attack' | 'skill-1';
-
-/** Desktop defaults from GAME_DESIGN.md section 6. Uses key positions, so any layout works. */
-export const KEY_BINDINGS: Readonly<Record<string, Action>> = {
-  KeyA: 'left',
-  ArrowLeft: 'left',
-  KeyD: 'right',
-  ArrowRight: 'right',
-  KeyS: 'down',
-  ArrowDown: 'down',
-  Space: 'jump',
-  KeyJ: 'attack',
-  Digit1: 'skill-1',
-};
+import { ACTIONS, type Action, type Settings } from '../settings/settings';
 
 /**
  * Collects keyboard and touch input between two simulation steps.
@@ -60,7 +46,7 @@ export class Controls {
       jumpHeld: isHeld('jump'),
       jump: this.pressed.has('jump'),
       attack: this.pressed.has('attack'),
-      skillSlot: this.pressed.has('skill-1') ? 1 : null,
+      skillSlot: this.pressed.has('skill-1') ? 1 : this.pressed.has('skill-2') ? 2 : null,
       respawn: this.wantsRespawn,
     };
     this.pressed.clear();
@@ -70,15 +56,20 @@ export class Controls {
 }
 
 /** Sends keys to the controls while isActive() is true. Returns a function that stops listening. */
-export function listenToKeyboard(controls: Controls, isActive: () => boolean): () => void {
+export function listenToKeyboard(
+  controls: Controls,
+  keys: () => Settings['keys'],
+  isActive: () => boolean,
+): () => void {
+  const actionOf = (code: string) => ACTIONS.find((action) => keys()[action].includes(code));
   const onKeyDown = (event: KeyboardEvent) => {
-    const action = KEY_BINDINGS[event.code];
+    const action = actionOf(event.code);
     if (!action || !isActive() || event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault(); // Space and arrows would scroll or press a focused button
     controls.press(action, event.code);
   };
   const onKeyUp = (event: KeyboardEvent) => {
-    const action = KEY_BINDINGS[event.code];
+    const action = actionOf(event.code);
     if (action) controls.release(action, event.code);
   };
   const onBlur = () => controls.releaseAll();

@@ -1,0 +1,230 @@
+{
+  "type": "tileset",
+  "version": "1.8",
+  "tiledversion": "1.8.2",
+  "name": "sunleaf-meadow",
+  "objectalignment": "bottom",
+  "tilewidth": 480,
+  "tileheight": 512,
+  "tilecount": 30,
+  "columns": 0,
+  "margin": 0,
+  "spacing": 0,
+  "grid": {
+    "orientation": "orthogonal",
+    "width": 1,
+    "height": 1
+  },
+  "tiles": [
+    {
+      "id": 0,
+      "type": "sky",
+      "image": "sunleaf-meadow.pictures/sky.png",
+      "imagewidth": 32,
+      "imageheight": 512
+    },
+    {
+      "id": 1,
+      "type": "hills-far",
+      "image": "sunleaf-meadow.pictures/hills-far.png",
+      "imagewidth": 480,
+      "imageheight": 130
+    },
+    {
+      "id": 2,
+      "type": "hills-near",
+      "image": "sunleaf-meadow.pictures/hills-near.png",
+      "imagewidth": 480,
+      "imageheight": 120
+    },
+    {
+      "id": 3,
+      "type": "island-a",
+      "image": "sunleaf-meadow.pictures/island-a.png",
+      "imagewidth": 124,
+      "imageheight": 112
+    },
+    {
+      "id": 4,
+      "type": "island-b",
+      "image": "sunleaf-meadow.pictures/island-b.png",
+      "imagewidth": 86,
+      "imageheight": 74
+    },
+    {
+      "id": 5,
+      "type": "cloud-a",
+      "image": "sunleaf-meadow.pictures/cloud-a.png",
+      "imagewidth": 92,
+      "imageheight": 34
+    },
+    {
+      "id": 6,
+      "type": "cloud-b",
+      "image": "sunleaf-meadow.pictures/cloud-b.png",
+      "imagewidth": 60,
+      "imageheight": 24
+    },
+    {
+      "id": 7,
+      "type": "oak",
+      "image": "sunleaf-meadow.pictures/oak.png",
+      "imagewidth": 128,
+      "imageheight": 148
+    },
+    {
+      "id": 8,
+      "type": "mushroom-big",
+      "image": "sunleaf-meadow.pictures/mushroom-big.png",
+      "imagewidth": 48,
+      "imageheight": 46
+    },
+    {
+      "id": 9,
+      "type": "mushroom-small",
+      "image": "sunleaf-meadow.pictures/mushroom-small.png",
+      "imagewidth": 24,
+      "imageheight": 22
+    },
+    {
+      "id": 10,
+      "type": "crystal",
+      "image": "sunleaf-meadow.pictures/crystal.png",
+      "imagewidth": 36,
+      "imageheight": 36
+    },
+    {
+      "id": 11,
+      "type": "bush",
+      "image": "sunleaf-meadow.pictures/bush.png",
+      "imagewidth": 40,
+      "imageheight": 22
+    },
+    {
+      "id": 12,
+      "type": "fence",
+      "image": "sunleaf-meadow.pictures/fence.png",
+      "imagewidth": 48,
+      "imageheight": 20
+    },
+    {
+      "id": 13,
+      "type": "flowers",
+      "image": "sunleaf-meadow.pictures/flowers.png",
+      "imagewidth": 24,
+      "imageheight": 11
+    },
+    {
+      "id": 14,
+      "type": "grass",
+      "image": "sunleaf-meadow.pictures/grass.png",
+      "imagewidth": 16,
+      "imageheight": 8
+    },
+    {
+      "id": 15,
+      "type": "butterfly",
+      "image": "sunleaf-meadow.pictures/butterfly.png",
+      "imagewidth": 9,
+      "imageheight": 8
+    },
+    {
+      "id": 16,
+      "type": "ground-top-0",
+      "image": "sunleaf-meadow.pictures/ground-top-0.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 17,
+      "type": "ground-top-1",
+      "image": "sunleaf-meadow.pictures/ground-top-1.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 18,
+      "type": "ground-top-2",
+      "image": "sunleaf-meadow.pictures/ground-top-2.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 19,
+      "type": "ground-fill-0",
+      "image": "sunleaf-meadow.pictures/ground-fill-0.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 20,
+      "type": "ground-fill-1",
+      "image": "sunleaf-meadow.pictures/ground-fill-1.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 21,
+      "type": "ground-fill-2",
+      "image": "sunleaf-meadow.pictures/ground-fill-2.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 22,
+      "type": "ground-deep",
+      "image": "sunleaf-meadow.pictures/ground-deep.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 23,
+      "type": "ground-edge-left",
+      "image": "sunleaf-meadow.pictures/ground-edge-left.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 24,
+      "type": "ground-edge-right",
+      "image": "sunleaf-meadow.pictures/ground-edge-right.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 25,
+      "type": "ground-corner-left",
+      "image": "sunleaf-meadow.pictures/ground-corner-left.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 26,
+      "type": "ground-corner-right",
+      "image": "sunleaf-meadow.pictures/ground-corner-right.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 27,
+      "type": "platform-left",
+      "image": "sunleaf-meadow.pictures/platform-left.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 28,
+      "type": "platform-mid",
+      "image": "sunleaf-meadow.pictures/platform-mid.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    },
+    {
+      "id": 29,
+      "type": "platform-right",
+      "image": "sunleaf-meadow.pictures/platform-right.png",
+      "imagewidth": 16,
+      "imageheight": 16
+    }
+  ]
+}

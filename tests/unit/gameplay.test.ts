@@ -1,4 +1,12 @@
-import { cleave, hitboxes, mossling, sunleafMeadow, warrior } from '@astraria/content';
+import {
+  classes,
+  cleave,
+  mossling,
+  skills,
+  startContent,
+  sunleafMeadow,
+  warrior,
+} from '@astraria/content';
 import {
   canRespawn,
   createWorld,
@@ -10,18 +18,12 @@ import {
   type World,
   type WorldContent,
 } from '@astraria/game-rules';
-import type { EnemyDefinition, MapDefinition } from '@astraria/shared';
+import type { ClassDefinition, EnemyDefinition, MapDefinition } from '@astraria/shared';
 import { describe, expect, it } from 'vitest';
 
 // Plays the real content without a browser. Small bots press the buttons.
 
-const content: WorldContent = {
-  map: sunleafMeadow,
-  playerClass: warrior,
-  skills: [cleave],
-  hitboxes,
-  enemies: [mossling],
-};
+const content: WorldContent = startContent;
 const GROUND = 448;
 
 const dummies = {
@@ -34,10 +36,12 @@ function arena(
   enemy: Partial<EnemyDefinition> = {},
   map: Partial<MapDefinition> = {},
   seed = 1,
+  playerClass: ClassDefinition = warrior,
 ): World {
   return createWorld(
     {
       ...content,
+      playerClass,
       enemies: [{ ...mossling, ...enemy }],
       map: {
         ...sunleafMeadow,
@@ -324,7 +328,11 @@ describe('combat', () => {
 
     const after = play(world, 0.1, () => ({ respawn: true }));
     expect(ofType(after, 'player-respawned')).toHaveLength(1);
-    expect(world.player).toMatchObject({ hp: 120, mp: 50, state: 'free' });
+    expect(world.player).toMatchObject({
+      hp: warrior.stats.maxHp,
+      mp: warrior.stats.maxMp,
+      state: 'free',
+    });
     expect(world.player.body.x).toBe(200);
   });
 
@@ -354,6 +362,166 @@ describe('combat', () => {
     ticks.slice(1).forEach((tick, i) => {
       expect(tick - (ticks[i] as number)).toBeGreaterThanOrEqual(53); // 900 ms at 60 steps
     });
+  });
+});
+
+const still = {
+  ...{ detectRange: { x: 1, y: 1 }, patrolSpeed: 0 },
+  stats: { ...mossling.stats, maxHp: 100000 },
+};
+const press =
+  (skillSlot: 1 | 2): Bot =>
+  (_world, step) => ({ skillSlot: step === 0 ? skillSlot : null });
+
+describe.each(classes.map((entry) => [entry.name, entry] as const))('%s', (_name, playerClass) => {
+  /** One Mossling, a little in front of the player. */
+  const training = (distance = 60, enemy: Partial<EnemyDefinition> = still) => {
+    const group = { ...dummies, x: 199 + distance, width: 2 };
+    return arena(enemy, { enemySpawnGroups: [group] }, 1, playerClass);
+  };
+  const own = skills.filter(({ classId }) => classId === playerClass.id);
+
+  it.each([1, -1] as const)(
+    'hits a small enemy with every step of the combo (facing %i)',
+    (way) => {
+      const world = training(way * 46);
+      world.player.facing = way;
+      const events = play(world, 2.4, (_world, step) => ({ attack: step % 8 === 0 && step < 75 }));
+      const hits = hitsOn(events, 'enemy').map(({ attackId }) => attackId);
+      for (const { id } of playerClass.combo) expect(hits).toContain(id);
+    },
+  );
+
+  it('defeats a Mossling in two to four seconds', () => {
+    const world = training(60, {});
+    let seconds = 0;
+    while (seconds < 6 && ofType(play(world, 0.1, fighter), 'enemy-defeated').length === 0) {
+      seconds += 0.1;
+    }
+    expect(seconds).toBeGreaterThan(0.7);
+    expect(seconds).toBeLessThan(4);
+  });
+
+  it.each([1, 2] as const)(
+    'hits with every strike of skill %i at the time of the effect',
+    (slot) => {
+      const skill = own[slot - 1];
+      if (!skill) throw new Error('No skill');
+      const world = training();
+      const events = play(world, 4, press(slot));
+      const [start] = ofType(events, 'attack-started');
+      const hits = hitsOn(events, 'enemy');
+      const strikes = [{ atMs: 0 }, ...skill.followUps];
+      expect(hits.map(({ strike }) => strike)).toEqual(strikes.map((_, index) => index));
+      hits.forEach((hit, index) => {
+        const planned = skill.castTimeMs + (strikes[index]?.atMs ?? 0);
+        const shownMs = ((hit.tick - (start?.tick ?? 0)) * 1000) / 60;
+        expect(Math.abs(shownMs - planned), `strike ${index}`).toBeLessThan(40);
+      });
+      expect(world.player.cooldowns[skill.id]).toBeGreaterThan(0);
+      expect(world.player.mp).toBeLessThan(playerClass.stats.maxMp);
+    },
+  );
+
+  it('has an ultimate that reaches a whole group, is much stronger, and has a price', () => {
+    const [skill, ultimate] = own;
+    if (!skill || !ultimate) throw new Error('No skill');
+    const total = (slot: 1 | 2) => {
+      const enemySpawnGroups = [{ ...dummies, maxAlive: 5, x: 215, width: 90 }];
+      const events = play(arena(still, { enemySpawnGroups }, 1, playerClass), 4, press(slot));
+      const hits = hitsOn(events, 'enemy');
+      if (slot === 2) expect(new Set(hits.map(({ targetId }) => targetId)).size).toBe(5);
+      return hits.reduce((sum, { damage }) => sum + damage, 0);
+    };
+    expect(total(2)).toBeGreaterThan(total(1) * 1.3);
+    expect(ultimate.mpCost).toBeGreaterThan(skill.mpCost);
+    expect(ultimate.cooldownMs).toBeGreaterThanOrEqual(10000);
+    expect(ultimate.mpCost).toBeLessThanOrEqual(playerClass.stats.maxMp);
+  });
+
+  it('cannot be hurt during the ultimate', () => {
+    const angry = { ...still, detectRange: mossling.detectRange };
+    const attack = { ...mossling.attack, windupMs: 60, recoverMs: 60 };
+    const world = training(40, { ...angry, attack });
+    const events = play(world, 1.2, press(2));
+    expect(world.player.attack?.spec.protectsUser).toBe(true);
+    expect(hitsOn(events, 'player')).toEqual([]);
+  });
+});
+
+describe('projectiles', () => {
+  const [mage, , , archer] = classes;
+
+  it('fly over a distance that no sword reaches, and need time for it', () => {
+    const range = (distance: number, playerClass: ClassDefinition) => {
+      const group = { ...dummies, x: 199 + distance, width: 2 };
+      const world = arena(still, { enemySpawnGroups: [group] }, 1, playerClass);
+      const events = play(world, 1.5, (_world, step) => ({ attack: step === 0 }));
+      return hitsOn(events, 'enemy')[0]?.tick ?? null;
+    };
+    expect(range(180, warrior)).toBeNull();
+    const near = range(60, archer);
+    const far = range(180, archer);
+    expect(near).not.toBeNull();
+    expect(far).toBeGreaterThan((near ?? 0) + 5);
+    expect(range(500, archer)).toBeNull(); // it does not fly for ever
+  });
+
+  it('stop at a wall, but fly over a low step', () => {
+    const behind = (height: number) => {
+      const map = {
+        solids: [
+          { x: 0, y: GROUND, width: 800, height: 64 },
+          { x: 240, y: GROUND - height, width: 32, height },
+        ],
+        enemySpawnGroups: [{ ...dummies, x: 299, width: 2 }],
+      };
+      const world = arena(still, map, 1, mage);
+      return hitsOn(
+        play(world, 1.5, (_world, step) => ({ attack: step === 0 })),
+        'enemy',
+      ).length;
+    };
+    expect(behind(96)).toBe(0);
+    expect(behind(16)).toBe(1);
+  });
+
+  it('hit each enemy only once, at any speed of the game', () => {
+    for (const rate of [20, 60, 120]) {
+      const group = { ...dummies, maxAlive: 3, x: 260, width: 60 };
+      const world = arena(still, { enemySpawnGroups: [group] }, 1, archer);
+      const events = play(world, 1.5, (_world, step) => ({ attack: step === 0 }), rate);
+      const targets = hitsOn(events, 'enemy').map(({ targetId }) => targetId);
+      expect(targets.length, `${rate} steps`).toBeGreaterThan(0);
+      expect(new Set(targets).size).toBe(targets.length);
+    }
+  });
+
+  it('are forgotten when their flight is over', () => {
+    const world = arena(still, { enemySpawnGroups: [] }, 1, mage);
+    play(world, 0.3, (_world, step) => ({ attack: step === 0 }));
+    expect(world.projectiles).toHaveLength(1);
+    play(world, 2, wait);
+    expect(world.projectiles).toEqual([]);
+  });
+});
+
+describe('healing', () => {
+  const priest = classes[4];
+
+  it('gives HP back with the last strike, but never too much', () => {
+    const world = arena(still, {}, 1, priest);
+    const { maxHp } = priest.stats;
+    world.player.hp = 10;
+    const events = play(world, 4, press(2));
+    const share = skills.find(({ id }) => id === 'lotus-sanctuary')?.healShare ?? 0;
+    expect(ofType(events, 'healed')).toMatchObject([{ amount: Math.round(maxHp * share) }]);
+    expect(world.player.hp).toBe(10 + Math.round(maxHp * share));
+
+    const almost = arena(still, {}, 1, priest);
+    almost.player.hp = maxHp - 3;
+    expect(ofType(play(almost, 4, press(2)), 'healed')).toMatchObject([{ amount: 3 }]);
+    expect(almost.player.hp).toBe(maxHp);
   });
 });
 
@@ -441,13 +609,13 @@ describe('stability', () => {
         jumpHeld: noise(2) > 0.1,
         down: noise(3) > 0.9,
         attack: noise(4) > 0.9,
-        skillSlot: noise(5) > 0.98 ? 1 : null,
+        skillSlot: noise(5) > 0.98 ? 1 : noise(5) < 0.02 ? 2 : null,
         respawn: player.state === 'defeated',
       };
     };
 
-  it.each([1, 2, 3, 4])('three minutes of random play stay inside the rules (%i)', (seed) => {
-    const world = createWorld(content, seed);
+  it.each([0, 1, 2, 3, 4])('three minutes of random play stay inside the rules (%i)', (seed) => {
+    const world = createWorld({ ...content, playerClass: classes[seed] ?? warrior }, seed);
     const alive = sunleafMeadow.enemySpawnGroups.reduce((sum, group) => sum + group.maxAlive, 0);
     play(world, 180, (current, step) => {
       const { player, enemies } = current;
@@ -459,7 +627,9 @@ describe('stability', () => {
         }
         expect(player.hp).toBeGreaterThanOrEqual(0);
         expect(player.mp).toBeGreaterThanOrEqual(0);
+        expect(player.hp).toBeLessThanOrEqual(world.kit.definition.stats.maxHp);
         expect(enemies.length).toBeLessThanOrEqual(alive);
+        expect(world.projectiles.length).toBeLessThan(8);
         expect(new Set(enemies.map(({ id }) => id)).size).toBe(enemies.length);
       }
       return chaos(seed)(current, step);

@@ -1,0 +1,317 @@
+{
+ "id": "vfx-archer",
+ "version": 1,
+ "license": {
+  "status": "original",
+  "author": "Astraria project",
+  "source": "assets-source/vfx"
+ },
+ "sprites": [
+  {
+   "id": "wind-arrow",
+   "width": 72,
+   "height": 72,
+   "frames": [
+    "wind-arrow_0",
+    "wind-arrow_1",
+    "wind-arrow_2"
+   ],
+   "frameRate": 14,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-arrow-up",
+   "width": 86,
+   "height": 86,
+   "frames": [
+    "wind-arrow-up_0",
+    "wind-arrow-up_1",
+    "wind-arrow-up_2"
+   ],
+   "frameRate": 14,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-arrow-rain",
+   "width": 88,
+   "height": 88,
+   "frames": [
+    "wind-arrow-rain_0",
+    "wind-arrow-rain_1",
+    "wind-arrow-rain_2"
+   ],
+   "frameRate": 14,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-impact",
+   "width": 84,
+   "height": 84,
+   "frames": [
+    "wind-impact_0",
+    "wind-impact_1",
+    "wind-impact_2",
+    "wind-impact_3",
+    "wind-impact_4",
+    "wind-impact_5"
+   ],
+   "frameRate": 24,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-beam",
+   "width": 364,
+   "height": 70,
+   "frames": [
+    "wind-beam_0",
+    "wind-beam_1",
+    "wind-beam_2",
+    "wind-beam_3",
+    "wind-beam_4",
+    "wind-beam_5",
+    "wind-beam_6",
+    "wind-beam_7",
+    "wind-beam_8"
+   ],
+   "frameRate": 18,
+   "pivot": {
+    "x": 0.038461538461538464,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-ring",
+   "width": 82,
+   "height": 82,
+   "frames": [
+    "wind-ring_0",
+    "wind-ring_1",
+    "wind-ring_2",
+    "wind-ring_3",
+    "wind-ring_4",
+    "wind-ring_5",
+    "wind-ring_6",
+    "wind-ring_7"
+   ],
+   "frameRate": 14,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-circle",
+   "width": 178,
+   "height": 60,
+   "frames": [
+    "wind-circle_0",
+    "wind-circle_1",
+    "wind-circle_2",
+    "wind-circle_3",
+    "wind-circle_4",
+    "wind-circle_5",
+    "wind-circle_6",
+    "wind-circle_7",
+    "wind-circle_8",
+    "wind-circle_9",
+    "wind-circle_10",
+    "wind-circle_11"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-aura",
+   "width": 96,
+   "height": 124,
+   "frames": [
+    "wind-aura_0",
+    "wind-aura_1",
+    "wind-aura_2",
+    "wind-aura_3",
+    "wind-aura_4",
+    "wind-aura_5",
+    "wind-aura_6",
+    "wind-aura_7"
+   ],
+   "frameRate": 14,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9193548387096774
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-falcon",
+   "width": 200,
+   "height": 220,
+   "frames": [
+    "wind-falcon_0",
+    "wind-falcon_1",
+    "wind-falcon_2",
+    "wind-falcon_3",
+    "wind-falcon_4",
+    "wind-falcon_5",
+    "wind-falcon_6",
+    "wind-falcon_7"
+   ],
+   "frameRate": 13,
+   "pivot": {
+    "x": 0.52,
+    "y": 0.56
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-dive",
+   "width": 200,
+   "height": 220,
+   "frames": [
+    "wind-dive_0",
+    "wind-dive_1",
+    "wind-dive_2"
+   ],
+   "frameRate": 14,
+   "pivot": {
+    "x": 0.52,
+    "y": 0.56
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-burst",
+   "width": 230,
+   "height": 230,
+   "frames": [
+    "wind-burst_0",
+    "wind-burst_1",
+    "wind-burst_2",
+    "wind-burst_3",
+    "wind-burst_4",
+    "wind-burst_5",
+    "wind-burst_6",
+    "wind-burst_7",
+    "wind-burst_8",
+    "wind-burst_9",
+    "wind-burst_10",
+    "wind-burst_11",
+    "wind-burst_12"
+   ],
+   "frameRate": 17,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.6
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-wave",
+   "width": 340,
+   "height": 74,
+   "frames": [
+    "wind-wave_0",
+    "wind-wave_1",
+    "wind-wave_2",
+    "wind-wave_3",
+    "wind-wave_4",
+    "wind-wave_5",
+    "wind-wave_6",
+    "wind-wave_7",
+    "wind-wave_8"
+   ],
+   "frameRate": 18,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7837837837837838
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "wind-flash",
+   "width": 120,
+   "height": 120,
+   "frames": [
+    "wind-flash_0",
+    "wind-flash_1",
+    "wind-flash_2",
+    "wind-flash_3",
+    "wind-flash_4",
+    "wind-flash_5"
+   ],
+   "frameRate": 20,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "mote-wind",
+   "width": 5,
+   "height": 5,
+   "frames": [
+    "mote-wind_0",
+    "mote-wind_1",
+    "mote-wind_2",
+    "mote-wind_3"
+   ],
+   "frameRate": 9,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "glow-wind",
+   "width": 260,
+   "height": 260,
+   "frames": [
+    "glow-wind_0"
+   ],
+   "frameRate": 10,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  }
+ ]
+}

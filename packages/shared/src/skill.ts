@@ -6,6 +6,8 @@ export const skillDefinitionSchema = z.strictObject({
   id: contentIdSchema,
   name: z.string().min(1),
   classId: contentIdSchema,
+  /** The big one: its name fills the screen for a moment. */
+  ultimate: z.boolean(),
   unlockLevel: z.int().min(1).max(200),
   mpCost: z.int().min(0),
   cooldownMs: z.int().min(0),
@@ -24,6 +26,10 @@ export const skillDefinitionSchema = z.strictObject({
   /** True = nothing can hit the user while the skill runs. */
   protectsUser: z.boolean(),
   maxTargets: z.int().min(1),
+  /** Forward speed from the first to the end of the last hit. */
+  lungeSpeed: z.number().min(0),
+  /** Part of the user's full HP that comes back with the last hit. 0.2 = one fifth. */
+  healShare: z.number().min(0).max(1),
   statusEffectIds: z.array(contentIdSchema),
   animationId: contentIdSchema,
   vfxId: contentIdSchema,

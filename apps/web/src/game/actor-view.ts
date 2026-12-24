@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Pose } from './actor-poses';
-import { actorPicture, frameOf } from './pictures';
+import { frameOf, gamePicture } from './pictures';
 
 /** After a freeze the picture glides back to the real position within about this time. */
 const CATCH_UP_MS = 45;
@@ -22,7 +22,7 @@ export class ActorView {
   private flashMs = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, pose: Pose, depth: number) {
-    const picture = actorPicture(pose.spriteId);
+    const picture = gamePicture(pose.spriteId);
     this.x = x;
     this.y = y;
     this.sprite = scene.add.sprite(x, y, picture.texture, frameOf(picture, pose.frame));
@@ -56,9 +56,9 @@ export class ActorView {
     this.x = x + this.offsetX;
     this.y = y + this.offsetY;
 
-    const picture = actorPicture(pose.spriteId);
+    const picture = gamePicture(pose.spriteId);
     this.sprite
-      .setFrame(frameOf(picture, pose.frame))
+      .setTexture(picture.texture, frameOf(picture, pose.frame))
       .setOrigin(picture.pivot.x, picture.pivot.y)
       .setFlipX(facing === -1)
       .setPosition(Math.round(this.x), Math.round(this.y));

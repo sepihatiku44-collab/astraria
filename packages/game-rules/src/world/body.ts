@@ -134,6 +134,21 @@ export function dropThrough(body: Body, terrain: Terrain): boolean {
   return true;
 }
 
+/**
+ * The ground at x for something that starts at y. Ground that is up to "above" pixels higher counts
+ * too. null = nothing but a hole.
+ */
+export function floorAt(terrain: Terrain, x: number, y: number, above = 0): number | null {
+  let floor = Infinity;
+  for (const list of [terrain.solids, terrain.oneWayPlatforms]) {
+    for (const box of list) {
+      const under = x >= box.x && x < box.x + box.width && box.y >= y - above;
+      if (under) floor = Math.min(floor, box.y);
+    }
+  }
+  return floor === Infinity ? null : floor;
+}
+
 /** Is there something to stand on this far in front? Keeps enemies from walking off edges. */
 export function hasFloorAhead(body: Body, terrain: Terrain, distance: number): boolean {
   const x = body.x + distance;

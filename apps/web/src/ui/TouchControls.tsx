@@ -1,30 +1,43 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
-import type { Action } from '../game/controls';
 import type { GameHandle } from '../game/create-game';
+import type { HudSkill } from '../game/hud-store';
+import type { Action } from '../settings/settings';
 import { cooldownStyle } from './cooldown';
 import { PixelPicture } from './PixelPicture';
+import { SKILL_ACTIONS } from './skill-actions';
 import { readStick } from './stick';
 
 interface Props {
   game: GameHandle;
-  skill: { name: string; mpCost: number; cooldownMs: number; remainingMs: number };
+  classId: string;
+  skills: readonly HudSkill[];
   mp: number;
+  /** Size of the buttons in percent. */
+  size: number;
 }
 
-export function TouchControls({ game, skill, mp }: Props) {
+export function TouchControls({ game, classId, skills, mp, size }: Props) {
   return (
     <div className="touch">
       <Joystick game={game} />
-      <div className="buttons">
-        <TouchButton game={game} action="skill-1" label={skill.name} weak={mp < skill.mpCost}>
-          <span className="shade" style={cooldownStyle(skill)} />
-          <PixelPicture frame="icon_cleave" scale={1.5} />
-        </TouchButton>
+      <div className="buttons" style={{ scale: `${size}%` }}>
+        {skills.map((skill, index) => (
+          <TouchButton
+            key={skill.id}
+            game={game}
+            action={SKILL_ACTIONS[index] ?? 'skill-1'}
+            label={skill.name}
+            weak={mp < skill.mpCost}
+          >
+            <span className="shade" style={cooldownStyle(skill)} />
+            <PixelPicture id={`icon-${skill.id}`} scale={2} />
+          </TouchButton>
+        ))}
         <TouchButton game={game} action="jump" label="Jump">
-          <PixelPicture frame="icon_jump" scale={1.5} />
+          <PixelPicture id="icon-jump" scale={2} />
         </TouchButton>
         <TouchButton game={game} action="attack" label="Attack">
-          <PixelPicture frame="icon_attack" scale={2} />
+          <PixelPicture id={`icon-attack-${classId}`} scale={2.75} />
         </TouchButton>
       </div>
     </div>

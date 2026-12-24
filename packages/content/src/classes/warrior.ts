@@ -1,64 +1,34 @@
 import type { ClassDefinition } from '@astraria/shared';
+import { comboHit, heroBody, heroMovement } from './define';
 
-/** Close-range fighter, drawn as the Vanguard with sword and shield. All numbers are a first guess and need playtesting. */
+/** Drawn as the Vanguard, with sword and shield. All numbers are a first guess: playtest them. */
 export const warrior: ClassDefinition = {
   id: 'warrior',
   name: 'Vanguard',
-  body: { width: 18, height: 38 },
+  summary: 'Sword and storm. Strong up close, and hard to stop.',
+  body: heroBody,
   stats: {
     maxHp: 120,
-    maxMp: 50,
-    mpPerSecond: 3,
+    maxMp: 60,
+    mpPerSecond: 3.5,
     attack: 14,
     defense: 8,
     criticalChance: 0.08,
   },
-  movement: {
-    runSpeed: 132,
-    acceleration: 1100,
-    friction: 1300,
-    airAcceleration: 700,
-    jumpSpeed: 375,
-    airJumps: 1,
-    airJumpSpeed: 340,
-  },
+  movement: heroMovement(132),
   combo: [
-    {
-      id: 'warrior-slash-1',
-      startupMs: 80,
-      recoveryMs: 190,
-      cancelFromMs: 210,
-      hitboxId: 'warrior-slash-1',
-      damageCoefficient: 1,
-      maxTargets: 3,
-      lungeSpeed: 70,
-      animationId: 'warrior-slash-1',
-      vfxId: 'slash-1',
-    },
-    {
-      id: 'warrior-slash-2',
-      startupMs: 80,
-      recoveryMs: 210,
-      cancelFromMs: 220,
-      hitboxId: 'warrior-slash-2',
-      damageCoefficient: 1.1,
-      maxTargets: 3,
-      lungeSpeed: 80,
-      animationId: 'warrior-slash-2',
-      vfxId: 'slash-2',
-    },
-    {
-      id: 'warrior-slash-3',
-      startupMs: 140,
-      recoveryMs: 300,
-      cancelFromMs: 420,
-      hitboxId: 'warrior-slash-3',
-      damageCoefficient: 1.7,
-      maxTargets: 4,
-      lungeSpeed: 100,
-      animationId: 'warrior-slash-3',
-      vfxId: 'slash-3',
-    },
+    comboHit('warrior-slash-1', {
+      ...{ startupMs: 80, recoveryMs: 190, cancelFromMs: 210 },
+      ...{ damageCoefficient: 1, maxTargets: 3, lungeSpeed: 70, sfxId: 'slash-1' },
+    }),
+    comboHit('warrior-slash-2', {
+      ...{ startupMs: 80, recoveryMs: 210, cancelFromMs: 220 },
+      ...{ damageCoefficient: 1.1, maxTargets: 3, lungeSpeed: 80, sfxId: 'slash-2' },
+    }),
+    comboHit('warrior-slash-3', {
+      ...{ startupMs: 140, recoveryMs: 300, cancelFromMs: 420 },
+      ...{ damageCoefficient: 1.7, maxTargets: 4, lungeSpeed: 100, sfxId: 'slash-3' },
+    }),
   ],
-  skillIds: ['cleave'],
+  skillIds: ['cleave', 'stormfall'],
 };

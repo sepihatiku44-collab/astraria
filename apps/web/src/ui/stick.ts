@@ -1,4 +1,4 @@
-import type { Action } from '../game/controls';
+import type { Action } from '../settings/settings';
 
 export const STICK_RADIUS = 52;
 const DEAD_ZONE = 12;

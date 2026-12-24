@@ -8,4 +8,5 @@ export * from './world/enemy';
 export * from './world/events';
 export * from './world/geometry';
 export * from './world/player';
+export * from './world/projectile';
 export * from './world/world';

@@ -1,0 +1,324 @@
+{
+ "id": "hero-archer",
+ "version": 1,
+ "license": {
+  "status": "original",
+  "author": "Astraria project",
+  "source": "assets-source/heroes"
+ },
+ "sprites": [
+  {
+   "id": "archer-idle",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-idle_0",
+    "archer-idle_1",
+    "archer-idle_2",
+    "archer-idle_3",
+    "archer-idle_4",
+    "archer-idle_5",
+    "archer-idle_6",
+    "archer-idle_7"
+   ],
+   "frameRate": 7,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-run",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-run_0",
+    "archer-run_1",
+    "archer-run_2",
+    "archer-run_3",
+    "archer-run_4",
+    "archer-run_5",
+    "archer-run_6",
+    "archer-run_7",
+    "archer-run_8",
+    "archer-run_9"
+   ],
+   "frameRate": 16,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-jump",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-jump_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-apex",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-apex_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-fall",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-fall_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-land",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-land_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-air-jump",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-air-jump_0",
+    "archer-air-jump_1",
+    "archer-air-jump_2",
+    "archer-air-jump_3",
+    "archer-air-jump_4",
+    "archer-air-jump_5"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-hurt",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-hurt_0",
+    "archer-hurt_1"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-defeated",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-defeated_0",
+    "archer-defeated_1",
+    "archer-defeated_2",
+    "archer-defeated_3",
+    "archer-defeated_4",
+    "archer-defeated_5"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-shot-1",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-shot-1_0",
+    "archer-shot-1_1",
+    "archer-shot-1_2",
+    "archer-shot-1_3",
+    "archer-shot-1_4",
+    "archer-shot-1_5",
+    "archer-shot-1_6",
+    "archer-shot-1_7"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    3,
+    2,
+    3
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-shot-2",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-shot-2_0",
+    "archer-shot-2_1",
+    "archer-shot-2_2",
+    "archer-shot-2_3",
+    "archer-shot-2_4",
+    "archer-shot-2_5",
+    "archer-shot-2_6",
+    "archer-shot-2_7"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    3,
+    2,
+    3
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-shot-3",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-shot-3_0",
+    "archer-shot-3_1",
+    "archer-shot-3_2",
+    "archer-shot-3_3",
+    "archer-shot-3_4",
+    "archer-shot-3_5",
+    "archer-shot-3_6",
+    "archer-shot-3_7",
+    "archer-shot-3_8",
+    "archer-shot-3_9"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    4,
+    2,
+    4
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-piercing-arrow",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-piercing-arrow_0",
+    "archer-piercing-arrow_1",
+    "archer-piercing-arrow_2",
+    "archer-piercing-arrow_3",
+    "archer-piercing-arrow_4",
+    "archer-piercing-arrow_5",
+    "archer-piercing-arrow_6",
+    "archer-piercing-arrow_7",
+    "archer-piercing-arrow_8",
+    "archer-piercing-arrow_9",
+    "archer-piercing-arrow_10",
+    "archer-piercing-arrow_11",
+    "archer-piercing-arrow_12"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    6,
+    3,
+    4
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "archer-spirit-falcon",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "archer-spirit-falcon_0",
+    "archer-spirit-falcon_1",
+    "archer-spirit-falcon_2",
+    "archer-spirit-falcon_3",
+    "archer-spirit-falcon_4",
+    "archer-spirit-falcon_5",
+    "archer-spirit-falcon_6",
+    "archer-spirit-falcon_7",
+    "archer-spirit-falcon_8",
+    "archer-spirit-falcon_9",
+    "archer-spirit-falcon_10",
+    "archer-spirit-falcon_11",
+    "archer-spirit-falcon_12",
+    "archer-spirit-falcon_13",
+    "archer-spirit-falcon_14",
+    "archer-spirit-falcon_15",
+    "archer-spirit-falcon_16",
+    "archer-spirit-falcon_17",
+    "archer-spirit-falcon_18",
+    "archer-spirit-falcon_19",
+    "archer-spirit-falcon_20",
+    "archer-spirit-falcon_21"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    9,
+    8,
+    5
+   ],
+   "hitboxes": {}
+  }
+ ]
+}

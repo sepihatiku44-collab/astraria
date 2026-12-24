@@ -18,10 +18,11 @@ export function DebugPanel({ game }: { game: GameHandle }) {
       data-x={status.x}
       data-y={status.y}
       data-state={status.state}
+      data-sound={status.sound}
     >
       {`${Math.round(status.fps)} FPS, slowest frame ${Math.round(status.slowestFrameMs)} ms
 x ${status.x}, y ${status.y}, ${status.state}, ${status.enemies} enemies
-view ${status.width}×${status.height}`}
+view ${status.width}×${status.height}, sound ${status.sound}`}
     </pre>
   );
 }

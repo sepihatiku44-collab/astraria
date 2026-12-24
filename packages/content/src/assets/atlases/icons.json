@@ -1,0 +1,401 @@
+{
+ "id": "icons",
+ "version": 1,
+ "license": {
+  "status": "original",
+  "author": "Astraria project",
+  "source": "scripts/build-icons.mjs"
+ },
+ "sprites": [
+  {
+   "id": "icon-jump",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-jump"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "portrait-warrior",
+   "width": 36,
+   "height": 36,
+   "frames": [
+    "portrait-warrior"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "cut-in-warrior",
+   "width": 116,
+   "height": 62,
+   "frames": [
+    "cut-in-warrior"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-attack-warrior",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-attack-warrior"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-cleave",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-cleave"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-stormfall",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-stormfall"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "portrait-mage",
+   "width": 36,
+   "height": 36,
+   "frames": [
+    "portrait-mage"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "cut-in-mage",
+   "width": 116,
+   "height": 62,
+   "frames": [
+    "cut-in-mage"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-attack-mage",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-attack-mage"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-frost-ring",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-frost-ring"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-falling-star",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-falling-star"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "portrait-assassin",
+   "width": 36,
+   "height": 36,
+   "frames": [
+    "portrait-assassin"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "cut-in-assassin",
+   "width": 116,
+   "height": 62,
+   "frames": [
+    "cut-in-assassin"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-attack-assassin",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-attack-assassin"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-twin-fang",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-twin-fang"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-petal-waltz",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-petal-waltz"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "portrait-archer",
+   "width": 36,
+   "height": 36,
+   "frames": [
+    "portrait-archer"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "cut-in-archer",
+   "width": 116,
+   "height": 62,
+   "frames": [
+    "cut-in-archer"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-attack-archer",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-attack-archer"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-piercing-arrow",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-piercing-arrow"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-spirit-falcon",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-spirit-falcon"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "portrait-priest",
+   "width": 36,
+   "height": 36,
+   "frames": [
+    "portrait-priest"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "cut-in-priest",
+   "width": 116,
+   "height": 62,
+   "frames": [
+    "cut-in-priest"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-attack-priest",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-attack-priest"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-radiant-pulse",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-radiant-pulse"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-lotus-sanctuary",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-lotus-sanctuary"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  }
+ ]
+}

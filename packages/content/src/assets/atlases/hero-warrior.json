@@ -1,0 +1,329 @@
+{
+ "id": "hero-warrior",
+ "version": 1,
+ "license": {
+  "status": "original",
+  "author": "Astraria project",
+  "source": "assets-source/heroes"
+ },
+ "sprites": [
+  {
+   "id": "warrior-idle",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-idle_0",
+    "warrior-idle_1",
+    "warrior-idle_2",
+    "warrior-idle_3",
+    "warrior-idle_4",
+    "warrior-idle_5",
+    "warrior-idle_6",
+    "warrior-idle_7"
+   ],
+   "frameRate": 7,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-run",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-run_0",
+    "warrior-run_1",
+    "warrior-run_2",
+    "warrior-run_3",
+    "warrior-run_4",
+    "warrior-run_5",
+    "warrior-run_6",
+    "warrior-run_7",
+    "warrior-run_8",
+    "warrior-run_9"
+   ],
+   "frameRate": 16,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-jump",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-jump_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-apex",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-apex_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-fall",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-fall_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-land",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-land_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-air-jump",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-air-jump_0",
+    "warrior-air-jump_1",
+    "warrior-air-jump_2",
+    "warrior-air-jump_3",
+    "warrior-air-jump_4",
+    "warrior-air-jump_5"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-hurt",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-hurt_0",
+    "warrior-hurt_1"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-defeated",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-defeated_0",
+    "warrior-defeated_1",
+    "warrior-defeated_2",
+    "warrior-defeated_3",
+    "warrior-defeated_4",
+    "warrior-defeated_5"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-slash-1",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-slash-1_0",
+    "warrior-slash-1_1",
+    "warrior-slash-1_2",
+    "warrior-slash-1_3",
+    "warrior-slash-1_4",
+    "warrior-slash-1_5",
+    "warrior-slash-1_6",
+    "warrior-slash-1_7"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    2,
+    3,
+    3
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-slash-2",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-slash-2_0",
+    "warrior-slash-2_1",
+    "warrior-slash-2_2",
+    "warrior-slash-2_3",
+    "warrior-slash-2_4",
+    "warrior-slash-2_5",
+    "warrior-slash-2_6",
+    "warrior-slash-2_7"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    2,
+    3,
+    3
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-slash-3",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-slash-3_0",
+    "warrior-slash-3_1",
+    "warrior-slash-3_2",
+    "warrior-slash-3_3",
+    "warrior-slash-3_4",
+    "warrior-slash-3_5",
+    "warrior-slash-3_6",
+    "warrior-slash-3_7",
+    "warrior-slash-3_8",
+    "warrior-slash-3_9"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    3,
+    3,
+    4
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-cleave",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-cleave_0",
+    "warrior-cleave_1",
+    "warrior-cleave_2",
+    "warrior-cleave_3",
+    "warrior-cleave_4",
+    "warrior-cleave_5",
+    "warrior-cleave_6",
+    "warrior-cleave_7",
+    "warrior-cleave_8",
+    "warrior-cleave_9",
+    "warrior-cleave_10",
+    "warrior-cleave_11",
+    "warrior-cleave_12",
+    "warrior-cleave_13",
+    "warrior-cleave_14",
+    "warrior-cleave_15"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    4,
+    9,
+    3
+   ],
+   "hitboxes": {}
+  },
+  {
+   "id": "warrior-stormfall",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warrior-stormfall_0",
+    "warrior-stormfall_1",
+    "warrior-stormfall_2",
+    "warrior-stormfall_3",
+    "warrior-stormfall_4",
+    "warrior-stormfall_5",
+    "warrior-stormfall_6",
+    "warrior-stormfall_7",
+    "warrior-stormfall_8",
+    "warrior-stormfall_9",
+    "warrior-stormfall_10",
+    "warrior-stormfall_11",
+    "warrior-stormfall_12",
+    "warrior-stormfall_13",
+    "warrior-stormfall_14",
+    "warrior-stormfall_15",
+    "warrior-stormfall_16",
+    "warrior-stormfall_17",
+    "warrior-stormfall_18",
+    "warrior-stormfall_19",
+    "warrior-stormfall_20",
+    "warrior-stormfall_21",
+    "warrior-stormfall_22",
+    "warrior-stormfall_23"
+   ],
+   "frameRate": 12,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": [
+    10,
+    9,
+    5
+   ],
+   "hitboxes": {}
+  }
+ ]
+}

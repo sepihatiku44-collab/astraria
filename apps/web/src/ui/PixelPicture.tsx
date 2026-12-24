@@ -1,24 +1,27 @@
 import type { CSSProperties } from 'react';
-import atlas from '../assets/actors.json';
-import url from '../assets/actors.png';
+import atlas from '../assets/atlases/icons.json';
+import url from '../assets/atlases/icons.png';
 
 interface Props {
-  /** Frame name in the atlas, for example "portrait". */
-  frame: keyof typeof atlas.frames;
+  /** Portrait, icon or cut-in, for example "portrait-mage". See scripts/build-icons.mjs. */
+  id: string;
   /** Screen pixels per art pixel. */
   scale: number;
+  className?: string;
 }
 
-/** One picture from the same atlas that the game draws with. */
-export function PixelPicture({ frame, scale }: Props) {
-  const { x, y, w, h } = atlas.frames[frame].frame;
-  const { size } = atlas.meta;
+const frames: Record<string, number[] | undefined> = atlas.frames;
+
+/** One picture for menus and buttons. */
+export function PixelPicture({ id, scale, className = '' }: Props) {
+  const [x = 0, y = 0, w = 0, h = 0] = frames[id] ?? [];
+  const [atlasW = 0, atlasH = 0] = atlas.size;
   const style: CSSProperties = {
     width: w * scale,
     height: h * scale,
     backgroundImage: `url(${url})`,
     backgroundPosition: `${-x * scale}px ${-y * scale}px`,
-    backgroundSize: `${size.w * scale}px ${size.h * scale}px`,
+    backgroundSize: `${atlasW * scale}px ${atlasH * scale}px`,
   };
-  return <span className="picture" style={style} aria-hidden="true" />;
+  return <span className={`picture ${className}`} style={style} aria-hidden="true" />;
 }

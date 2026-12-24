@@ -14,8 +14,13 @@ export const spriteAssetSchema = z
     /** 0..1 inside the picture. (0.5, 1) = middle of the feet. */
     pivot: z.strictObject({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }),
     /**
-     * Named boxes inside the picture. Combat does not read them yet: Phase 1 hitboxes are in
-     * packages/content/src/combat, and Phase 2 joins the two.
+     * Only for attacks: how many frames show the startup, the part that hits, and the recovery.
+     * The frames are stretched to the timing of the attack, so frameRate is not used.
+     */
+    phases: z.tuple([z.int().min(1), z.int().min(1), z.int().min(1)]).nullable(),
+    /**
+     * Where the attack hits, for each hitbox ID. Measured from the pivot of someone who faces right:
+     * x goes forward, y goes DOWN. What a hit does is in packages/content/src/combat/hitboxes.ts.
      */
     hitboxes: z.record(
       contentIdSchema,
@@ -30,17 +35,23 @@ export const spriteAssetSchema = z
   .refine((asset) => asset.frames.length === 1 || asset.frameRate !== null, {
     message: 'an animation needs a frameRate',
     path: ['frameRate'],
+  })
+  .refine(({ phases, frames }) => !phases || phases[0] + phases[1] + phases[2] === frames.length, {
+    message: 'the phases must use every frame once',
+    path: ['phases'],
   });
+
+export const licenseSchema = z.strictObject({
+  status: z.enum(['original', 'licensed']),
+  author: z.string().min(1),
+  /** Where the editable source is. */
+  source: z.string().min(1),
+});
 
 export const assetManifestSchema = z.strictObject({
   id: contentIdSchema,
   version: versionSchema,
-  license: z.strictObject({
-    status: z.enum(['original', 'licensed']),
-    author: z.string().min(1),
-    /** Where the editable source is. */
-    source: z.string().min(1),
-  }),
+  license: licenseSchema,
   sprites: z.array(spriteAssetSchema).min(1),
 });
 

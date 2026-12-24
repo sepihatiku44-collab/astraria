@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { bodyBox, createBody, dropThrough, hasFloorAhead, moveBody, type Terrain } from './body';
+import {
+  bodyBox,
+  createBody,
+  dropThrough,
+  floorAt,
+  hasFloorAhead,
+  moveBody,
+  type Terrain,
+} from './body';
 import { overlaps } from './geometry';
 
 const terrain: Terrain = {
@@ -106,4 +114,12 @@ it('knows where the floor ends', () => {
   const body = run(createBody(150, 200, size), 60, 1);
   expect(hasFloorAhead(body, terrain, -20)).toBe(true);
   expect(hasFloorAhead(body, terrain, 20)).toBe(false);
+});
+
+it('floorAt finds the ground under a place, but not a ceiling far above it', () => {
+  expect(floorAt(terrain, 20, 250)).toBe(300);
+  expect(floorAt(terrain, 120, 200)).toBe(240); // a platform counts too
+  expect(floorAt(terrain, 210, 290)).toBe(300); // inside the wall, its top is higher
+  expect(floorAt(terrain, 210, 290, 100)).toBe(200);
+  expect(floorAt(terrain, 500, 0)).toBeNull();
 });
