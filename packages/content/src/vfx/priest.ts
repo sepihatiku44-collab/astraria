@@ -72,8 +72,12 @@ export const priestVfx = [
     sprite('bloom-ring', { on: 'strike', strikes: [0], onGround: true, scale: 0.6 }),
     sprite('bloom-ring', { on: 'strike', strikes: [1], onGround: true, scale: 0.8 }),
     sprite('bloom-ring', { on: 'last', onGround: true, scale: 1.1 }),
-    sprite('bloom-pillar', { on: 'last', onGround: true, layer: 'back' }),
-    sprite('bloom-burst', { on: 'last', offset: { x: 0, y: -40 }, scale: 0.9, extra: true }),
+    sprite('bloom-pillar', { on: 'last', onGround: true, layer: 'back', scale: 0.9, alpha: 0.6 }),
+    // A cloud, not only light, and behind the priest: nobody may get lost in white
+    sprite('bloom-burst', {
+      ...{ on: 'last', offset: { x: 0, y: -40 }, scale: 0.9, extra: true },
+      ...{ layer: 'back', blend: 'normal', alpha: 0.85 },
+    }),
     particles(['mote-bloom', 'mote-gold'], 'burst', 9, {
       ...{
         on: 'strike',

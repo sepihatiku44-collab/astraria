@@ -1,22 +1,48 @@
-# Art sources
+# Art and sound sources
 
-All art here is original to Astraria and drawn as code with
-[claude-pxl](https://github.com/crsolver/claude-pxl) (MIT). The tool is only needed to change art,
-not to run or build the game.
+Every picture and sound here is original to Astraria and made by code. The tools are only needed to
+change something, not to run or build the game. No paid generator was used.
+
+| Folder or file                         | Makes                                              | Command            |
+| -------------------------------------- | -------------------------------------------------- | ------------------ |
+| `heroes/`                              | The five heroes, every frame                       | `npm run heroes`   |
+| `vfx/`                                 | Lightning, fire, ice, petals, wind, light, circles | `npm run vfx`      |
+| `audio/`                               | Music, ambience, sounds                            | `npm run audio`    |
+| `sunleaf-meadow.px.js`, `actors.px.js` | Scenery and tiles, Mossling, small combat effects  | `npm run art -- …` |
+| `render/`                              | The drawing tools that `heroes/` and `vfx/` use    |                    |
+
+`npm run icons` cuts the portraits, skill icons and ultimate banners out of the heroes and effects.
+
+## Heroes
+
+A hero is a skeleton with joints (`render/skeleton.mjs`). Poses are in `heroes/clips.mjs`, and cloth, hair
+and capes swing by themselves. `render/paint.mjs` paints round, lit shapes with six steps of colour
+for each material, then draws the outline, all directly in small pixels. So a new move needs only new
+poses, and light and colours stay the same everywhere.
+
+- `npm run heroes -- mage` builds only one hero.
+- Pictures of a hero are 200 × 170 with the feet at (90, 140). Transparent edges are cut off in the atlas.
+
+## Effects
+
+`render/energy.mjs` adds up light, then turns it into the few colours of an element: `storm`, `gold`,
+`arcane`, `fire`, `frost`, `petal`, `wind`, `bloom`. `vfx/effects.mjs` and `vfx/things.mjs` draw animations with
+it, and `vfx/index.mjs` says which class gets which. `npm run vfx -- mage` builds one class.
+
+## Sound
+
+`npm run audio` needs `ffmpeg` with MP3 support. `npm run audio -- cleave bolt` builds only these.
+
+## Scenery
+
+Drawn with [claude-pxl](https://github.com/crsolver/claude-pxl) (MIT):
 
 ```bash
 git clone https://github.com/crsolver/claude-pxl ../claude-pxl
 npm run art -- ../claude-pxl
 ```
 
-This writes the atlas (`.png` + `.json`) to `apps/web/src/assets/`. Then update
-`packages/content/src/assets/` if a picture was added, renamed or resized. A unit test fails when the
-atlas and the manifest do not match.
+This also writes the tileset for the Tiled editor. Then update `packages/content/src/assets/` if a picture
+was added, renamed or resized.
 
-| Source                 | Atlas            | Used for                                      |
-| ---------------------- | ---------------- | --------------------------------------------- |
-| `sunleaf-meadow.px.js` | `sunleaf-meadow` | Scenery and ground tiles of the first map     |
-| `actors.px.js`         | `actors`         | Vanguard, Mossling, combat effects, HUD icons |
-| `heroes.px.js`         | `heroes`         | The other four heroes, for the title screen   |
-
-Never add pictures from other games. Every manifest records its author and license.
+Never add pictures or sounds from other games. Every manifest records its author and license.

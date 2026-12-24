@@ -506,8 +506,8 @@ button.act .picture {
   left: 0;
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  height: 150px;
+  gap: 12px;
+  height: 128px;
   padding: 0 60px 0 calc(var(--safe-left) + 4px);
   overflow: hidden;
   clip-path: polygon(0 0, 100% 0, calc(100% - 56px) 100%, 0 100%);
@@ -563,9 +563,21 @@ button.act .picture {
   }
 }
 @media (max-height: 500px) {
+  /* Under the HP and above the hero */
   .ultimate {
-    height: 104px;
-    top: 21%;
+    top: 74px;
+    height: 84px;
+    padding-right: 48px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 32px) 100%, 0 100%);
+  }
+  .ultimate::after {
+    border-block-width: 2px;
+  }
+  .ultimate .picture {
+    zoom: calc(2 / 3);
+  }
+  .ultimate strong {
+    font-size: clamp(18px, 3.4vw, 28px);
   }
 }
 

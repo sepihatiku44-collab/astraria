@@ -7,7 +7,7 @@ Rules come from [GAME_DESIGN.md](../GAME_DESIGN.md). This page says how the code
 ```text
 packages/shared      ids, network messages, content schemas (zod)       no dependencies on the rest
 packages/game-rules  the simulation: movement, combat, enemies, damage  no browser, no Node
-packages/content     maps, classes, skills, enemies, asset manifests    data only
+packages/content     maps, classes, skills, enemies, effects, manifests data only
 apps/web/src/game    Phaser: scene, camera, input, effects, drawing     no React, no network
 apps/web/src/ui      React: title, HUD, touch buttons, menus            no Phaser
 apps/web/src/network Colyseus client and prediction                     empty until Phase 4
@@ -35,7 +35,32 @@ It returns events (`hit`, `jumped`, `enemy-defeated`, ...) with an ID and a tick
 state of the simulation. Hit stop, shake, flashes, sparks and numbers only happen in the drawing, so
 they cannot change a fight. With "reduce motion" there is no shake, blinking, look-ahead or butterflies.
 
-Effects, enemies' signs and damage numbers are reused, so a long fight creates no new objects.
+## Skill effects
+
+```text
+attack in the rules ─┐
+                     ├─ buildTimeline ─ SkillVfx ─┬─ LiveSprites, Motes, Ghosts   pools with a limit
+cues from content ───┘   (which cue, when)        ├─ ScreenLight                  dark and flash
+                                                  └─ shake, sound
+```
+
+- `buildTimeline(spec, cues)` takes every time from the attack itself. An effect cannot drift away from
+  its strikes, and nobody types a time twice.
+- `SkillVfx` reads how far the attack is (`elapsedMs`) and never tells it anything. Hit stop holds only the pictures of the
+  two fighters for a moment (`actor-view.ts`).
+- An attack that is interrupted cuts its effect short.
+- Limits, cleanup and quality levels: [performance.md](performance.md). How to add a skill:
+  [content-pipeline.md](content-pipeline.md#skill-effects).
+
+## Sound
+
+`apps/web/src/audio` uses Web Audio and knows nothing about the game. It starts with the first tap, because
+browsers forbid sound before. Music, ambience and effects each have a volume. There are no voices.
+
+## Settings
+
+`apps/web/src/settings` holds sound, picture, controls and the chosen hero, in the browser's local storage.
+Everything that is read from there is checked, because anyone can edit it.
 
 ## Input
 
@@ -47,8 +72,9 @@ lets go of everything when the window loses focus. Phaser's own input is switche
 - `createGame(parent, options)` returns a `GameHandle`. It is the only link between the two.
 - React does not redraw every frame. The HUD is told about changes at most ten times per second, and
   only if a number on it changed. The joystick writes to the page directly.
-- Phaser is loaded after the title screen, so the first download is small.
-- `#debug` at the end of the address shows frame rate, position and hit areas. The browser tests use it.
+- Phaser is loaded after the title screen appears, so the first download is small. The effects of a class
+  are loaded when the player presses Play.
+- `#debug` at the end of the address shows frame rate, position, effects and hit areas. The browser tests use it.
 
 ## Time
 
@@ -88,4 +114,5 @@ protection is login (Phase 3) and server-side rules (Phase 4).
 | npm workspaces, no build tool | Few packages; they export TypeScript and Vite/esbuild compile them |
 | Own movement and hit code     | Phaser physics cannot run on the server with the same result       |
 | zod in `shared`               | One schema gives both the type and the check for untrusted data    |
+| Art and sound made by code    | Original, free, and a change needs no other program                |
 | Roblox version kept           | Moved unchanged to `legacy-roblox/`. Not used by the web game      |

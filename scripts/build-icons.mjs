@@ -7,14 +7,14 @@ import { saveAtlas } from './save-atlas.mjs';
 
 const ICON = 32;
 const PORTRAIT = 36;
-/** The upper body that fills the screen for a moment when an ultimate begins. */
-const CUT_IN = { width: 116, height: 62 };
+/** Head and shoulders, for the band that slides in when an ultimate begins. */
+const CUT_IN = { width: 116, height: 40 };
 
-/** class: element, clip and frame of the cut-in, and icon: [effect, frame, centre x, y, size]. */
+/** class: element, clip, frame and first row of the cut-in, and icon: [effect, frame, centre x, y, size]. */
 const PICTURES = {
   warrior: {
     element: 'storm',
-    cutIn: ['stormfall', 5],
+    cutIn: ['stormfall', 5, 25],
     icons: {
       attack: ['warrior-arc-3', 1, 0.62, 0.42, 120],
       cleave: ['warrior-whirl-a', 1, 0.5, 0.5, 178],
@@ -23,7 +23,7 @@ const PICTURES = {
   },
   mage: {
     element: 'arcane',
-    cutIn: ['falling-star', 5],
+    cutIn: ['falling-star', 5, 15],
     icons: {
       attack: ['arcane-orb', 1, 0.62, 0.5, 60],
       'frost-ring': ['frost-crystal-a', 3, 0.5, 0.5, 104],
@@ -32,7 +32,7 @@ const PICTURES = {
   },
   assassin: {
     element: 'petal',
-    cutIn: ['petal-waltz', 10],
+    cutIn: ['petal-waltz', 10, 0],
     icons: {
       attack: ['petal-arc-1', 1, 0.6, 0.45, 104],
       'twin-fang': ['petal-arc-4', 2, 0.6, 0.5, 124],
@@ -41,7 +41,7 @@ const PICTURES = {
   },
   archer: {
     element: 'wind',
-    cutIn: ['spirit-falcon', 7],
+    cutIn: ['spirit-falcon', 7, 0],
     icons: {
       attack: ['wind-arrow-up', 0, 0.5, 0.5, 72],
       'piercing-arrow': ['wind-beam', 2, 0.86, 0.5, 92],
@@ -50,7 +50,7 @@ const PICTURES = {
   },
   priest: {
     element: 'bloom',
-    cutIn: ['lotus-sanctuary', 6],
+    cutIn: ['lotus-sanctuary', 6, 0],
     icons: {
       attack: ['bloom-spark', 1, 0.68, 0.5, 40],
       'radiant-pulse': ['bloom-rays', 0, 0.5, 0.5, 150],
@@ -149,13 +149,13 @@ for (const classId of Object.keys(HEROES)) {
   const { figure, clips } = await loadHero(classId);
   const effects = VFX[classId]();
   pictures.push([`portrait-${classId}`, portrait(drawClip(figure, clips.idle)[0], element)]);
-  const [clip, index] = cutIn;
+  const [clip, index, firstRow] = cutIn;
   const pose = drawClip(figure, clips[clip])[index];
   const lift = clips[clip].keys ? pose.bounds().y : 0;
   const { width, height } = CUT_IN;
   pictures.push([
     `cut-in-${classId}`,
-    crop(pose, FOOT_X - width / 2, Math.max(0, lift - 2), width, height),
+    crop(pose, FOOT_X - width / 2, Math.max(0, lift - 2) + firstRow, width, height),
   ]);
   for (const [name, [effectId, frame, ...area]] of Object.entries(icons)) {
     const id = name === 'attack' ? `icon-attack-${classId}` : `icon-${name}`;

@@ -6,8 +6,8 @@ approval before the next one starts.
 | Phase | Content                     | Status                      |
 | ----- | --------------------------- | --------------------------- |
 | 0     | Repository foundation       | Approved on 2026-12-24      |
-| 1     | Offline playable slice      | Built, waiting for approval |
-| 2     | Content pipeline and polish | Not started                 |
+| 1     | Offline playable slice      | Approved on 2026-12-24      |
+| 2     | Content pipeline and polish | Built, waiting for approval |
 | 3     | Login, characters, saving   | Not started                 |
 | 4     | Authoritative multiplayer   | Not started                 |
 | 5     | Party dungeon               | Not started                 |
@@ -15,26 +15,37 @@ approval before the next one starts.
 | 7     | Social systems              | Not started                 |
 | 8     | Scale and release           | Not started                 |
 
-## What Phase 1 contains
+## What can be played after Phase 2
 
-One map (Sunleaf Meadow), the Vanguard with a three-hit combo and Cleave, one enemy (Mossling), HP, MP,
-damage, defeat and respawn, a HUD, keyboard and touch controls, a pause menu, and first-version pixel
-art. Everything runs in the browser, without a server.
+- One map (Sunleaf Meadow), now made in the Tiled editor, with one enemy (Mossling).
+- Five heroes. Each has a three-hit combo, a skill and an ultimate with its own effects, sounds and icons.
+- Double jump, HP, MP, damage, healing, defeat and respawn.
+- Music, ambience and sounds. Settings for volume, effects quality, shake, flashes, reduced motion, keys and
+  the size of the touch buttons.
+- Keyboard and touch. Everything runs in the browser, without a server.
+
+**Brought forward from Phase 6 because the owner asked for it:** four more classes and the ultimates, for
+offline play only. Still in Phase 6: the sixth class, skill trees, levels, equipment, status effects,
+economy, and checks by the server.
+
+## To decide before Phase 6
 
 The class table in GAME_DESIGN.md gives the Warrior a greatsword and the Knight a sword and shield. The
-owner's character sheet for the first class shows a sword and shield, so the playable class keeps the ID
-`warrior`, is called Vanguard, and looks like the sheet. How the sheets match the six classes has to be
-decided before Phase 6.
+owner's sheet for the Vanguard shows a sword and shield, and the Vanguard now has the class ID `warrior`.
+Either the Vanguard becomes the Knight and a Warrior with a greatsword is added, or the table changes.
 
-## Known limits after Phase 1
+## Known limits after Phase 2
 
-- Only what is listed above can be done. There is no dodge, level, item, quest, other class or other
-  map, and no sound. The other four heroes on the title screen are pictures only. Nothing is saved.
-- Damage, HP and speeds are a first guess. They need playtesting by people.
+- There is no dodge, level, item, quest, other map or other enemy. Progress is not saved, only the settings
+  and the chosen hero.
+- Portals, NPCs and objects of a Tiled map are read, but nothing uses them yet.
+- Damage, HP, costs and speeds are a first guess. They need playtesting by people.
+- **Sound was never heard by a person during the work.** Length, volume and loops were measured. There are
+  no voices, so there is no voice volume.
 - Phones were tested as emulated screens in Chromium, not on real iPhones or in Safari.
-- Speed was measured in Chromium on a computer: a steady 60 FPS, also with the processor slowed down
-  four times. That is not a promise for a real phone. Add `#debug` to the address to see the frame rate.
-- Keys cannot be changed and touch buttons cannot be moved or resized yet (Phase 2).
-- iPhone Safari cannot lock the screen direction or hide its bars from a website. Portrait shows a
-  notice. Adding the page to the Home Screen may give a full screen; this is not tested yet.
+- Speed was measured on a computer: see [performance.md](performance.md). That is not a promise for a phone.
+- Touch buttons can be made bigger or smaller, but not moved.
+- A quick tap on jump gives a higher hop than in Phase 1, on purpose, so that it clears every step.
+- iPhone Safari cannot lock the screen direction or hide its bars from a website. Portrait shows a notice.
+  Adding the page to the Home Screen may give a full screen; this is not tested yet.
 - The server has no rooms, login or rate limits, and the game does not use it.

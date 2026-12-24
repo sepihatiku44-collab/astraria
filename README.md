@@ -2,9 +2,9 @@
 
 Game 2D side-scrolling pixel art, Action MMORPG, untuk **web browser** dan **telefon (landscape)**.
 
-**Status: Phase 1, boleh dimain offline.** Yang ada sekarang: satu map (Sunleaf Meadow), watak Vanguard
-dengan combo tiga pukulan dan skill Cleave, satu musuh (Mossling), HP/MP, damage, kalah dan respawn,
-HUD, kawalan papan kekunci dan sentuh. Login, simpan kemajuan, bunyi dan multiplayer **belum ada**.
+**Status: Phase 2, boleh dimain offline.** Yang ada sekarang: satu map (Sunleaf Meadow), lima watak
+dengan combo, skill dan ultimate sendiri, satu musuh (Mossling), double jump, bunyi dan muzik, tetapan,
+kawalan papan kekunci dan sentuh. Login, simpan kemajuan, level, item dan multiplayer **belum ada**.
 Rancangan penuh ada dalam [GAME_DESIGN.md](GAME_DESIGN.md), dan kemajuan dalam
 [docs/roadmap.md](docs/roadmap.md).
 
@@ -25,14 +25,26 @@ dipaparkan dalam terminal.
 
 ## Kawalan
 
-| Aksi                 | Komputer                        | Telefon (landscape)                |
-| -------------------- | ------------------------------- | ---------------------------------- |
-| Gerak                | **A / D** atau **← →**          | Seret ibu jari di sebelah kiri     |
-| Lompat               | **Space** (tahan: lebih tinggi) | Butang anak panah                  |
-| Turun dari platform  | **S + Space**                   | Seret ke bawah + butang anak panah |
-| Serang (combo 3x)    | **J**                           | Butang pedang besar                |
-| Skill Cleave (20 MP) | **1**                           | Butang pusingan                    |
-| Pause                | **Esc**                         | Butang pause                       |
+| Aksi                | Komputer                        | Telefon (landscape)                |
+| ------------------- | ------------------------------- | ---------------------------------- |
+| Gerak               | **A / D** atau **← →**          | Seret ibu jari di sebelah kiri     |
+| Lompat              | **Space** (tahan: lebih tinggi) | Butang anak panah                  |
+| Double jump         | **Space** sekali lagi di udara  | Butang anak panah sekali lagi      |
+| Turun dari platform | **S + Space**                   | Seret ke bawah + butang anak panah |
+| Serang (combo 3x)   | **J**                           | Butang paling besar                |
+| Skill               | **1** atau **K**                | Butang kecil                       |
+| Ultimate            | **2** atau **L**                | Butang berbingkai emas             |
+| Pause               | **Esc**                         | Butang pause                       |
+
+Kekunci dan saiz butang boleh diubah dalam **Settings**. Pilih watak di skrin tajuk:
+
+| Watak        | Gaya                                | Skill          | Ultimate             |
+| ------------ | ----------------------------------- | -------------- | -------------------- |
+| Vanguard     | Pedang dan kilat, jarak dekat       | Cleave         | Stormfall Verdict    |
+| Arcanist     | Sihir ais dan meteor, jarak jauh    | Frost Ring     | Starfall Cataclysm   |
+| Blade Dancer | Pantas, banyak tetakan              | Twin Fang      | Thousand Petal Waltz |
+| Ranger       | Panah angin, jarak jauh             | Piercing Arrow | Spirit Falcon        |
+| Bloom Priest | Cahaya yang menyerang dan menyembuh | Radiant Pulse  | Lotus Sanctuary      |
 
 Tambah `#debug` di hujung alamat untuk melihat FPS, posisi dan kawasan serangan.
 
@@ -46,8 +58,10 @@ Tambah `#debug` di hujung alamat untuk melihat FPS, posisi dan kawasan serangan.
 | `npm run build`    | Production build ke `apps/web/dist` dan `apps/server/dist`    |
 | `npm run test:e2e` | Test dalam browser: desktop dan telefon. Perlu `build` dahulu |
 | `npm run format`   | Kemaskan format kod                                           |
+| `npm run measure`  | Ukur FPS setiap ultimate. Perlu `build` dahulu                |
 
-Kali pertama guna `test:e2e` di komputer sendiri: `npx playwright install chromium`.
+Kali pertama guna `test:e2e` atau `measure` di komputer sendiri: `npx playwright install chromium`.
+Arahan untuk membina semula gambar dan bunyi ada dalam [docs/content-pipeline.md](docs/content-pipeline.md).
 
 ## Environment variables
 
@@ -82,8 +96,8 @@ apps/web            Game dalam browser (React + Phaser)
 apps/server         Server realtime (Colyseus), asas sahaja
 packages/shared     Jenis data dan semakan mesej
 packages/game-rules Peraturan game tanpa grafik (gerakan, combat, musuh)
-packages/content    Map, kelas, skill, musuh dan senarai gambar
-assets-source       Sumber pixel art
+packages/content    Map, kelas, skill, efek, musuh dan senarai gambar
+assets-source       Kod yang melukis gambar dan membuat bunyi
 docs                Dokumen teknikal (English)
 tests               Test browser dan test content
 legacy-roblox       Versi Roblox yang lama, tak diubah dan tak digunakan oleh versi web

@@ -40,7 +40,7 @@
   {
    "id": "cut-in-warrior",
    "width": 116,
-   "height": 62,
+   "height": 40,
    "frames": [
     "cut-in-warrior"
    ],
@@ -115,7 +115,7 @@
   {
    "id": "cut-in-mage",
    "width": 116,
-   "height": 62,
+   "height": 40,
    "frames": [
     "cut-in-mage"
    ],
@@ -190,7 +190,7 @@
   {
    "id": "cut-in-assassin",
    "width": 116,
-   "height": 62,
+   "height": 40,
    "frames": [
     "cut-in-assassin"
    ],
@@ -265,7 +265,7 @@
   {
    "id": "cut-in-archer",
    "width": 116,
-   "height": 62,
+   "height": 40,
    "frames": [
     "cut-in-archer"
    ],
@@ -340,7 +340,7 @@
   {
    "id": "cut-in-priest",
    "width": 116,
-   "height": 62,
+   "height": 40,
    "frames": [
     "cut-in-priest"
    ],

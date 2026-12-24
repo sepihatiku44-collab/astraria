@@ -28,7 +28,8 @@
     "heroes": "node scripts/build-heroes.mjs",
     "vfx": "node scripts/build-vfx.mjs",
     "icons": "node scripts/build-icons.mjs",
-    "audio": "node scripts/build-audio.mjs"
+    "audio": "node scripts/build-audio.mjs",
+    "measure": "node scripts/measure-fps.mjs"
   },
   "devDependencies": {
     "@astraria/content": "^0.0.0",
