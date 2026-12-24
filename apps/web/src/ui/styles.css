@@ -1,0 +1,192 @@
+:root {
+  --navy: #1d1b3a;
+  --sky: #1f3f78;
+  --cream: #fff6e0;
+  --berry: #a8385a;
+  --berry-dark: #5c1f45;
+  --safe-top: max(12px, env(safe-area-inset-top));
+  --safe-right: max(16px, env(safe-area-inset-right));
+  --safe-bottom: max(12px, env(safe-area-inset-bottom));
+  --safe-left: max(16px, env(safe-area-inset-left));
+  /* For titles and buttons only: its 5 looks like an S, so text and numbers use the system font */
+  --pixel-font: 'Pixelify Sans', system-ui, sans-serif;
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--sky);
+  color: var(--cream);
+}
+
+/* A held finger controls the game, so it must not select, zoom or scroll */
+.app {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.game {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.game[data-state='ready'] {
+  opacity: 1;
+}
+.game canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+button {
+  min-height: 48px;
+  padding: 10px 26px 12px;
+  border: 0;
+  border-bottom: 5px solid var(--berry-dark);
+  background: var(--berry);
+  color: #fff;
+  font-family: var(--pixel-font);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+button:active:not(:disabled) {
+  border-bottom-width: 2px;
+  margin-top: 3px;
+}
+button:disabled {
+  border-color: #33335c;
+  background: #55557d;
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 3px;
+}
+button.small {
+  min-height: 44px;
+  padding: 6px 16px 8px;
+  border-bottom-width: 4px;
+  border-color: #0e0d20;
+  background: var(--navy);
+  font-size: 19px;
+}
+
+.title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 4vh, 28px);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  text-align: center;
+}
+.title h1 {
+  margin: 0;
+  font-family: var(--pixel-font);
+  font-size: clamp(52px, 21vh, 148px);
+  font-weight: 700;
+  line-height: 0.85;
+  text-shadow: 0 0.06em 0 var(--navy);
+  -webkit-text-stroke: 0.09em var(--navy);
+  paint-order: stroke fill;
+}
+.title h1 span {
+  display: block;
+  margin-top: 0.35em;
+  font-size: 0.34em;
+  color: #ffe070;
+  -webkit-text-stroke-width: 0.2em;
+}
+
+.note,
+.hint,
+.status,
+.panel {
+  margin: 0;
+  padding: 6px 14px 8px;
+  background: rgb(29 27 58 / 0.86);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.panel {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  pointer-events: none;
+}
+.overlay button {
+  pointer-events: auto;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 10px;
+}
+.status {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.rotate {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px;
+  background: var(--navy);
+  text-align: center;
+}
+.rotate svg {
+  color: #ffe070;
+}
+.rotate h2 {
+  margin: 0;
+  font-family: var(--pixel-font);
+  font-size: 30px;
+}
+.rotate p {
+  max-width: 22em;
+  margin: 0;
+  font-size: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game {
+    transition: none;
+  }
+}

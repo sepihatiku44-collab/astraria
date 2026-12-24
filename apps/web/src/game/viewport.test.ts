@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { BASE_HEIGHT, BASE_WIDTH, computeViewport } from './viewport';
+
+const SCREENS: [name: string, width: number, height: number, ratio: number][] = [
+  ['Full HD monitor', 1920, 1080, 1],
+  ['small laptop', 1366, 768, 1],
+  ['1280 x 720 window', 1280, 720, 1],
+  ['ultrawide monitor', 3440, 1440, 1],
+  ['iPhone landscape', 844, 390, 3],
+  ['small iPhone landscape', 667, 375, 2],
+  ['Android landscape', 915, 412, 2.625],
+  ['iPad landscape', 1180, 820, 2],
+];
+
+describe('computeViewport', () => {
+  it.each(SCREENS)('fits %s', (_name, width, height, ratio) => {
+    const view = computeViewport(width, height, ratio);
+    // Shows at least the base view, but not far more in both directions
+    expect(view.width).toBeGreaterThanOrEqual(BASE_WIDTH);
+    expect(view.height).toBeGreaterThanOrEqual(BASE_HEIGHT);
+    expect(Math.min(view.width / BASE_WIDTH, view.height / BASE_HEIGHT)).toBeLessThan(1.36);
+    // Covers the whole screen, without more than one extra pixel
+    expect(view.width * view.cssZoom).toBeGreaterThanOrEqual(width - 0.01);
+    expect(view.height * view.cssZoom).toBeGreaterThanOrEqual(height - 0.01);
+    expect((view.width - 1) * view.cssZoom).toBeLessThan(width);
+  });
+
+  it('shows exactly 480 x 270 with whole pixels on Full HD', () => {
+    expect(computeViewport(1920, 1080, 1)).toEqual({ width: 480, height: 270, cssZoom: 4 });
+  });
+
+  it('uses whole device pixels on an iPhone', () => {
+    const { cssZoom } = computeViewport(844, 390, 3);
+    expect(cssZoom * 3).toBe(4);
+  });
+
+  it('survives a hidden, zero-size screen', () => {
+    const view = computeViewport(0, 0, 1);
+    expect(Number.isFinite(view.width) && Number.isFinite(view.cssZoom)).toBe(true);
+  });
+});

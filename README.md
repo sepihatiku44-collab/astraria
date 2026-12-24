@@ -1,61 +1,78 @@
-# Astraria
+# Astraria Realms Online
 
-Game action RPG 2D pandangan sisi untuk Roblox (PC dan mobile), ditulis dalam Luau.
+Game 2D side-scrolling pixel art, Action MMORPG, untuk **web browser** dan **telefon (landscape)**.
 
-Status: **Phase 2 daripada 8** (satu hero, serangan, skill, satu jenis musuh). Hero, musuh dan map guna pixel art original.
+**Status: Phase 0, asas projek.** Yang ada sekarang: skrin tajuk dan satu test scene dengan kamera
+yang boleh digerakkan. Watak, combat dan multiplayer **belum ada**. Rancangan penuh ada dalam
+[GAME_DESIGN.md](GAME_DESIGN.md), dan kemajuan dalam [docs/roadmap.md](docs/roadmap.md).
 
-## Cara main
+## Mula
 
-1. Download `Astraria.rbxlx`.
-2. Roblox Studio > **File > Open from File**.
-3. Tekan **Play (F5)**.
+Perlu [Node.js](https://nodejs.org) 22.12 atau lebih baru.
 
-| Butang | Fungsi |
-|---|---|
-| A / D | Gerak |
-| Space | Lompat |
-| Shift | Dash (kebal sekejap) |
-| Klik kiri | Serang (boleh tahan) |
-| Z / X / C | Skill |
-| V | Ultimate (perlu 100% energy) |
-
-Di telefon, butang sentuh keluar sendiri.
-
-## Pasang pixel art dalam Roblox
-
-Game tunjuk kotak warna sampai dua gambar ni diupload:
-
-1. Upload `art/Characters.png` dan `art/Scenery.png` melalui **Asset Manager** dalam Roblox Studio.
-2. Copy ID setiap **Image**.
-3. Buka `ReplicatedStorage > Astraria > Config > AssetConfig` dan isi:
-
-```lua
-Characters = "rbxassetid://ID_CHARACTERS",
-Scenery = "rbxassetid://ID_SCENERY",
+```bash
+npm ci
+npm run dev
 ```
 
-Gambar mungkin lambat keluar sementara Roblox semak.
+- Game: <http://localhost:5173>
+- Server: <http://localhost:2567/health> (belum digunakan oleh game)
 
-## Isi repo
+Nak cuba di telefon? Sambung ke Wi-Fi yang sama dengan komputer, kemudian buka alamat "Network" yang
+dipaparkan dalam terminal.
 
-| Lokasi | Isi |
-|---|---|
-| `src/shared` | ReplicatedStorage: config dan kod kongsi |
-| `src/server` | ServerScriptService: damage, musuh, semakan anti-cheat |
-| `src/client` | StarterPlayerScripts: input, kamera, gambar, HUD |
-| `Astraria-Scripts.md` | Semua skrip dengan lokasi, untuk copy-paste |
-| `DESIGN.md` | Reka bentuk dan keputusan |
-| `art` | Pixel art sebagai kod, dan dua sprite sheet |
-| `tests` | Test automatik |
+Kawalan test scene: **A / D** atau anak panah. Di telefon, tekan dan tahan sebelah kiri atau kanan
+skrin.
 
-## Untuk developer
+## Arahan
 
-- Build: `rojo build default.project.json -o Astraria.rbxlx`
-- Test: `python3 tests/run.py path/to/luau`
-- Art: `python3 art/build.py path/to/claude-pxl` ([claude-pxl](https://github.com/crsolver/claude-pxl), lesen MIT)
+| Arahan             | Kegunaan                                                      |
+| ------------------ | ------------------------------------------------------------- |
+| `npm run dev`      | Jalankan game dan server semasa membuat kerja                 |
+| `npm run check`    | Semua semakan: secrets, format, lint, TypeScript, test, build |
+| `npm test`         | Unit test sahaja                                              |
+| `npm run build`    | Production build ke `apps/web/dist` dan `apps/server/dist`    |
+| `npm run test:e2e` | Test dalam browser: desktop dan telefon. Perlu `build` dahulu |
+| `npm run format`   | Kemaskan format kod                                           |
 
-Test guna Roblox API tiruan. Ia tak ganti ujian sebenar dalam Studio.
+Kali pertama guna `test:e2e` di komputer sendiri: `npx playwright install chromium`.
 
-## Preview dalam browser
+## Environment variables
 
-`python3 preview/build.py out.html` bina satu page yang jalankan skrip sebenar dalam browser, guna Luau (WebAssembly) dan Roblox API tiruan. Bagus untuk cuba cepat, tapi rasa dalam Roblox boleh berbeza.
+Tak perlu apa-apa untuk mula. Kalau nak ubah, salin `.env.example` jadi `.env`.
+
+| Nama              | Asal                    | Kegunaan                                           |
+| ----------------- | ----------------------- | -------------------------------------------------- |
+| `NODE_ENV`        | `development`           | `production` bila server sebenar                   |
+| `HOST`            | `0.0.0.0`               | Alamat yang server dengar                          |
+| `PORT`            | `2567`                  | Port server                                        |
+| `ALLOWED_ORIGINS` | `http://localhost:5173` | Laman web yang dibenarkan guna server (pisah koma) |
+
+Jangan commit `.env`. Jangan letak secret dalam nama yang bermula dengan `VITE_`, sebab semua orang
+boleh membacanya dalam browser.
+
+## Database
+
+Belum ada. Migration akan disimpan dalam `supabase/migrations` mulai Phase 3.
+
+## Deploy
+
+Belum di-deploy di mana-mana. Bila sampai masanya, ada dua bahagian yang berasingan:
+
+1. **Game**: fail statik `apps/web/dist`, di mana-mana static hosting dengan HTTPS.
+2. **Server**: `npm run build`, kemudian `npm start -w @astraria/server` di hosting Node.js yang
+   sentiasa hidup dan menyokong WebSocket. Letak HTTPS di depannya dan set `ALLOWED_ORIGINS`.
+
+## Struktur
+
+```text
+apps/web            Game dalam browser (React + Phaser)
+apps/server         Server realtime (Colyseus), asas sahaja
+packages/shared     Jenis data dan semakan mesej
+packages/game-rules Peraturan game tanpa grafik
+packages/content    Map dan senarai gambar
+assets-source       Sumber pixel art
+docs                Dokumen teknikal (English)
+tests               Test browser dan test content
+legacy-roblox       Versi Roblox yang lama, tak diubah dan tak digunakan oleh versi web
+```
