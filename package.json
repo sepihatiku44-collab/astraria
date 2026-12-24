@@ -24,7 +24,11 @@
     "build": "npm run build -w @astraria/web && npm run build -w @astraria/server",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check": "npm run check:secrets && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
-    "art": "node scripts/build-art.mjs"
+    "art": "node scripts/build-art.mjs",
+    "heroes": "node scripts/build-heroes.mjs",
+    "vfx": "node scripts/build-vfx.mjs",
+    "icons": "node scripts/build-icons.mjs",
+    "audio": "node scripts/build-audio.mjs"
   },
   "devDependencies": {
     "@astraria/content": "^0.0.0",

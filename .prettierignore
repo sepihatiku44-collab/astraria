@@ -7,4 +7,5 @@ package-lock.json
 legacy-roblox
 GAME_DESIGN.md
 assets-source/*.px.js
-apps/web/src/assets/*.json
+apps/web/src/assets
+packages/content/src/assets/atlases
