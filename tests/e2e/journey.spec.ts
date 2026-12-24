@@ -48,7 +48,10 @@ test('makes a character, talks to Mira, and finds both again after a reload', as
   await page.getByLabel('Name').fill('L');
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByText('Use at least 3 letters')).toBeVisible();
-  await page.getByLabel('Name').fill('Lyra');
+  // Typed like a person: these letters are also keys of the game
+  await page.getByLabel('Name').fill('');
+  await page.getByLabel('Name').pressSequentially('Jadeqi');
+  await expect(page.getByLabel('Name')).toHaveValue('Jadeqi');
   await page.getByRole('button', { name: 'Create' }).click();
   const player = await TestPlayer.enter(page, hasTouch, false);
 
@@ -64,12 +67,12 @@ test('makes a character, talks to Mira, and finds both again after a reload', as
 
   await page.reload();
   await page.getByRole('button', { name: 'Play' }).click();
-  await expect(page.getByRole('radio', { name: 'Lyra, level 1' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Jadeqi, level 1' })).toBeChecked();
   await expect(page.getByText('Defeat Mosslings 0 / 5')).toBeVisible();
 
   // The name is taken, also in other letters
   await page.getByRole('button', { name: 'New character' }).click();
-  await page.getByLabel('Name').fill('LYRA');
+  await page.getByLabel('Name').fill('JADEQI');
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByText('Someone already has this name.')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();

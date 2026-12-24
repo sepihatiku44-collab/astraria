@@ -6,6 +6,8 @@ import type { CloudConfig } from './cloud-config';
 import type { GameService } from './game-service';
 
 const WAIT_MS = 4000;
+/** A phone without a good connection can wait for minutes. The journey tries again by itself. */
+const LONGEST_MS = 12_000;
 
 const replySchema = z.union([
   z.object({ ok: z.literal(true), characters: z.array(characterSaveSchema) }),
@@ -75,6 +77,7 @@ export function createAccount({ url, publicKey }: CloudConfig, send = fetch): Ac
         const response = await send(`${url}/functions/v1/game`, {
           method: 'POST',
           keepalive: leaving,
+          signal: AbortSignal.timeout(LONGEST_MS),
           headers: {
             apikey: publicKey,
             authorization: `Bearer ${current.access_token}`,
