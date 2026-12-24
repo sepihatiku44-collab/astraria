@@ -2,9 +2,11 @@
 
 Game 2D side-scrolling pixel art, Action MMORPG, untuk **web browser** dan **telefon (landscape)**.
 
-**Status: Phase 0, asas projek.** Yang ada sekarang: skrin tajuk dan satu test scene dengan kamera
-yang boleh digerakkan. Watak, combat dan multiplayer **belum ada**. Rancangan penuh ada dalam
-[GAME_DESIGN.md](GAME_DESIGN.md), dan kemajuan dalam [docs/roadmap.md](docs/roadmap.md).
+**Status: Phase 1, boleh dimain offline.** Yang ada sekarang: satu map (Sunleaf Meadow), kelas Warrior
+dengan combo tiga pukulan dan skill Cleave, satu musuh (Mossling), HP/MP, damage, kalah dan respawn,
+HUD, kawalan papan kekunci dan sentuh. Login, simpan kemajuan, bunyi dan multiplayer **belum ada**.
+Rancangan penuh ada dalam [GAME_DESIGN.md](GAME_DESIGN.md), dan kemajuan dalam
+[docs/roadmap.md](docs/roadmap.md).
 
 ## Mula
 
@@ -21,8 +23,18 @@ npm run dev
 Nak cuba di telefon? Sambung ke Wi-Fi yang sama dengan komputer, kemudian buka alamat "Network" yang
 dipaparkan dalam terminal.
 
-Kawalan test scene: **A / D** atau anak panah. Di telefon, tekan dan tahan sebelah kiri atau kanan
-skrin.
+## Kawalan
+
+| Aksi                 | Komputer                        | Telefon (landscape)                |
+| -------------------- | ------------------------------- | ---------------------------------- |
+| Gerak                | **A / D** atau **← →**          | Seret ibu jari di sebelah kiri     |
+| Lompat               | **Space** (tahan: lebih tinggi) | Butang anak panah                  |
+| Turun dari platform  | **S + Space**                   | Seret ke bawah + butang anak panah |
+| Serang (combo 3x)    | **J**                           | Butang pedang besar                |
+| Skill Cleave (15 MP) | **1**                           | Butang pusingan                    |
+| Pause                | **Esc**                         | Butang pause                       |
+
+Tambah `#debug` di hujung alamat untuk melihat FPS, posisi dan kawasan serangan.
 
 ## Arahan
 
@@ -69,8 +81,8 @@ Belum di-deploy di mana-mana. Bila sampai masanya, ada dua bahagian yang berasin
 apps/web            Game dalam browser (React + Phaser)
 apps/server         Server realtime (Colyseus), asas sahaja
 packages/shared     Jenis data dan semakan mesej
-packages/game-rules Peraturan game tanpa grafik
-packages/content    Map dan senarai gambar
+packages/game-rules Peraturan game tanpa grafik (gerakan, combat, musuh)
+packages/content    Map, kelas, skill, musuh dan senarai gambar
 assets-source       Sumber pixel art
 docs                Dokumen teknikal (English)
 tests               Test browser dan test content

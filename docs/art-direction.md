@@ -17,4 +17,14 @@
 Golden hour in a sky realm: blue to peach sky, floating islands with small towers, round trees with
 lanterns, coral mushrooms, teal crystals.
 
-The meadow art of Phase 0 is a first version and may still be replaced.
+## Characters
+
+- **Warrior.** Spiky blond hair, royal blue coat with gold trim, coral half cape, steel greatsword
+  with an amber core. The cape and the sword trail the body, so the running direction is clear.
+- **Mossling.** A walking clump of moss with a cream face and a coral mushroom on its head. It crouches
+  back before it attacks, and the mushroom jumps when it notices something.
+- **Signs above enemies** differ in shape, not only in color: a small "!" for noticed, a red triangle
+  for an attack that is about to come.
+- **Sword light** is cream to amber. It shows where the attack hits.
+
+All of this is a first version and may still be replaced.
