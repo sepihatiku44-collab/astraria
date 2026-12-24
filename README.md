@@ -26,15 +26,15 @@ npm run preview -w @aetheria/web   # http://localhost:4173
 
 ## Kawalan
 
-|                 | Komputer             | Telefon                           |
-| --------------- | -------------------- | --------------------------------- |
-| Berjalan        | WASD atau anak panah | Seret di sebelah kiri skrin       |
-| Serang          | Space atau J         | Butang besar, boleh tahan         |
-| Dash            | Shift atau H         | Butang angin hijau                |
-| Lima skill      | 1 hingga 5           | Lima butang bulat                 |
-| Bercakap        | E atau F             | Butang kuning, apabila berdekatan |
-| Gear            | C atau O             | Butang baju                       |
-| Berhenti        | Esc                  | Butang berhenti                   |
+|            | Komputer             | Telefon                           |
+| ---------- | -------------------- | --------------------------------- |
+| Berjalan   | WASD atau anak panah | Seret di sebelah kiri skrin       |
+| Serang     | Space atau J         | Butang besar, boleh tahan         |
+| Dash       | Shift atau H         | Butang angin hijau                |
+| Lima skill | 1 hingga 5           | Lima butang bulat                 |
+| Bercakap   | E atau F             | Butang kuning, apabila berdekatan |
+| Gear       | C atau O             | Butang baju                       |
+| Berhenti   | Esc                  | Butang berhenti                   |
 
 Semua kekunci komputer boleh ditukar dalam Settings.
 
