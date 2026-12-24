@@ -92,7 +92,11 @@ export class TestPlayer {
     const direction = right ? 'right' : 'left';
     await this.press(direction);
     await expect
-      .poll(async () => (right ? 1 : -1) * ((await this.status()).x - x), { intervals: [50] })
+      .poll(async () => (right ? 1 : -1) * ((await this.status()).x - x), {
+        intervals: [50],
+        // The game runs in slow motion on a slow computer: 5 seconds is too short for a long way
+        timeout: 15_000,
+      })
       .toBeGreaterThan(-20);
     await this.release(direction);
   }
