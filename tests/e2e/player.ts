@@ -107,11 +107,17 @@ export class TestPlayer {
         const at = await this.status();
         if (Math.hypot(x - at.x, y - at.y) < NEAR) break;
         if (Date.now() > end) throw new Error(`Stuck at ${at.x}, ${at.y} on the way to ${x}, ${y}`);
-        await this.lean(x - at.x, y - at.y);
+        await this.lean(...this.towards(x - at.x, y - at.y));
         await this.page.waitForTimeout(40);
       }
     }
     await this.stand();
+  }
+
+  /** Keys only know eight ways. Small sideways steps go first, or a hero who went too far gets stuck. */
+  private towards(dx: number, dy: number): [number, number] {
+    if (this.touch) return [dx, dy];
+    return [Math.abs(dx) > 10 ? Math.sign(dx) : 0, Math.abs(dy) > 10 ? Math.sign(dy) : 0];
   }
 
   /** Lets go and waits until the hero really stands. */
