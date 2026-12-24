@@ -18,7 +18,10 @@ export type GameEvent =
   | { type: 'monster-leaped'; monsterId: number; at: Point }
   | { type: 'monster-landed'; monsterId: number; at: Point }
   | { type: 'monster-returned'; monsterId: number; at: Point }
-  | { type: 'player-hit'; damage: number; at: Point }
+  /** guarded = a buff took a part of the damage. */
+  | { type: 'player-hit'; damage: number; guarded: boolean; at: Point }
+  | { type: 'buff-started'; buffId: string; at: Point }
+  | { type: 'buff-ended'; buffId: string; at: Point }
   | { type: 'player-defeated'; at: Point }
   | { type: 'player-respawned'; at: Point }
   | { type: 'refused'; reason: 'cooldown' };

@@ -1,4 +1,4 @@
-import { gear } from '@aetheria/content';
+import { gear, gearSets } from '@aetheria/content';
 import { GEAR_SLOTS, type GearDefinition, type GearSlot, type WornGear } from '@aetheria/shared';
 import { useEffect, useState } from 'react';
 import type { GameHandle, MirrorClip } from '../game/create-game';
@@ -83,6 +83,17 @@ export function GearPanel({ game, worn, onClose }: Props) {
         </header>
         <div className="shelves">
           <p>Everything here is free to try. It changes how you look, not how strong you are.</p>
+          {gearSets.map(({ id, name, pieces }) => {
+            const count = pieces.filter((piece) => Object.values(worn).includes(piece)).length;
+            return (
+              <p key={id} className="set" data-complete={count === pieces.length}>
+                <b>
+                  {name} set {count} / {pieces.length}
+                </b>{' '}
+                Wear every piece to wake its aura.
+              </p>
+            );
+          })}
           {GEAR_SLOTS.map((slot) => (
             <Shelf key={slot} game={game} slot={slot} worn={worn} />
           ))}

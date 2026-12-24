@@ -1,5 +1,6 @@
-import { heroRig, npcs, startContent } from '@aetheria/content';
+import { gear, gearSets, heroRig, npcs, startContent } from '@aetheria/content';
 import {
+  completeSet,
   createFixedStep,
   createWorld,
   DIRECTIONS,
@@ -23,7 +24,7 @@ import { AttackEffects } from './attack-effects';
 import { NO_GAME_INPUT, type Controls, type GameInput } from './controls';
 import { DEPTH } from './depth';
 import { FightSigns } from './fight-signs';
-import { HeroView } from './hero-view';
+import { HeroView, type Auras } from './hero-view';
 import { createHudStore, readHud, type HudDialogue } from './hud-store';
 import { MapView } from './map-view';
 import { frameOf, gamePicture, loadGear, loadPictures, startGearIds } from './pictures';
@@ -43,6 +44,10 @@ const CAMERA_UP = 24;
 /** Where the title looks. */
 const TITLE_VIEW = { x: 576, y: 490 };
 const STEP_SOUND_MS = 290;
+/** The aura of a buff gets weaker in this time before it ends. */
+const BUFF_FADES_MS = 1800;
+/** An aura lets a small light rise this often. */
+const SHIMMER_MS = 200;
 /** What the hero can show in the mirror of the wardrobe, and how fast attacks play there. */
 export const MIRROR_CLIPS = ['idle', 'walk', 'swing', 'crescent'] as const;
 export type MirrorClip = (typeof MIRROR_CLIPS)[number];
@@ -62,6 +67,8 @@ export interface GameStatus {
   /** How many effects are visible. */
   effects: string;
   slowestFrameMs: number;
+  /** What shines around the hero. */
+  auras: string;
   /** The layers of the hero, from back to front. */
   layers: string;
 }
@@ -73,6 +80,8 @@ interface SceneOptions {
   onReady(): void;
   onError(): void;
 }
+
+const aura = (id: string, strength: number) => ({ id, strength });
 
 /** Shows the world of the rules. It holds no rules of its own. */
 export class WorldScene extends Phaser.Scene {
@@ -87,6 +96,7 @@ export class WorldScene extends Phaser.Scene {
   private hitStopMs = 0;
   private timeMs = 0;
   private stepSoundMs = 0;
+  private shimmerMs = 0;
   private slowestFrameMs = 0;
   private shakeMs = 0;
   private shakePixels = 0;
@@ -246,6 +256,7 @@ export class WorldScene extends Phaser.Scene {
       nearest: ways[0]?.join(' ') ?? '',
       effects: this.effects ? `${this.effects.sprites.count}+${this.effects.motes.count}` : '0',
       slowestFrameMs: this.slowestFrameMs,
+      auras: this.heroView?.auras.join(' ') ?? '',
       layers: this.heroView && !this.heroView.loading ? this.heroView.sprites.join(' ') : '',
     };
     this.slowestFrameMs = 0;
@@ -347,8 +358,13 @@ export class WorldScene extends Phaser.Scene {
         attacks.appeared(event.at);
         return;
       case 'player-hit':
-        attacks.playerHit(event.at, event.damage);
+        attacks.playerHit(event.at, event.damage, event.guarded);
         this.playAt('hurt', event.at);
+        return;
+      case 'buff-started':
+        return; // The strike of its skill has already shown it
+      case 'buff-ended':
+        attacks.faded(event.at);
         return;
       case 'player-defeated':
         this.playAt('player-defeated', event.at);
@@ -392,6 +408,7 @@ export class WorldScene extends Phaser.Scene {
         safe && (!flashes || Math.floor(this.timeMs / 80) % 2 === 0) ? 'safe' : 'normal';
       this.heroView.dress(player.worn);
       this.heroView.show(playerPose(player), hero.x, hero.y, deltaMs, mood);
+      this.shine(hero, deltaMs);
       monsters.forEach((monster, index) => {
         const { x, y } = mix(before.monsters[index] ?? monster.position, monster.position);
         const gone = monster.state === 'dead' && monster.stateMs > MELT_MS;
@@ -405,6 +422,28 @@ export class WorldScene extends Phaser.Scene {
     this.moveCamera(hero, deltaMs);
     this.soundOfSteps(deltaMs);
     if (this.debug) this.drawDebug();
+  }
+
+  private shine(hero: Point, deltaMs: number) {
+    const { player } = this.world;
+    const { reducedMotion, effectOpacity } = this.options.settings.get();
+    const set = completeSet(player.worn, gear, gearSets);
+    const buff = player.buffs.at(-1);
+    const auras: Auras = {
+      // The light comes with the pictures of the last piece, not before
+      set: set && player.defeatedMs === null && !this.heroView.loading ? aura(set.id, 1) : null,
+      // Never quite dark before the end: the player still has it
+      buff: buff ? aura(buff.id, Math.min(1, 0.35 + (0.65 * buff.leftMs) / BUFF_FADES_MS)) : null,
+    };
+    const { extras } = this.quality();
+    this.heroView.shine(auras, hero.x, hero.y, deltaMs, {
+      ...{ opacity: effectOpacity / 100, still: reducedMotion, groundOnly: !extras },
+    });
+    this.shimmerMs += deltaMs;
+    if (!(auras.set ?? auras.buff) || reducedMotion || !extras || this.shimmerMs < SHIMMER_MS)
+      return;
+    this.shimmerMs = 0;
+    this.attacks.shimmer(hero);
   }
 
   /** The world stands still. Only the hero moves, near the camera. */
@@ -421,6 +460,8 @@ export class WorldScene extends Phaser.Scene {
       { clip: mirror.clip, direction, frame: plays ? null : Math.min(playing, frames - 1) },
       ...([player.position.x, player.position.y, deltaMs] as const),
     );
+    this.shine(player.position, deltaMs);
+    this.effects.motes.update(deltaMs);
     const { width, height } = this.scale;
     const place = width >= height ? MIRROR_PLACE.wide : MIRROR_PLACE.tall;
     this.cameras.main.setZoom(MIRROR_ZOOM).setScroll(

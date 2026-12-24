@@ -3,11 +3,18 @@ import { layersOf } from '@aetheria/game-rules';
 import type { ClassDefinition, WornGear } from '@aetheria/shared';
 import type Phaser from 'phaser';
 import { addShadow, setMood, type Mood } from './actor-view';
+import { AuraView, type AuraStyle, type AuraWish } from './aura-view';
 import { ClipClock, type Pose } from './clip-clock';
 import { standingDepth } from './depth';
 import { hasGear, layerFrame, layerTexture, loadGear } from './pictures';
 
 const SHADOW_SCALE = 0.95;
+
+/** One aura of each kind at most, so a hero never disappears in light. */
+export interface Auras {
+  set: AuraWish | null;
+  buff: AuraWish | null;
+}
 
 /**
  * A hero who wears gear: pictures that lie over each other in the order of the rig's table. One clock
@@ -16,6 +23,8 @@ const SHADOW_SCALE = 0.95;
 export class HeroView {
   private readonly figure: Phaser.GameObjects.Container;
   private readonly shadow: Phaser.GameObjects.Image;
+  private readonly setAura: AuraView;
+  private readonly buffAura: AuraView;
   private readonly clock = new ClipClock();
   private layers: { sprite: string; image: Phaser.GameObjects.Image }[] = [];
   /** What is wanted, and what is shown. They differ while pictures are loading. */
@@ -28,11 +37,18 @@ export class HeroView {
   ) {
     this.shadow = addShadow(scene).setScale(SHADOW_SCALE);
     this.figure = scene.add.container(0, 0);
+    this.setAura = new AuraView(scene, this.figure);
+    this.buffAura = new AuraView(scene, this.figure);
   }
 
   /** For tests: the sprites that are on the screen, from back to front. */
   get sprites(): string[] {
     return this.layers.map(({ sprite }) => sprite);
+  }
+
+  /** For tests: the auras that can be seen. */
+  get auras(): string[] {
+    return [this.setAura.shown, this.buffAura.shown].filter((id) => id !== null);
   }
 
   /** Changes the clothes at once, or as soon as their pictures are here. */
@@ -50,7 +66,7 @@ export class HeroView {
 
   private wear(worn: WornGear) {
     this.shown = worn;
-    this.figure.removeAll(true);
+    for (const { image } of this.layers) image.destroy();
     this.layers = layersOf(heroRig, this.look, worn, gear).flatMap(({ sprite }) => {
       const texture = layerTexture(sprite);
       // Most gear has nothing behind the body, and pictures can fail to load
@@ -59,6 +75,16 @@ export class HeroView {
       this.figure.add(image);
       return [{ sprite, image }];
     });
+    this.setAura.arrange();
+    this.buffAura.arrange();
+  }
+
+  /** The light around the figure. Call it after show(). */
+  shine({ set, buff }: Auras, x: number, y: number, deltaMs: number, style: AuraStyle) {
+    const [px, py] = [Math.round(x), Math.round(y)];
+    // A set steps back while a buff is there, because the buff matters in a fight
+    this.setAura.show(set && { ...set, strength: buff ? 0.45 : 1 }, px, py, deltaMs, style);
+    this.buffAura.show(buff, px, py, deltaMs, style);
   }
 
   /** x, y = the feet. */
@@ -70,6 +96,7 @@ export class HeroView {
       image.setFrame(layerFrame(sprite, moment));
       setMood(image, mood);
     }
+    this.setAura.turn(['nw', 'n', 'ne'].includes(pose.direction));
     const [px, py] = [Math.round(x), Math.round(y)];
     this.figure.setPosition(px, py).setDepth(standingDepth(y));
     this.shadow.setPosition(px, py);

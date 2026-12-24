@@ -1,5 +1,8 @@
 /** Choices of this player on this device. Nothing here changes the rules of the game. */
-export type Action = 'up' | 'left' | 'down' | 'right' | 'attack' | 'skill-1' | 'interact' | 'gear';
+export type Action =
+  'up' | 'left' | 'down' | 'right' | 'attack' | 'skill-1' | 'skill-2' | 'interact' | 'gear';
+/** The actions of the hotbar, in its order. */
+export const SKILL_ACTIONS = ['skill-1', 'skill-2'] as const satisfies readonly Action[];
 export type VolumeName = 'master' | 'music' | 'ambience' | 'sfx';
 /** auto = the game lowers it by itself on a slow device. */
 export const EFFECTS_QUALITIES = ['auto', 'low', 'medium', 'high'] as const;
@@ -32,6 +35,7 @@ export const DEFAULT_KEYS: Settings['keys'] = {
   right: ['KeyD', 'ArrowRight'],
   attack: ['Space', 'KeyJ'],
   'skill-1': ['Digit1', 'KeyK'],
+  'skill-2': ['Digit2', 'KeyL'],
   interact: ['KeyE', 'KeyF'],
   gear: ['KeyC', 'KeyO'],
 };

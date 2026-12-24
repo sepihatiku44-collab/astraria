@@ -41,6 +41,13 @@ const SPARKS: MoteShape = {
   lifeMs: [160, 380],
   gravity: 120,
 };
+const WARDS: MoteShape = {
+  spriteIds: ['mote-storm'],
+  pattern: 'burst',
+  speed: [50, 150],
+  lifeMs: [220, 460],
+  gravity: 0,
+};
 const DROPS: MoteShape = {
   spriteIds: ['mote-drop'],
   pattern: 'fountain',
@@ -91,6 +98,12 @@ export class AttackEffects {
 
   /** anchor follows the hero. */
   started(skillId: string, anchor: Point, startupMs: number) {
+    if (skillId === 'bulwark') {
+      for (let ms = 0; ms < startupMs - 40; ms += 40)
+        this.after(ms, () =>
+          this.group({ ...GATHER, spriteIds: ['mote-storm'] }, 3, anchor.x, anchor.y + CHEST),
+        );
+    }
     if (skillId !== 'crescent-strike') return;
     const { sprites, screen } = this.effects;
     const holdMs = startupMs;
@@ -121,6 +134,7 @@ export class AttackEffects {
   }
 
   struck(skillId: string, { x, y }: Point, facing: Point) {
+    if (skillId === 'bulwark') return this.guardRaised(x, y);
     const { sprites, screen } = this.effects;
     const direction = directionOf(facing);
     const angle = Math.atan2(facing.y, facing.x);
@@ -162,6 +176,32 @@ export class AttackEffects {
     }
   }
 
+  private guardRaised(x: number, y: number) {
+    const { sprites, screen } = this.effects;
+    const { flashes, reducedMotion } = this.comfort();
+    sprites.play({ spriteId: 'bulwark-ring', x, y, depth: DEPTH.groundLight });
+    sprites.play({ spriteId: 'guard-spark', x, y: y + CHEST, depth: DEPTH.effect });
+    this.group(WARDS, 22, x, y + CHEST);
+    if (flashes) screen.flash(0xa4e0ff, 0.12, 130);
+    if (!reducedMotion) this.shake(90, 2);
+  }
+
+  /** A buff is over. */
+  faded({ x, y }: Point) {
+    this.group({ ...EMBERS, spriteIds: ['mote-storm'] }, 10, x, y + CHEST);
+  }
+
+  /** One small light that rises from an aura. */
+  shimmer({ x, y }: Point) {
+    const turn = Math.random() * Math.PI * 2;
+    this.group(
+      { ...EMBERS, spriteIds: ['mote-storm', 'mote-drop'] },
+      1,
+      x + Math.cos(turn) * 32,
+      y + Math.sin(turn) * 20,
+    );
+  }
+
   monsterHit(skillId: string, { x, y }: Point, damage: number, critical: boolean) {
     const { sprites, numbers } = this.effects;
     const strong = skillId === 'crescent-strike';
@@ -194,8 +234,10 @@ export class AttackEffects {
     this.group(DUST, 4, x, y);
   }
 
-  playerHit({ x, y }: Point, damage: number) {
-    this.effects.sprites.play({ spriteId: 'hurt-burst', x, y: y + CHEST, depth: DEPTH.effect });
+  playerHit({ x, y }: Point, damage: number, guarded: boolean) {
+    if (guarded) this.group(WARDS, 10, x, y + CHEST);
+    const spriteId = guarded ? 'guard-spark' : 'hurt-burst';
+    this.effects.sprites.play({ spriteId, x, y: y + CHEST, depth: DEPTH.effect });
     this.effects.numbers.add(damage, x, y - 64, 'digit-hurt');
     if (!this.comfort().reducedMotion) this.shake(140, 3);
   }

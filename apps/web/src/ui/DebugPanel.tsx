@@ -23,6 +23,7 @@ export function DebugPanel({ game }: { game: GameHandle }) {
       data-state={status.state}
       data-sound={status.sound}
       data-effects={status.effects}
+      data-auras={status.auras}
       data-layers={status.layers}
     >
       {`${Math.round(status.fps)} FPS, slowest frame ${Math.round(status.slowestFrameMs)} ms

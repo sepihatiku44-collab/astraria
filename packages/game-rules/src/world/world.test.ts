@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isBlocked } from './collision';
 import { npcInReach } from './interaction';
+import { hurtPlayer } from './player';
 import { blob, play, press, testWorld, typesOf } from './test-world';
 import type { World } from './world';
 
@@ -159,6 +160,45 @@ describe('a monster', () => {
     const back = play(world, 3).find(({ type }) => type === 'monster-returned');
     expect(back).toMatchObject({ at: { x: 450, y: 128 } });
     expect(monster.hp).toBe(60);
+  });
+});
+
+describe('a buff', () => {
+  const guard = { skillSlot: 2 };
+
+  it('begins when the skill lands, ends by itself, and hits nobody', () => {
+    const world = testWorld();
+    face(world, 12);
+    press(world, guard);
+    expect(world.player.buffs).toEqual([]);
+    const events = typesOf(play(world, 2.3));
+    expect(events).toContain('buff-started');
+    expect(events).toContain('buff-ended');
+    expect(events).not.toContain('monster-hit');
+    expect(world.player.buffs).toEqual([]);
+  });
+
+  it('takes its share off the damage', () => {
+    const damageOf = (guarded: boolean) => {
+      const world = testWorld();
+      if (guarded) press(world, guard);
+      play(world, 0.3);
+      hurtPlayer(world, 41);
+      return 100 - world.player.hp;
+    };
+    expect([damageOf(false), damageOf(true)]).toEqual([41, 20]);
+  });
+
+  it('is renewed, never doubled, and is lost with a defeat', () => {
+    const world = testWorld();
+    press(world, guard);
+    play(world, 1.1);
+    press(world, guard);
+    play(world, 0.3);
+    expect(world.player.buffs).toHaveLength(1);
+    expect(world.player.buffs[0]?.leftMs).toBeGreaterThan(1700);
+    hurtPlayer(world, 1000);
+    expect(world.player.buffs).toEqual([]);
   });
 });
 

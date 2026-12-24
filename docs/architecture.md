@@ -75,6 +75,17 @@ same way whether someone owns a thing. Gear has no stats yet.
 
 Gear is downloaded when it is first worn. Until it is there, the old clothes stay on.
 
+## Auras and buffs
+
+- A skill can carry a `buff`. The rules start it when the skill lands, count its time and take its share off
+  the damage. The same skill again renews it. A defeat ends it.
+- `completeSet` says whether all pieces of a set are worn and not covered by a costume. A set gives no
+  strength yet, only its aura.
+- `AuraView` draws an aura as pictures on the ground, behind the body, before it, and on the back like
+  wings. They lie in the same container as the gear. Wings come to the front when the hero turns away.
+- At most one aura of a set and one of a buff show together, and the set gets weaker meanwhile. "Low"
+  effects leave only the ground, and "Reduced motion" holds auras still.
+
 **Later:** a hero is up to about 15 pictures. That is fine for one hero. Before 20 to 40 players stand in
 one place (Phase 2), measure it, and if needed draw each hero once into a texture of their own.
 

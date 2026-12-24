@@ -102,6 +102,33 @@ export const clips = {
       };
     },
   },
+  // 2 frames down behind the shield, 2 of holding it up, 2 to end
+  brace: {
+    count: 6,
+    frameRate: 12,
+    pose: (i) => ({
+      left: {
+        hand: [
+          [-9, 23, 7],
+          [-6, 21, 10],
+          [-5, 32, 12],
+          [-5, 33, 12],
+          [-8, 28, 8],
+          [-10, 23, 4],
+        ][i],
+      },
+      right: {
+        hand: [12.5, [21, 20, 24, 24, 22, 21][i], [-2, -4, -5, -5, -2, 1][i]],
+        aim: [0.6, 0.9, 1.2, 1.2, 0.8, 0.5][i],
+        rise: [-0.5, -0.4, 0.1, 0.1, -0.3, -0.5][i],
+      },
+      stride: [-2, -4, 4, 4, 3, 1][i],
+      bob: [-1.6, -3, 0.4, 0, -0.4, -0.3][i],
+      lean: [-0.4, -0.8, 0.9, 0.9, 0.5, 0.2][i],
+      wind: [0.2, 0.15, 1.1, 0.9, 0.5, 0.2][i],
+      expression: i < 2 ? 'fierce' : i < 4 ? 'shout' : 'fierce',
+    }),
+  },
   hurt: {
     count: 1,
     frameRate: null,

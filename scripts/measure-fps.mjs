@@ -93,10 +93,12 @@ try {
       for (const name of ALL_NEW_GEAR) await page.getByRole('button', { name }).click();
       await page.getByRole('button', { name: 'Done' }).click();
     }
+    await page.keyboard.press('2'); // Now both auras shine
+    await page.waitForTimeout(500);
     await page.keyboard.down(back);
-    await measure(`walking in other gear${speed}`, 2000);
+    await measure(`walking with both auras${speed}`, 2000);
     await page.keyboard.up(back);
-    await page.waitForTimeout(4000); // The skill cools down
+    await page.waitForTimeout(rate === 1 ? 16_000 : 0); // Both skills cool down
   }
   await browser.close();
   console.table(table);

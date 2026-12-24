@@ -40,7 +40,8 @@ const ACTION_NAMES: Record<Action, string> = {
   down: 'Down',
   right: 'Right',
   attack: 'Attack',
-  'skill-1': 'Skill',
+  'skill-1': 'Skill 1',
+  'skill-2': 'Skill 2',
   interact: 'Talk',
   gear: 'Gear',
 };

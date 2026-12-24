@@ -1,6 +1,6 @@
 import type { RigDefinition } from '@aetheria/shared';
 import { describe, expect, it } from 'vitest';
-import { layersOf, takeOff, wear } from './gear';
+import { completeSet, layersOf, takeOff, wear } from './gear';
 import { play, testGear, testWorld } from './world/test-world';
 
 const pair = (name: string) => ({ front: name, back: `${name}-back` });
@@ -74,4 +74,18 @@ describe('wear and takeOff', () => {
     expect(world.player.defeatedMs).toBeNull();
     expect(world.player.worn).toMatchObject({ head: 'hat' });
   });
+});
+
+describe('completeSet', () => {
+  const set = { id: 'traveller', name: 'Traveller', pieces: ['coat', 'cape'] };
+  const of = (worn: Parameters<typeof completeSet>[0]) =>
+    completeSet(worn, testGear, [set])?.id ?? null;
+
+  it('needs every piece', () => {
+    expect(of({ body: 'coat' })).toBeNull();
+    expect(of({ body: 'coat', 'accessory-1': 'cape', weapon: 'axe' })).toBe('traveller');
+  });
+
+  it('does not count what a costume covers', () =>
+    expect(of({ body: 'coat', 'accessory-1': 'cape', costume: 'robe' })).toBeNull());
 });

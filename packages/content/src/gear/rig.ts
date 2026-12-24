@@ -45,6 +45,7 @@ export const heroRig: RigDefinition = {
     walk: { frames: 8, frameRate: 13 },
     swing: { frames: 6, frameRate: null },
     crescent: { frames: 10, frameRate: null },
+    brace: { frames: 6, frameRate: null },
     hurt: { frames: 1, frameRate: null },
     defeated: { frames: 4, frameRate: null },
   },

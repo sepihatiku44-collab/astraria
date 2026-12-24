@@ -1,10 +1,9 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
 import type { GameHandle } from '../game/create-game';
 import type { HudState } from '../game/hud-store';
-import type { Action } from '../settings/settings';
+import { SKILL_ACTIONS, type Action } from '../settings/settings';
 import { cooldownStyle } from './cooldown';
 import { PixelPicture } from './PixelPicture';
-import { SKILL_ACTIONS } from './skill-actions';
 import { readStick } from './stick';
 
 interface Props {
@@ -27,7 +26,7 @@ export function TouchControls({ game, hud: { attack, skills, talkTo }, size }: P
             label={skill.name}
           >
             <span className="shade" style={cooldownStyle(skill)} />
-            <PixelPicture id={`icon-${skill.id}`} scale={2.75} />
+            <PixelPicture id={`icon-${skill.id}`} scale={index === 0 ? 2.75 : 2.4} />
           </TouchButton>
         ))}
         <TouchButton game={game} action="attack" label={attack.name}>

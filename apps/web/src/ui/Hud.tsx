@@ -8,11 +8,10 @@ import {
 import type { GameHandle } from '../game/create-game';
 import type { HudState } from '../game/hud-store';
 import { keyName } from '../settings/key-names';
-import type { Settings } from '../settings/settings';
+import { SKILL_ACTIONS, type Settings } from '../settings/settings';
 import type { SettingsStore } from '../settings/settings-store';
 import { cooldownStyle } from './cooldown';
 import { PixelPicture } from './PixelPicture';
-import { SKILL_ACTIONS } from './skill-actions';
 import { TouchControls } from './TouchControls';
 import { useMediaQuery } from './use-media-query';
 
@@ -43,6 +42,18 @@ export function Hud({ game, hud, settings, stopped, onPause, onGear }: Props) {
           <HpBar value={hud.hp} max={hud.maxHp} />
         </div>
       </section>
+      {hud.buffs.length > 0 && (
+        <ul className="buffs" aria-label="Active effects">
+          {hud.buffs.map(({ id, name, seconds }) => (
+            <li key={id}>
+              <PixelPicture id={`icon-${id}`} scale={1} />
+              <span>
+                {name} <b>{seconds} s</b>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <section className="place">
         <p>
@@ -158,8 +169,11 @@ function Help({ keys }: { keys: Settings['keys'] }) {
       {(['up', 'left', 'down', 'right'] as const).map((action) => (
         <kbd key={action}>{keyName(keys[action][0])}</kbd>
       ))}{' '}
-      walk <kbd>{keyName(keys.attack[0])}</kbd> attack <kbd>{keyName(keys['skill-1'][0])}</kbd>{' '}
-      skill <kbd>{keyName(keys.interact[0])}</kbd> talk <kbd>{keyName(keys.gear[0])}</kbd> gear
+      walk <kbd>{keyName(keys.attack[0])}</kbd> attack{' '}
+      {SKILL_ACTIONS.map((action) => (
+        <kbd key={action}>{keyName(keys[action][0])}</kbd>
+      ))}{' '}
+      skills <kbd>{keyName(keys.interact[0])}</kbd> talk <kbd>{keyName(keys.gear[0])}</kbd> gear
     </p>
   );
 }

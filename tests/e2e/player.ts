@@ -11,8 +11,8 @@ export function watchForErrors(page: Page): string[] {
   return errors;
 }
 
-type Button = 'attack' | 'skill-1';
-const KEYS = { attack: 'Space', 'skill-1': '1' } as const;
+type Button = 'attack' | 'skill-1' | 'skill-2';
+const KEYS = { attack: 'Space', 'skill-1': '1', 'skill-2': '2' } as const;
 const WAY_KEYS = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD' } as const;
 const NEAR = 18;
 
@@ -53,7 +53,7 @@ export class TestPlayer {
     return {
       ...{ x: Number(data.x), y: Number(data.y), facing: data.facing, state: data.state },
       ...{ nearest: { dx, dy }, sprites, motes, sound: data.sound ?? '' },
-      layers: data.layers ?? '',
+      ...{ layers: data.layers ?? '', auras: data.auras ?? '' },
     };
   }
 
@@ -138,7 +138,7 @@ export class TestPlayer {
     if (!this.touch) return this.page.keyboard.down(KEYS[button]);
     const box = await this.page.locator(`button.act.${button}`).boundingBox();
     if (!box) throw new Error(`No button "${button}"`);
-    const id = button === 'attack' ? 2 : 3;
+    const id = Object.keys(KEYS).indexOf(button) + 2;
     this.fingers.set(button, { x: box.x + box.width / 2, y: box.y + box.height / 2, id });
     await this.send('touchStart');
   }

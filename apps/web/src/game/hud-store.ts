@@ -32,6 +32,8 @@ export interface HudState extends HudExtras {
   hp: number;
   maxHp: number;
   attack: { id: string; name: string };
+  /** What helps the hero now, with the whole seconds that are left. */
+  buffs: { id: string; name: string; seconds: number }[];
   /** In the order of the hotbar. */
   skills: HudSkill[];
   status: 'alive' | 'defeated' | 'can-respawn';
@@ -57,6 +59,11 @@ export function readHud({ player, hero, map }: World, extras: HudExtras): HudSta
     skills: hero.skills.map(({ id, name, cooldownMs }) => ({
       ...{ id, name, cooldownMs },
       remainingMs: inSteps(player.cooldowns[id] ?? 0),
+    })),
+    buffs: player.buffs.map(({ id, leftMs }) => ({
+      id,
+      name: hero.skills.find((skill) => skill.id === id)?.name ?? id,
+      seconds: Math.ceil(leftMs / 1000),
     })),
     status: player.defeatedMs === null ? 'alive' : canRespawn(player) ? 'can-respawn' : 'defeated',
     worn: player.worn,

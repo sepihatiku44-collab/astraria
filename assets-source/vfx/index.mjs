@@ -1,6 +1,7 @@
 // Which effects the game has. id: [frames, frames per second, [pivot x, y]]
 import { clamp, Energy, lerp, noise, smooth } from '../render/energy.mjs';
 import { crackle, explosion, glow, impact, pillar, slash } from './effects.mjs';
+import { crown, fins, plates, tide, wards } from './auras.mjs';
 import { cracks, motes } from './things.mjs';
 
 const DIRECTIONS = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
@@ -138,6 +139,16 @@ export const buildVfx = () => ({
   'hit-pillar': [pillar('lumen', { width: 78, height: 120, count: 9 }), 20, [0.5, 98 / 120]],
   'hurt-burst': [impact('petal', { size: 70, count: 5, seed: 3 }), 22, MIDDLE],
   'puff-splash': [explosion('frost', { size: 104, count: 9 }), 20, [0.5, 0.62]],
+  'aura-tidewarden-ground': [tide('frost'), 10, MIDDLE],
+  'aura-tidewarden-back': [crown('frost', 'back'), 12, [0.5, 78 / 96]],
+  'aura-tidewarden-front': [crown('frost', 'front'), 12, [0.5, 78 / 96]],
+  'aura-tidewarden-wings': [fins('frost'), 9, [0.5, 84 / 104]],
+  'aura-bulwark-ground': [wards('storm'), 10, MIDDLE],
+  'aura-bulwark-back': [plates('storm', 'back'), 12, [0.5, 78 / 96]],
+  'aura-bulwark-front': [plates('storm', 'front'), 12, [0.5, 78 / 96]],
+  'bulwark-ring': [ring('storm', { width: 132, count: 8 }), 20, MIDDLE],
+  'guard-spark': [impact('storm', { size: 76, count: 6, seed: 8, rays: 8 }), 22, MIDDLE],
+  'mote-storm': mote('storm', 'gem'),
   'mote-lumen': mote('lumen', 'spark'),
   'mote-gem': mote('lumen', 'gem'),
   'mote-gold': mote('gold', 'spark'),

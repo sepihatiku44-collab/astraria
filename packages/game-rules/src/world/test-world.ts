@@ -51,6 +51,12 @@ const hero: ClassDefinition = {
       ...{ startupMs: 200, recoveryMs: 200, cooldownMs: 2000, reach: 80, arc: 180 },
       ...{ coefficient: 10, maxTargets: 8, knockback: 10, lunge: 0 },
     },
+    {
+      ...{ id: 'guard', name: 'Guard', description: 'For tests.', sfxId: 'guard' },
+      ...{ startupMs: 100, recoveryMs: 100, cooldownMs: 1000, reach: 0, arc: 360 },
+      ...{ coefficient: 0, maxTargets: 0, knockback: 0, lunge: 0 },
+      buff: { durationMs: 2000, damageTaken: 0.5 },
+    },
   ],
 };
 

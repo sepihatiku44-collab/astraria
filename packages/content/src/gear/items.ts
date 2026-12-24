@@ -1,4 +1,4 @@
-import type { GearDefinition, GearSlot, WornGear } from '@aetheria/shared';
+import type { GearDefinition, GearSet, GearSlot, WornGear } from '@aetheria/shared';
 
 const item = (
   id: string,
@@ -37,6 +37,17 @@ export const gear: readonly GearDefinition[] = [
   item('lantern-robe', 'costume', 'Lantern Robe', 'For the night when all the wells are lit.', {
     hides: ['body', 'gloves', 'accessory-1'],
   }),
+];
+
+export const gearSets: readonly GearSet[] = [
+  {
+    id: 'tidewarden',
+    name: 'Tidewarden',
+    pieces: [
+      ...['tidebreaker', 'tide-shield', 'tide-helm', 'tidewarden-plate'],
+      ...['tide-gauntlets', 'tide-greaves', 'tidewarden-cloak'],
+    ],
+  },
 ];
 
 /** What a new Squire wears. */

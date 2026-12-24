@@ -48,6 +48,14 @@ the `back` layer. The shadow of the item on the body is kept as half-transparent
 
 No code of the game changes for new gear.
 
+## Adding an aura
+
+Draw loops named `aura-<id>-ground`, `-back` and `-front` in `assets-source/vfx/auras.mjs`, and `-wings` if
+it has something on the back (then also name it in `WINGED` of `aura-view.ts`). The id is that of the set in
+`packages/content/src/gear/items.ts`, or of the skill with the buff. Then run `npm run art:vfx`.
+
+An aura is brightest at the feet, wide beside the body, and leaves the face and the clothes free.
+
 ## Adding a movement
 
 Add it to `assets-source/hero/clips.mjs` and `packages/content/src/gear/rig.ts`, then run

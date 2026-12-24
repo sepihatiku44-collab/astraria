@@ -6,6 +6,14 @@ const speed = z.number().min(0);
 /** Logical pixels on the ground. */
 const distance = z.number().min(0);
 
+/** Something good that stays on someone for a while. */
+export const buffDefinitionSchema = z.strictObject({
+  durationMs: z.int().positive(),
+  /** Share of every damage that still gets through. */
+  damageTaken: z.number().min(0).max(1),
+});
+export type BuffDefinition = z.infer<typeof buffDefinitionSchema>;
+
 /**
  * One attack. It hits everything inside an arc in front of the attacker, once, startupMs after it
  * began. Pictures and effects never decide who is hit.
@@ -17,15 +25,18 @@ export const skillDefinitionSchema = z.strictObject({
   startupMs: ms,
   recoveryMs: ms,
   cooldownMs: ms,
-  reach: z.number().positive(),
+  reach: distance,
   /** How wide the arc is, in degrees. 360 = all around. */
   arc: z.number().min(1).max(360),
   coefficient: z.number().min(0),
-  maxTargets: z.int().min(1),
+  /** 0 = it hits nobody, for a skill that only helps. */
+  maxTargets: z.int().min(0),
   /** How far targets are pushed away. */
   knockback: distance,
   /** How far the attacker steps forward. */
   lunge: distance,
+  /** What its user gets at the moment in which it would hit. */
+  buff: buffDefinitionSchema.optional(),
   sfxId: contentIdSchema,
 });
 export type SkillDefinition = z.infer<typeof skillDefinitionSchema>;

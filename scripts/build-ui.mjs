@@ -95,6 +95,14 @@ const skillIcon = lightIcon(['#10243c', '#1c6478'], -0.42, 0.16, 0.92, [
   [-9.5, -7, 1.6],
   [0, 8, 1.6],
 ]);
+/** The big shield before a blue light. */
+function guardIcon() {
+  const icon = lightIcon(['#101c4c', '#2c5cc0'], 3, 3, 0.1, []);
+  const { front, back } = drawLayer(null, gear['tide-shield'], ...SHOWN['tide-shield']);
+  const picture = stack([back, front]);
+  const { x, y, w, h } = picture.bounds();
+  return lay(icon, picture, x + Math.round(w / 2 - ICON / 2), y + Math.round(h / 2 - ICON / 2));
+}
 function swingIcon() {
   const icon = lightIcon(['#3a2148', '#a8506c'], -0.2, 0.2, 1.06, []);
   const at = ['s', { ...rest, right: { hand: [6, 13, 0], aim: -Math.PI / 2, rise: 0.8 } }];
@@ -107,6 +115,7 @@ const pictures = [
   ['portrait-squire', portrait(squire(), ['#1c3f5c', '#5cc8c0'])],
   ['portrait-harbor-guide', portrait(drawPella('s', clips.talk.pose(1)), ['#5c3060', '#f0a08c'])],
   ['icon-crescent-strike', skillIcon],
+  ['icon-bulwark', guardIcon()],
   ['icon-sword-swing', swingIcon()],
   ['icon-talk', talk()],
   ['alert', alert()],

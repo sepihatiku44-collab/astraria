@@ -21,6 +21,7 @@ export const sounds: SoundManifest = {
     { id: 'harbor-theme', category: 'music', volume: 0.45, loop: { start: 0.5, end: 32.5 } },
     { id: 'harbor-waves', category: 'ambience', volume: 0.5, loop: { start: 0.5, end: 16.5 } },
     sfx('crescent-strike', 0.95),
+    sfx('bulwark', 0.8),
     sfx('splash', 0.5),
     sfx('respawn', 0.6),
     sfx('slash-1', 0.5),

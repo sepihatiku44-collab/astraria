@@ -12,7 +12,7 @@ const only = process.argv[2];
 const wanted = (id) => !only || only === id;
 const { DIRECTIONS } = rig;
 const heroPivot = [rig.FOOT_X / rig.WIDTH, rig.FOOT_Y / rig.HEIGHT];
-const heroClips = ['idle', 'walk', 'swing', 'crescent', 'hurt', 'defeated'];
+const heroClips = ['idle', 'walk', 'swing', 'crescent', 'brace', 'hurt', 'defeated'];
 
 /** All frames of a clip in all directions. draw(direction, i) → Picture */
 const sprites = (id, name, { count, frameRate }, pivot, draw) =>

@@ -1,5 +1,5 @@
 import { limitToOne, NO_INPUT, type PlayerInput } from '@aetheria/game-rules';
-import { ACTIONS, type Action, type Settings } from '../settings/settings';
+import { ACTIONS, SKILL_ACTIONS, type Action, type Settings } from '../settings/settings';
 
 /** What the player wants, for the rules and for the people of the map. */
 export interface GameInput extends PlayerInput {
@@ -54,12 +54,13 @@ export class Controls {
     const active = (action: Action) => Number(isHeld(action) || this.pressed.has(action));
     const keys = { x: active('right') - active('left'), y: active('down') - active('up') };
     const way = limitToOne({ x: keys.x + this.stick.x, y: keys.y + this.stick.y });
+    const slot = SKILL_ACTIONS.findIndex((action) => this.pressed.has(action));
     const input: GameInput = {
       moveX: way.x,
       moveY: way.y,
       // Holding the button goes on swinging
       attack: active('attack') === 1,
-      skillSlot: this.pressed.has('skill-1') ? 1 : null,
+      skillSlot: slot === -1 ? null : slot + 1,
       interact: this.pressed.has('interact'),
       respawn: this.wantsRespawn,
     };

@@ -5,6 +5,7 @@ import type { Pose } from './clip-clock';
 const ATTACK_CLIPS: Record<string, { clip: string; before: number; all: number }> = {
   'sword-swing': { clip: 'swing', before: 2, all: 6 },
   'crescent-strike': { clip: 'crescent', before: 4, all: 10 },
+  bulwark: { clip: 'brace', before: 2, all: 6 },
 };
 const DEFEATED_FRAME_MS = 140;
 

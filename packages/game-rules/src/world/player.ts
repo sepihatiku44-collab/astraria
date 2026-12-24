@@ -1,4 +1,4 @@
-import type { ClassDefinition, SkillDefinition, WornGear } from '@aetheria/shared';
+import type { BuffDefinition, ClassDefinition, SkillDefinition, WornGear } from '@aetheria/shared';
 import { limitToOne, type Point } from './geometry';
 import { moveBody } from './collision';
 import type { World } from './world';
@@ -26,6 +26,13 @@ export interface PlayerAttack {
   struck: boolean;
 }
 
+export interface ActiveBuff {
+  /** The skill that it comes from. */
+  id: string;
+  definition: BuffDefinition;
+  leftMs: number;
+}
+
 export interface Player {
   position: Point;
   /** Where they look, length 1. */
@@ -38,6 +45,8 @@ export interface Player {
   waiting: { skill: SkillDefinition; leftMs: number } | null;
   /** Time left for each skill. */
   cooldowns: Record<string, number>;
+  /** The newest is last. The same skill again renews its buff, it never counts twice. */
+  buffs: ActiveBuff[];
   /** Nothing can hit them so long after a hit. */
   safeMs: number;
   hurtMs: number;
@@ -63,6 +72,7 @@ export function createPlayer(hero: ClassDefinition, spawn: Point, worn: WornGear
     attack: null,
     waiting: null,
     cooldowns: {},
+    buffs: [],
     safeMs: 0,
     hurtMs: 0,
     defeatedMs: null,
@@ -89,6 +99,7 @@ export function stepPlayer(world: World, input: PlayerInput, ms: number): SkillD
     return null;
   }
 
+  stepBuffs(world, ms);
   readAttacks(world, input, ms);
   // Bad numbers from outside must never get into the position
   const wish = limitToOne({ x: finite(input.moveX), y: finite(input.moveY) });
@@ -119,6 +130,22 @@ export function stepPlayer(world: World, input: PlayerInput, ms: number): SkillD
     moveBody(world.obstacles, player.position, hero.radius, wish.x * way, wish.y * way);
   }
   return null;
+}
+
+function stepBuffs({ player, events }: World, ms: number) {
+  if (player.buffs.length === 0) return;
+  for (const buff of player.buffs) {
+    buff.leftMs -= ms;
+    if (buff.leftMs > 0) continue;
+    events.push({ type: 'buff-ended', buffId: buff.id, at: { ...player.position } });
+  }
+  player.buffs = player.buffs.filter(({ leftMs }) => leftMs > 0);
+}
+
+function giveBuff({ player, events }: World, id: string, definition: BuffDefinition) {
+  const others = player.buffs.filter((buff) => buff.id !== id);
+  player.buffs = [...others, { id, definition, leftMs: definition.durationMs }];
+  events.push({ type: 'buff-started', buffId: id, at: { ...player.position } });
 }
 
 function readAttacks({ player, hero, events }: World, input: PlayerInput, ms: number) {
@@ -160,24 +187,28 @@ function stepAttack(world: World, attack: PlayerAttack, ms: number): SkillDefini
       at: { ...player.position },
       facing: { ...player.facing },
     });
+    if (skill.buff) giveBuff(world, skill.id, skill.buff);
   }
   if (attack.ageMs >= attackMs(skill)) player.attack = null;
   return strikes ? skill : null;
 }
 
 /** Someone or something hurts the player. */
-export function hurtPlayer({ player, events }: World, damage: number) {
+export function hurtPlayer({ player, events }: World, fullDamage: number) {
   if (player.defeatedMs !== null || player.safeMs > 0) return;
+  const share = player.buffs.reduce((left, { definition }) => left * definition.damageTaken, 1);
+  const damage = Math.max(1, Math.floor(fullDamage * share));
   player.hp = Math.max(0, player.hp - damage);
   player.safeMs = SAFE_AFTER_HIT_MS;
   player.hurtMs = HURT_MS;
   const at = { ...player.position };
-  events.push({ type: 'player-hit', damage, at });
+  events.push({ type: 'player-hit', damage, guarded: share < 1, at });
   if (player.hp > 0) return;
   player.defeatedMs = 0;
   player.attack = null;
   player.waiting = null;
   player.walking = false;
+  player.buffs = [];
   events.push({ type: 'player-defeated', at });
 }
 

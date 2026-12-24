@@ -58,6 +58,18 @@ export const effects = {
   'slash-2': () => slash(1100, 3000, 0.18, 2150, 2),
   'slash-3': () => slash(600, 2300, 0.27, 1600, 3),
   'crescent-strike': crescentStrike,
+  /** 240 ms of gathering, then shields of light ring like glass. */
+  bulwark: () =>
+    room(
+      layers(
+        1.3,
+        [whoosh(0.24, { from: 400, to: 1500, seed: 31 }), 0, 0.6],
+        [thump(170, 58, 0.5, 0.12), 0.23, 1],
+        [metal(880, 0.9, 0.22), 0.23, 0.3],
+        [chime([69, 76, 81, 88], 0.045, 0.7, 0.2), 0.25, 0.5],
+      ),
+      { size: 1.2, amount: 0.3 },
+    ),
   splash,
   hit: () =>
     layers(

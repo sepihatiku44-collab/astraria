@@ -1,8 +1,17 @@
-import { assetManifests, gear, heroRig, npcs, props, startContent } from '@aetheria/content';
+import {
+  assetManifests,
+  gear,
+  gearSets,
+  heroRig,
+  npcs,
+  props,
+  startContent,
+} from '@aetheria/content';
 import {
   classDefinitionSchema,
   GEAR_SLOTS,
   gearDefinitionSchema,
+  gearSetSchema,
   mapDefinitionSchema,
   monsterDefinitionSchema,
   npcDefinitionSchema,
@@ -71,6 +80,21 @@ describe('gear', () => {
     }
     const drawn = assetManifests.filter(({ rig, id }) => rig && id !== 'hero');
     expect(drawn.map(({ id }) => id).sort()).toEqual(gear.map(({ id }) => id).sort());
+  });
+
+  it('every set has real pieces for different slots, and every aura has its pictures', () => {
+    for (const set of gearSets) {
+      gearSetSchema.parse(set);
+      const slots = set.pieces.map((id) => gear.find((item) => item.id === id)?.slot);
+      expect(slots).not.toContain(undefined);
+      expect(new Set(slots).size).toBe(set.pieces.length);
+    }
+    expect(pictures.has('aura-tidewarden-wings')).toBe(true);
+    const buffs = hero.skills.filter(({ buff }) => buff);
+    for (const { id } of [...gearSets, ...buffs]) {
+      for (const part of ['ground', 'back', 'front'])
+        expect(pictures.has(`aura-${id}-${part}`), `${id} ${part}`).toBe(true);
+    }
   });
 
   it('every slot can be found in the table', () =>

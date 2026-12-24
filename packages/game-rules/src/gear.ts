@@ -1,6 +1,7 @@
 import type {
   ClassDefinition,
   GearDefinition,
+  GearSet,
   GearSlot,
   RigDefinition,
   WornGear,
@@ -21,6 +22,23 @@ export function takeOff({ player }: World, slot: GearSlot): boolean {
   return true;
 }
 
+/** What is worn and not covered by a costume. */
+function visibleGear(worn: WornGear, gear: readonly GearDefinition[]): GearDefinition[] {
+  const items = Object.values(worn).flatMap((id) => gear.find((item) => item.id === id) ?? []);
+  const hidden = new Set(items.flatMap(({ hides }) => hides));
+  return items.filter(({ slot }) => !hidden.has(slot));
+}
+
+/** The set that is complete. A piece below a costume does not count: an aura belongs to what is seen. */
+export function completeSet(
+  worn: WornGear,
+  gear: readonly GearDefinition[],
+  sets: readonly GearSet[],
+): GearSet | null {
+  const seen = new Set(visibleGear(worn, gear).map(({ id }) => id));
+  return sets.find(({ pieces }) => pieces.every((id) => seen.has(id))) ?? null;
+}
+
 /** One picture of a figure. The full name of a frame is "<sprite>-<clip>-<direction>_<frame>". */
 export interface FigureLayer {
   layer: string;
@@ -39,9 +57,7 @@ export function layersOf(
   worn: WornGear,
   gear: readonly GearDefinition[],
 ): FigureLayer[] {
-  const items = Object.values(worn).flatMap((id) => gear.find((item) => item.id === id) ?? []);
-  const hidden = new Set(items.flatMap(({ hides }) => hides));
-  const shown = items.filter(({ slot }) => !hidden.has(slot));
+  const shown = visibleGear(worn, gear);
   const pressed = shown.some(({ pressesHair }) => pressesHair);
   const layers: FigureLayer[] = [
     { layer: 'body', sprite: 'body', gearId: null },

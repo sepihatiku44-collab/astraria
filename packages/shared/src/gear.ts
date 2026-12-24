@@ -29,6 +29,14 @@ export const gearDefinitionSchema = z.strictObject({
 });
 export type GearDefinition = z.infer<typeof gearDefinitionSchema>;
 
+/** Gear that belongs together. All of it, worn and visible, shows the aura "aura-<id>". */
+export const gearSetSchema = z.strictObject({
+  id: contentIdSchema,
+  name: z.string().min(1).max(40),
+  pieces: z.array(contentIdSchema).min(2),
+});
+export type GearSet = z.infer<typeof gearSetSchema>;
+
 /** What someone wears: an ID for each slot that is not empty. */
 export type WornGear = Readonly<Partial<Record<GearSlot, string>>>;
 

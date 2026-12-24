@@ -145,11 +145,41 @@ test('Crescent Strike shows light, cools down, and cleans up', async ({ page, ha
   await player.press('skill-1');
   await expect.poll(async () => (await player.status()).motes).toBeGreaterThan(10);
   await player.release('skill-1');
-  const shade = page.locator(hasTouch ? '.skill-1 .shade' : '.slot:last-child');
+  const shade = page.locator(hasTouch ? '.skill-1 .shade' : '.slot:nth-child(2)');
   const left = () => shade.evaluate((e) => parseFloat(e.style.getPropertyValue('--cooldown')));
   expect(await left()).toBeGreaterThan(40);
   await expect.poll(left, { timeout: 15_000 }).toBe(0);
   await expect.poll(async () => (await player.status()).sprites, { timeout: 15_000 }).toBe(0);
+});
+
+test('Bulwark and a complete set shine around the hero', async ({ page, hasTouch }) => {
+  const errors = watchForErrors(page);
+  const player = await TestPlayer.start(page, hasTouch);
+  const auras = async () => (await player.status()).auras;
+  await player.press('skill-2');
+  const effects = page.getByRole('list', { name: 'Active effects' });
+  await expect(effects).toContainText('Bulwark');
+  await player.release('skill-2');
+  await expect.poll(auras).toBe('bulwark');
+
+  await page.getByRole('button', { name: 'Gear' }).click();
+  const panel = page.getByRole('dialog', { name: 'Gear' });
+  const put = (name: string) => panel.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  for (const name of ['Tidebreaker', 'Tide Shield', 'Tidewarden Helm', 'Tidewarden Plate'])
+    await put(name);
+  for (const name of ['Tidewarden Gauntlets', 'Tidewarden Greaves']) await put(name);
+  await expect(panel).toContainText('Tidewarden set 6 / 7');
+  expect(await auras()).not.toContain('tidewarden');
+  await put('Tidewarden Cloak');
+  await expect.poll(auras).toBe('tidewarden bulwark');
+  await put('Lantern Robe'); // It covers the armour
+  await expect.poll(auras).toBe('bulwark');
+  await put('Lantern Robe');
+  await panel.getByRole('button', { name: 'Done' }).click();
+
+  await expect(effects).toBeHidden({ timeout: 20_000 });
+  await expect.poll(auras).toBe('tidewarden');
+  expect(errors).toEqual([]);
 });
 
 test('a hero who does nothing is defeated and gets up again', async ({ page, hasTouch }) => {
