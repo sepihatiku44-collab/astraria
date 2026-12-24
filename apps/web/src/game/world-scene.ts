@@ -226,7 +226,7 @@ export class WorldScene extends Phaser.Scene {
           : this.playerView;
         const stopMs = finisher ? 110 : heavy ? 75 : event.attackId === cleave.id ? 25 : 45;
         target?.freeze(stopMs);
-        attacker?.freeze(stopMs);
+        if (!finisher) attacker?.freeze(stopMs); // the last blow must show the sword coming down
         target?.flash(70);
         this.effects.burst('impact', event.x, event.y);
         const style = hurtsPlayer ? 'digit-hurt' : event.critical ? 'digit-critical' : 'digit';
@@ -409,7 +409,9 @@ export class WorldScene extends Phaser.Scene {
     const limitX = Math.max(0, map.width - this.scale.width);
     const scrollX = Math.round(x) - Math.round(x - this.follow.x);
     camera.scrollX = Phaser.Math.Clamp(scrollX, 0, limitX);
-    camera.scrollY = Math.round(this.follow.y) + shake;
+    // Never below the map: there is nothing to see
+    const limitY = map.height - this.scale.height;
+    camera.scrollY = Math.min(Math.round(this.follow.y) + shake, limitY);
     this.mapView.scrollTo(camera.scrollX);
   }
 
