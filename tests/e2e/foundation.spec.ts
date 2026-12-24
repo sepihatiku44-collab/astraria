@@ -93,6 +93,26 @@ test('portrait asks the player to turn the phone, landscape continues', async ({
   await expect(page.getByRole('status')).toBeVisible(); // still in the scene, not back at the title
 });
 
+test('opened in portrait, the game starts after turning the phone', async ({ page }) => {
+  const errors = watchForErrors(page);
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Turn your phone sideways' })).toBeVisible();
+  await expect(page.locator('.game')).toHaveAttribute('data-state', 'ready');
+
+  await page.setViewportSize({ width, height });
+  await page.getByRole('button', { name: 'Open test scene' }).click();
+  await expect
+    .poll(async () => (await page.locator('canvas').boundingBox())?.width)
+    .toBeGreaterThanOrEqual(width - 0.1);
+  const start = await cameraX(page);
+  await page.keyboard.down('d'); // proves that the paused game runs again
+  await expect.poll(() => cameraX(page)).toBeGreaterThan(start + 50);
+  await page.keyboard.up('d');
+  expect(errors).toEqual([]);
+});
+
 test('shows a clear message when the pictures cannot load', async ({ page }) => {
   await page.route('**/foundation-*.png', (route) => route.abort());
   await page.goto('/');
