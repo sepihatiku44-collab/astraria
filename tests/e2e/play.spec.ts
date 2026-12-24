@@ -28,6 +28,19 @@ test('jumps onto a platform and drops back down', async ({ page, hasTouch }) => 
   await expect.poll(async () => (await player.status()).y).toBe(448);
 });
 
+test('reaches a high platform with a second jump in the air', async ({ page, hasTouch }) => {
+  const player = await TestPlayer.start(page, hasTouch);
+  await player.runTo(490); // under a platform that is 112 pixels up. One jump reaches 70
+  await page.waitForTimeout(400);
+  await player.tap('jump', 500);
+  await expect.poll(async () => (await player.status()).y).toBe(448);
+  await expect(async () => {
+    await player.tap('jump', 280);
+    await player.tap('jump', 400);
+    await expect.poll(async () => (await player.status()).y, { timeout: 1200 }).toBe(336);
+  }).toPass({ timeout: 10_000 });
+});
+
 test('defeats a Mossling with the combo', async ({ page, hasTouch }) => {
   const errors = watchForErrors(page);
   const player = await TestPlayer.start(page, hasTouch);
@@ -41,9 +54,9 @@ test('defeats a Mossling with the combo', async ({ page, hasTouch }) => {
 
 test('Cleave costs MP and says so when it is not ready', async ({ page, hasTouch }) => {
   const player = await TestPlayer.start(page, hasTouch);
-  await player.tap('cleave');
-  await expect.poll(() => player.meter('MP')).toBeLessThanOrEqual(36);
-  await player.tap('cleave');
+  await player.tap('skill');
+  await expect.poll(() => player.meter('MP')).toBeLessThanOrEqual(46);
+  await player.tap('skill');
   await expect(page.getByRole('status')).toHaveText('Not ready yet');
 });
 

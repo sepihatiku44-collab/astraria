@@ -11,7 +11,7 @@ export function watchForErrors(page: Page): string[] {
   return errors;
 }
 
-type Button = 'left' | 'right' | 'down' | 'jump' | 'attack' | 'cleave';
+type Button = 'left' | 'right' | 'down' | 'jump' | 'attack' | 'skill' | 'ultimate';
 
 const KEYS: Record<Button, string> = {
   left: 'ArrowLeft',
@@ -19,7 +19,8 @@ const KEYS: Record<Button, string> = {
   down: 's',
   jump: 'Space',
   attack: 'j',
-  cleave: '1',
+  skill: '1',
+  ultimate: '2',
 };
 const DRAG = { left: [-45, 0], right: [45, 0], down: [0, 48] } as const;
 
@@ -33,8 +34,9 @@ export class TestPlayer {
     private readonly session: CDPSession,
   ) {}
 
-  static async start(page: Page, touch: boolean): Promise<TestPlayer> {
+  static async start(page: Page, touch: boolean, hero?: string): Promise<TestPlayer> {
     await page.goto('/#debug');
+    if (hero) await page.getByRole('radio', { name: hero }).click();
     await page.getByRole('button', { name: 'Play' }).click();
     await expect(page.getByTestId('debug')).toBeVisible();
     return new TestPlayer(page, touch, await page.context().newCDPSession(page));
@@ -51,13 +53,26 @@ export class TestPlayer {
     return Number(await this.page.getByRole('meter', { name }).getAttribute('aria-valuenow'));
   }
 
+  /** What the effects engine shows right now. */
+  async effects() {
+    const { effects } = await this.page
+      .getByTestId('debug')
+      .evaluate((element) => ({ ...(element as HTMLElement).dataset }));
+    const [sprites, motes, textures = ''] = (effects ?? '').split(' ');
+    return { sprites: Number(sprites), motes: Number(motes), textures: textures.split(',') };
+  }
+
+  async sound() {
+    return (await this.page.getByTestId('debug').getAttribute('data-sound')) ?? '';
+  }
+
   async defeated() {
     return Number(await this.page.locator('.count').innerText());
   }
 
   async press(button: Button) {
     if (!this.touch) return this.page.keyboard.down(KEYS[button]);
-    const id = [...'left right down jump attack cleave'.split(' ')].indexOf(button);
+    const id = Object.keys(KEYS).indexOf(button);
     if (button === 'left' || button === 'right' || button === 'down') {
       const height = this.page.viewportSize()?.height ?? 0;
       const start = { x: 130, y: height - 110, id };
@@ -67,9 +82,9 @@ export class TestPlayer {
       this.fingers.set(button, end);
       return this.send('touchMove', [...this.fingers.values()]);
     }
-    const name = { jump: 'Jump', attack: 'Attack', cleave: 'Cleave' }[button];
-    const box = await this.page.getByRole('button', { name }).boundingBox();
-    if (!box) throw new Error(`No button "${name}"`);
+    const place = { jump: '.jump', attack: '.attack', skill: '.skill-1', ultimate: '.skill-2' };
+    const box = await this.page.locator(`button.act${place[button]}`).boundingBox();
+    if (!box) throw new Error(`No button "${button}"`);
     this.fingers.set(button, { x: box.x + box.width / 2, y: box.y + box.height / 2, id });
     return this.send('touchStart', [...this.fingers.values()]);
   }

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { DEPTH } from '../depth';
+import { takeFree } from './pool';
 import type { VfxQuality } from './quality';
 
 const GHOST_MS = 260;
@@ -19,13 +20,11 @@ export class Ghosts {
   ) {}
 
   add(source: Phaser.GameObjects.Sprite, color: number) {
-    let ghost = this.pool.find(({ sprite }) => !sprite.visible);
-    if (!ghost) {
-      if (this.pool.length >= this.quality().maxGhosts) return;
-      ghost = { sprite: this.scene.add.image(0, 0, source.texture), ageMs: 0 };
-      ghost.sprite.setDepth(DEPTH.ghost);
-      this.pool.push(ghost);
-    }
+    const ghost = takeFree(this.pool, this.quality().maxGhosts, () => {
+      const sprite = this.scene.add.image(0, 0, source.texture);
+      return { sprite: sprite.setDepth(DEPTH.ghost), ageMs: 0 };
+    });
+    if (!ghost) return;
     ghost.ageMs = 0;
     ghost.sprite
       .setTexture(source.texture.key, source.frame.name)

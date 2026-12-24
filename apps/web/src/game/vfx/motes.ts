@@ -2,6 +2,7 @@ import type { ParticlesCue } from '@astraria/shared';
 import type Phaser from 'phaser';
 import { DEPTH } from '../depth';
 import { frameOf, gamePicture, type Picture } from '../pictures';
+import { takeFree } from './pool';
 import type { VfxQuality } from './quality';
 
 /** Lights that live longer than this turn and glitter instead of getting smaller all the time. */
@@ -79,13 +80,11 @@ export class Motes {
     const { maxMotes, moteShare } = this.quality();
     if (Math.random() > moteShare) return;
     const picture = gamePicture(mote.spriteId);
-    let live = this.pool.find(({ sprite }) => !sprite.visible);
-    if (!live) {
-      if (this.pool.length >= maxMotes) return;
+    const live = takeFree(this.pool, maxMotes, () => {
       const sprite = this.scene.add.image(0, 0, picture.texture);
-      live = { sprite: sprite.setDepth(DEPTH.mote).setBlendMode('ADD'), picture, mote, ageMs: 0 };
-      this.pool.push(live);
-    }
+      return { sprite: sprite.setDepth(DEPTH.mote).setBlendMode('ADD'), picture, mote, ageMs: 0 };
+    });
+    if (!live) return;
     live.picture = picture;
     live.mote = mote;
     live.ageMs = 0;

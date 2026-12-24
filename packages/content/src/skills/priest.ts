@@ -21,6 +21,6 @@ export const lotusSanctuary = defineSkill('lotus-sanctuary', 'Lotus Sanctuary', 
     [380, 'priest-lotus-light', 0.5],
     [570, 'priest-lotus-light', 0.5],
     [760, 'priest-lotus-light', 0.5],
-    [980, 'priest-lotus-bloom', 3.2],
+    [980, 'priest-lotus-bloom', 4.2],
   ],
 });

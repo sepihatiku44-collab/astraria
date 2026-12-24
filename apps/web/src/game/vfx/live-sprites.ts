@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { frameOf, gamePicture, type Picture } from '../pictures';
+import { takeFree } from './pool';
 import type { VfxQuality } from './quality';
 
 const CUT_SHORT_MS = 90;
@@ -59,13 +60,11 @@ export class LiveSprites {
   play(wanted: Partial<SpriteOrder> & Pick<SpriteOrder, 'spriteId' | 'x' | 'y' | 'depth'>) {
     const order = { ...DEFAULTS, ...wanted };
     const picture = gamePicture(order.spriteId);
-    let live = this.pool.find(({ sprite }) => !sprite.visible);
-    if (!live) {
-      if (this.pool.length >= this.quality().maxSprites) return;
+    const live = takeFree(this.pool, this.quality().maxSprites, () => {
       const sprite = this.scene.add.image(0, 0, picture.texture);
-      live = { sprite, picture, order, ageMs: 0, endMs: 0 };
-      this.pool.push(live);
-    }
+      return { sprite, picture, order, ageMs: 0, endMs: 0 };
+    });
+    if (!live) return;
     live.picture = picture;
     live.order = order;
     live.ageMs = 0;

@@ -1,7 +1,9 @@
 /** Choices of this player on this device. Nothing here changes the rules of the game. */
 export type Action = 'left' | 'right' | 'down' | 'jump' | 'attack' | 'skill-1' | 'skill-2';
 export type VolumeName = 'master' | 'music' | 'ambience' | 'sfx';
-export type EffectsQuality = 'low' | 'medium' | 'high';
+/** auto = the game lowers it by itself on a slow device. */
+export const EFFECTS_QUALITIES = ['auto', 'low', 'medium', 'high'] as const;
+export type EffectsQuality = (typeof EFFECTS_QUALITIES)[number];
 
 export interface Settings {
   /** The class that was played last. */
@@ -37,7 +39,7 @@ export function defaultSettings(prefersReducedMotion: boolean): Settings {
   return {
     classId: 'warrior',
     volumes: { master: 80, music: 60, ambience: 60, sfx: 80 },
-    effects: 'high',
+    effects: 'auto',
     shake: !prefersReducedMotion,
     flashes: !prefersReducedMotion,
     reducedMotion: prefersReducedMotion,
@@ -62,10 +64,7 @@ export function readSettings(saved: string | null, defaults: Settings): Settings
       ambience: whole(volumes.ambience, 0, 100, defaults.volumes.ambience),
       sfx: whole(volumes.sfx, 0, 100, defaults.volumes.sfx),
     },
-    effects:
-      data.effects === 'low' || data.effects === 'medium' || data.effects === 'high'
-        ? data.effects
-        : defaults.effects,
+    effects: EFFECTS_QUALITIES.find((quality) => quality === data.effects) ?? defaults.effects,
     shake: typeof data.shake === 'boolean' ? data.shake : defaults.shake,
     flashes: typeof data.flashes === 'boolean' ? data.flashes : defaults.flashes,
     reducedMotion:

@@ -37,7 +37,7 @@ import { ProjectileViews } from './projectile-views';
 import { isFinalStrike, isHeavyHit, soundFor } from './sound-map';
 import { TitleParty } from './title-party';
 import { Effects } from './vfx/effects';
-import { VFX_QUALITY } from './vfx/quality';
+import { AutoQuality, VFX_QUALITY } from './vfx/quality';
 import { SkillVfx } from './vfx/skill-vfx';
 
 const STEPS_PER_SECOND = 60;
@@ -69,6 +69,8 @@ export interface GameStatus {
   enemies: number;
   /** The longest frame since the last question, in milliseconds. */
   slowestFrameMs: number;
+  /** Animations and small lights on the screen, and which atlases of classes are loaded. */
+  effects: string;
 }
 
 interface EnemyView {
@@ -96,6 +98,7 @@ export class WorldScene extends Phaser.Scene {
   private hudWaitMs = 0;
   private notice: string | null = null;
   private noticeMs = 0;
+  private readonly autoQuality = new AutoQuality();
   private ultimate: string | null = null;
   private ultimateMs = 0;
   private shakeMs = 0;
@@ -135,7 +138,10 @@ export class WorldScene extends Phaser.Scene {
     if (this.failed) return;
     this.mapView = new MapView(this, this.content.map);
     const { settings } = this.options;
-    const quality = () => VFX_QUALITY[settings.get().effects];
+    const quality = () => {
+      const { effects } = settings.get();
+      return VFX_QUALITY[effects === 'auto' ? this.autoQuality.level : effects];
+    };
     this.effects = new Effects(this, quality);
     this.skillVfx = new SkillVfx(this.effects, {
       terrain: this.content.map,
@@ -244,12 +250,18 @@ export class WorldScene extends Phaser.Scene {
       state: player.state,
       enemies: enemies.length,
       slowestFrameMs,
+      effects: [
+        this.effects.sprites.count,
+        this.effects.motes.count,
+        this.textures.getTextureKeys().filter((key) => /^vfx-(?!common)/.test(key)),
+      ].join(' '),
     };
   }
 
   override update(_time: number, deltaMs: number) {
     if (this.failed) return;
     this.slowestFrameMs = Math.max(this.slowestFrameMs, deltaMs);
+    if (this.playing && !this.paused) this.autoQuality.addFrame(deltaMs);
     if (this.paused) return; // the last picture stays, and Phaser still handles a new screen size
 
     this.clockMs += deltaMs;

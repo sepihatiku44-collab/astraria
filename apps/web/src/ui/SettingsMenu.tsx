@@ -28,6 +28,7 @@ const VOLUMES: [VolumeName, string][] = [
   ['sfx', 'Effects'],
 ];
 const QUALITIES: [EffectsQuality, string][] = [
+  ['auto', 'Auto'],
   ['low', 'Low'],
   ['medium', 'Medium'],
   ['high', 'High'],
