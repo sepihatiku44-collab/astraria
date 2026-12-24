@@ -103,6 +103,48 @@ const MOUTHS = {
     ['mm', 'rm', 'm.'],
   ],
 };
+/** The faces to choose from. They differ while awake and calm: strong feelings look alike on all. */
+export const FEATURES = {
+  calm: { eyes: EYES.open, smile: MOUTHS.smile, brow: [['bbbb'], ['bbb'], ['bb']], browUp: 0.28 },
+  // Big round eyes, freckles, and a wide smile
+  lively: {
+    eyes: [
+      ['.ll.', 'lhhd', 'whdd', 'wddd', 'widd', 'wIId', '.ll.'],
+      ['ll.', 'lhd', 'whd', 'wdd', 'wid', 'wIi', 'll.'],
+      ['l.', 'hd', 'hd', 'dd', 'id', 'Ii', '..'],
+    ],
+    smile: [
+      ['mmmm', 'mrrm', '.mm.'],
+      ['mmm', 'mrm', '.m.'],
+      ['mm', 'rm', 'm.'],
+    ],
+    ...{ brow: [['.bb.'], ['bb.'], ['b.']], browUp: 0.36, freckles: true },
+  },
+  // Long lashes and a small mouth
+  gentle: {
+    eyes: [
+      ['l....', 'lllll', '.wdhd', '.wddd', '.wiId', '..ll.'],
+      ['l...', 'llll', '.whd', '.wdd', '.wIi', '.ll.'],
+      ['l..', 'lll', '.hd', '.dd', '.Ii', '...'],
+    ],
+    smile: [['.mm.'], ['mm.'], ['m.']],
+    ...{ brow: [['.bbb', 'b...'], ['.bb', 'b..'], ['bb']], browUp: 0.3 },
+  },
+  // Narrow eyes, strong brows, and half a smile
+  bold: {
+    eyes: [
+      ['....', 'llll', 'wdhd', 'wiId', '.ll.', '....'],
+      ['...', 'lll', 'whd', 'wIi', 'll.', '...'],
+      ['..', 'll', 'hd', 'Ii', '..', '..'],
+    ],
+    smile: [
+      ['...m', 'mmm.'],
+      ['..m', 'mm.'],
+      ['.m', 'm.'],
+    ],
+    ...{ brow: [['bbb.', '.bbb'], ['bb.', '.bb'], ['bb']], browUp: 0.2 },
+  },
+};
 const FACES = {
   smile: ['open', 'smile'],
   happy: ['happy', 'open'],
@@ -117,9 +159,9 @@ const FACES = {
 const TILT = 0.24;
 const [COS, SIN] = [Math.cos(TILT), Math.sin(TILT)];
 
-/** The head with its face. eyes, brow: "#rrggbb". */
+/** The head with its face. eyes, brow: "#rrggbb". features: one of FEATURES. */
 export const head =
-  ({ eyes, brow }) =>
+  ({ eyes, brow, features = FEATURES.calm }) =>
   (rig) => {
     const { head: center } = rig.joints;
     const { fx, fy, painter } = rig;
@@ -166,17 +208,21 @@ export const head =
       const [look, mouth] = FACES[rig.pose.expression ?? 'smile'];
       for (const side of [-1, 1]) {
         feature(side * 0.86, -0.46, [['ppp'], ['pp'], ['p']], false);
-        feature(side * 0.5, -0.16, EYES[look], true);
-        feature(side * 0.5, look === 'fierce' ? 0.2 : 0.28, [['bbbb'], ['bbb'], ['bb']], false);
+        if (features.freckles) feature(side * 0.8, -0.34, [['p.p'], ['p.'], ['p']], true);
+        feature(side * 0.5, -0.16, look === 'open' ? features.eyes : EYES[look], true);
+        const angry = look === 'fierce';
+        const { brow: line, browUp } = angry ? FEATURES.calm : features;
+        feature(side * 0.5, angry ? 0.2 : browUp, line, true);
       }
-      feature(0, -0.62, MOUTHS[mouth], false);
+      feature(0, -0.62, mouth === 'smile' ? features.smile : MOUTHS[mouth], false);
     });
   };
 
 /**
  * Hair lies over the head. colour, fringe(around) = how far down it comes, open = where the face ends
  * at the sides, tufts: [from, to, radius, top?][] around the middle of the head. capped: without the
- * tufts that a hat would press down.
+ * tufts that a hat would press down. A tuft that is long hangs behind the body when it is on the far
+ * side: [from, to, radius, top, long].
  */
 export const hair =
   ({ colour, fringe, open, tufts, back = -0.72 }, capped = false) =>
@@ -211,7 +257,7 @@ export const hair =
       },
       { extra: 1 },
     );
-    for (const [from, to, radius, onTop] of tufts) {
+    for (const [from, to, radius, onTop, long] of tufts) {
       if (capped && onTop) continue;
       const places = [from, to].map((place) => place.map((v, i) => v + center[i]));
       const middle = between(...places, 0.5);
@@ -231,7 +277,8 @@ export const hair =
               light: (t, nx, ny) => 0.08 - t * 0.2 + Math.sin((nx - ny) * 5) * 0.08,
             },
           ),
-        { extra: 1.5 },
+        // Behind the body, if it hangs down on the side that is turned away
+        { extra: 1.5, layer: long && rig.near(place) < -1 ? 'back' : 'front' },
       );
     }
   };

@@ -39,7 +39,7 @@ const hero: ClassDefinition = {
   id: 'hero',
   name: 'Hero',
   summary: 'For tests.',
-  look: { face: 'face', hair: 'hair' },
+  look: { face: 'face', hair: 'hair', eyes: 'blue', skin: 'fair', hairColour: 'red' },
   radius: 8,
   moveSpeed: 100,
   stats: { maxHp: 100, power: 20, defense: 0, criticalChance: 0 },

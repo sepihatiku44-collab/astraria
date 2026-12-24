@@ -8,7 +8,7 @@ export interface OriginPolicy {
  * Colyseus accepts every website by default, so this replaces its rule.
  *
  * Requests without an Origin come from tools and monitoring, not from a web page. They pass here;
- * identity is checked separately (Phase 2), never by Origin.
+ * identity is checked by the token of the player, never by Origin.
  */
 export function createOriginPolicy(allowedOrigins: readonly string[]): OriginPolicy {
   const allowed = new Set(allowedOrigins);
@@ -18,6 +18,9 @@ export function createOriginPolicy(allowedOrigins: readonly string[]): OriginPol
       // Another website gets an origin that is not its own, so its browser blocks the answer
       'Access-Control-Allow-Origin':
         origin !== null && allowed.has(origin) ? origin : (allowedOrigins[0] ?? 'null'),
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept',
+      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+      'Access-Control-Max-Age': '600',
       Vary: 'Origin',
     }),
   };

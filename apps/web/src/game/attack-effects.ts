@@ -331,7 +331,8 @@ export class AttackEffects {
     );
   }
 
-  monsterHit(skillId: string, { x, y }: Point, damage: number, critical: boolean) {
+  /** damage: null = somebody else's hit, which needs no number. */
+  monsterHit(skillId: string, { x, y }: Point, damage: number | null, critical: boolean) {
     const { sprites, numbers } = this.effects;
     const strong = isHeavy(skillId);
     const depth = DEPTH.effect;
@@ -341,6 +342,7 @@ export class AttackEffects {
     } else sprites.play({ spriteId: 'hit-spark', x, y: y - 10, depth });
     this.group(SPARKS, strong ? 12 : 6, x, y - 10);
     this.group(DROPS, strong ? 8 : 4, x, y - 8);
+    if (damage === null) return;
     numbers.add(damage, x, y - 32, critical ? 'digit-critical' : 'digit', critical ? 2 : 1);
   }
 
@@ -395,10 +397,11 @@ export class AttackEffects {
     this.group(DUST, 4, x, y);
   }
 
-  playerHit({ x, y }: Point, damage: number, guarded: boolean) {
+  playerHit({ x, y }: Point, damage: number | null, guarded: boolean) {
     if (guarded) this.group(WARDS, 10, x, y + CHEST);
     const spriteId = guarded ? 'guard-spark' : 'hurt-burst';
     this.effects.sprites.play({ spriteId, x, y: y + CHEST, depth: DEPTH.effect });
+    if (damage === null) return;
     this.effects.numbers.add(damage, x, y - 64, 'digit-hurt');
     if (!this.comfort().reducedMotion) this.shake(140, 3);
   }

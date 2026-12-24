@@ -1,31 +1,26 @@
-import { noteVisit } from '../progress/quests';
-import { distanceBetween } from './geometry';
-import type { World } from './world';
-import { enterMap } from './world';
+import type { MapDefinition } from '@aetheria/shared';
+import { distanceBetween, type Point } from './geometry';
+import type { Player } from './player';
+import type { Zone } from './world';
 
-/** Whoever steps into a portal comes out on another map, if it is open. */
-export function stepPortals(world: World) {
-  const { player, map, events } = world;
+export const portalAt = ({ portals }: MapDefinition, at: Point) =>
+  portals.find((portal) => distanceBetween(portal, at) <= portal.radius);
+
+/** Whoever steps into a portal belongs on another map, if it is open. Who runs the zones moves them. */
+export function stepPortals({ map, events }: Zone, player: Player) {
   if (player.defeatedMs !== null) return;
-  const portal = map.portals.find(
-    (entry) => distanceBetween(entry, player.position) <= entry.radius,
-  );
+  const portal = portalAt(map, player.position);
   if (!portal) {
-    world.atPortal = null;
+    player.atPortal = null;
     return;
   }
   // Only the first step into it counts, so nobody is sent back and forth
-  if (world.atPortal === portal.id) return;
-  world.atPortal = portal.id;
+  if (player.atPortal === portal.id) return;
+  player.atPortal = portal.id;
   if (portal.afterQuest && !player.quests[portal.afterQuest]?.completed) {
-    events.push({ type: 'portal-closed', portalId: portal.id, at: { x: portal.x, y: portal.y } });
+    const at = { x: portal.x, y: portal.y };
+    events.push({ type: 'portal-closed', playerId: player.id, portalId: portal.id, at });
     return;
   }
-  enterMap(world, portal.toMapId, portal.to);
-  // Whoever comes out in the middle of the way back does not go back at once
-  world.atPortal =
-    world.map.portals.find((entry) => distanceBetween(entry, portal.to) <= entry.radius)?.id ??
-    null;
-  noteVisit(world);
-  events.push({ type: 'map-entered', mapId: portal.toMapId });
+  player.travel = { mapId: portal.toMapId, to: { ...portal.to } };
 }

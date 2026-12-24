@@ -6,8 +6,8 @@ import { rollDamage } from '../damage';
 import { nextRandom } from '../random';
 import { isBlocked, moveBody } from './collision';
 import { directionTo, distanceBetween, groundDistance, type Point } from './geometry';
-import { heroStats, hurtPlayer } from './player';
-import type { World } from './world';
+import { heroStats, hurtPlayer, type Player } from './player';
+import type { Zone } from './world';
 
 /** GAME_DESIGN.md section 8: Idle, Patrol, Alert, Chase, Attack, Recover, Return, Dead. */
 export type MonsterState =
@@ -44,6 +44,10 @@ export interface Monster {
   /** How long the hit that stopped it still holds. */
   stunMs: number;
   push: Point;
+  /** Whom it is after. */
+  targetId: string | null;
+  /** How much damage each player has done since it was last whole. */
+  harm: Record<string, number>;
 }
 
 /** Pushing after a hit slows down this fast. */
@@ -73,6 +77,7 @@ export function createMonster(
     stuckMs: 0,
     stunMs: 0,
     push: { x: 0, y: 0 },
+    ...{ targetId: null, harm: {} },
   };
 }
 
@@ -82,25 +87,24 @@ function enter(monster: Monster, state: MonsterState) {
   monster.stuckMs = 0;
 }
 
-export function stepMonster(world: World, monster: Monster, ms: number) {
+export function stepMonster(zone: Zone, monster: Monster, ms: number) {
   const { definition, position } = monster;
-  const { player } = world;
   monster.stateMs += ms;
-  slide(world, monster, ms);
-  const target = player.defeatedMs === null ? player.position : null;
+  slide(zone, monster, ms);
+  const target = targetOf(zone, monster)?.position ?? null;
   const farFromHome = distanceBetween(monster.home, position) > definition.leashRange;
 
   switch (monster.state) {
     case 'idle':
-      if (notice(world, monster, target)) return;
+      if (notice(zone, monster)) return;
       if (monster.stateMs >= monster.restMs) {
-        monster.goal = randomPlace(world, monster);
+        monster.goal = randomPlace(zone, monster);
         enter(monster, 'patrol');
       }
       return;
     case 'patrol':
-      if (notice(world, monster, target)) return;
-      walk(world, monster, definition.patrolSpeed, ms);
+      if (notice(zone, monster)) return;
+      walk(zone, monster, definition.patrolSpeed, ms);
       if (distanceBetween(position, monster.goal) < 3 || monster.stuckMs > STUCK_MS) rest();
       return;
     case 'alert':
@@ -123,17 +127,17 @@ export function stepMonster(world: World, monster: Monster, ms: number) {
         return;
       }
       monster.goal = { ...target };
-      walk(world, monster, definition.chaseSpeed, ms);
+      walk(zone, monster, definition.chaseSpeed, ms);
       return;
     }
     case 'windup':
       if (monster.stateMs < definition.attack.windupMs) return;
       monster.strikeFrom = { ...position };
       enter(monster, 'strike');
-      world.events.push({ type: 'monster-struck', monsterId: monster.id, at: { ...position } });
+      zone.events.push({ type: 'monster-struck', monsterId: monster.id, at: { ...position } });
       return;
     case 'strike':
-      strike(world, monster, ms);
+      strike(zone, monster, ms);
       return;
     case 'recover':
       if (monster.stateMs >= definition.attack.recoverMs) enter(monster, 'chase');
@@ -142,11 +146,11 @@ export function stepMonster(world: World, monster: Monster, ms: number) {
       if (monster.stateMs >= monster.stunMs) enter(monster, 'chase');
       return;
     case 'return':
-      walk(world, monster, definition.chaseSpeed * RETURN_SPEED, ms);
+      walk(zone, monster, definition.chaseSpeed * RETURN_SPEED, ms);
       if (monster.stuckMs > STUCK_MS) {
         // Better at home at once than behind a wall for ever
         monster.position = { ...monster.home };
-        world.events.push({
+        zone.events.push({
           type: 'monster-returned',
           monsterId: monster.id,
           at: { ...monster.home },
@@ -154,13 +158,14 @@ export function stepMonster(world: World, monster: Monster, ms: number) {
       }
       if (distanceBetween(monster.position, monster.home) < 4) {
         monster.hp = definition.stats.maxHp;
+        monster.harm = {};
         rest();
       }
       return;
     case 'dead':
       if (monster.stateMs < definition.respawnMs) return;
       Object.assign(monster, createMonster(monster.id, definition, monster.home, 1200));
-      world.events.push({
+      zone.events.push({
         type: 'monster-returned',
         monsterId: monster.id,
         at: { ...monster.home },
@@ -170,22 +175,37 @@ export function stepMonster(world: World, monster: Monster, ms: number) {
 
   function rest() {
     enter(monster, 'idle');
-    monster.restMs = 700 + nextRandom(world.random) * 1800;
+    monster.restMs = 700 + nextRandom(zone.random) * 1800;
   }
   function goHome() {
     monster.goal = { ...monster.home };
+    monster.targetId = null;
     enter(monster, 'return');
   }
 }
 
-function notice(world: World, monster: Monster, target: Point | null): boolean {
+const targetOf = ({ players }: Zone, { targetId }: Monster) =>
+  players.find(({ id, defeatedMs }) => id === targetId && defeatedMs === null);
+
+/** Sees the nearest player around it. */
+function notice(zone: Zone, monster: Monster): boolean {
   const { position, definition } = monster;
-  if (!target || distanceBetween(position, target) > definition.aggroRange) return false;
-  // Someone who can never be reached does not count
-  if (distanceBetween(monster.home, target) > definition.leashRange) return false;
-  look(monster, target);
+  let target: Player | null = null;
+  let nearest = definition.aggroRange;
+  for (const player of zone.players) {
+    if (player.defeatedMs !== null) continue;
+    const far = distanceBetween(position, player.position);
+    if (far > nearest) continue;
+    // Someone who can never be reached does not count
+    if (distanceBetween(monster.home, player.position) > definition.leashRange) continue;
+    nearest = far;
+    target = player;
+  }
+  if (!target) return false;
+  monster.targetId = target.id;
+  look(monster, target.position);
   enter(monster, 'alert');
-  world.events.push({ type: 'monster-alerted', monsterId: monster.id, at: { ...position } });
+  zone.events.push({ type: 'monster-alerted', monsterId: monster.id, at: { ...position } });
   return true;
 }
 
@@ -197,7 +217,7 @@ function look(monster: Monster, target: Point) {
 /** Turns away a little when something is in the way, so corners do not stop it. */
 const TURNS = [0, 0.7, -0.7, 1.3, -1.3];
 
-function walk(world: World, monster: Monster, speed: number, ms: number) {
+function walk(zone: Zone, monster: Monster, speed: number, ms: number) {
   const { position, definition, goal } = monster;
   const left = distanceBetween(position, goal);
   if (left < 0.5) return;
@@ -207,7 +227,7 @@ function walk(world: World, monster: Monster, speed: number, ms: number) {
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
     const next = { x: x * cos - y * sin, y: x * sin + y * cos };
     const ahead = { x: position.x + next.x * way, y: position.y + next.y * way };
-    if (isBlocked(world.obstacles, ahead, definition.radius)) continue;
+    if (isBlocked(zone.obstacles, ahead, definition.radius)) continue;
     Object.assign(position, ahead);
     monster.facing = next;
     if (turn === 0) monster.stuckMs = Math.max(0, monster.stuckMs - ms);
@@ -218,58 +238,67 @@ function walk(world: World, monster: Monster, speed: number, ms: number) {
 }
 
 /** The warning on the ground is what counts, also when something stopped the monster. */
-function strike(world: World, monster: Monster, ms: number) {
+function strike(zone: Zone, monster: Monster, ms: number) {
   const { definition, strikeFrom, goal, position } = monster;
   const { kind, strikeMs, impactRadius } = definition.attack;
   const share = Math.min(1, monster.stateMs / strikeMs);
   const from = Math.max(0, share - ms / strikeMs);
   const way = { x: goal.x - strikeFrom.x, y: goal.y - strikeFrom.y };
   const step = share - from;
-  moveBody(world.obstacles, position, definition.radius, way.x * step, way.y * step);
-  const reach = impactRadius + world.hero.radius * 0.5;
-  const near = (place: Point) => groundDistance(place, world.player.position) <= reach;
+  moveBody(zone.obstacles, position, definition.radius, way.x * step, way.y * step);
+  const reach = impactRadius + zone.hero.radius * 0.5;
+  const hitAround = (place: Point) => {
+    for (const player of zone.players)
+      if (groundDistance(place, player.position) <= reach) hit(zone, monster, player);
+  };
   // A charge hits everything on its way, a leap only where it lands
-  if (kind === 'charge' && near(position)) hit(world, monster);
+  if (kind === 'charge') hitAround(position);
   if (share < 1) return;
-  world.events.push({ type: 'monster-landed', monsterId: monster.id, at: { ...position } });
-  if (kind === 'leap' && near(goal)) hit(world, monster);
+  zone.events.push({ type: 'monster-landed', monsterId: monster.id, at: { ...position } });
+  if (kind === 'leap') hitAround(goal);
   enter(monster, 'recover');
 }
 
-function hit(world: World, { definition }: Monster) {
+function hit(zone: Zone, { definition }: Monster, player: Player) {
   const { damage } = rollDamage(
     {
       power: definition.stats.power,
       coefficient: definition.attack.coefficient,
-      defense: heroStats(world).defense,
+      defense: heroStats(zone, player).defense,
       criticalChance: 0,
     },
-    world.random,
+    zone.random,
   );
-  hurtPlayer(world, damage);
+  hurtPlayer(zone, player, damage);
 }
 
-/** A hit by the player. The world has already decided how much damage it does. */
+/** A hit by a player. The zone has already decided how much damage it does. */
 export function hurtMonster(
-  world: World,
+  zone: Zone,
+  player: Player,
   monster: Monster,
   damage: number,
   push: Point,
   stunMs = 0,
 ) {
+  if (monster.state === 'dead') return;
+  const { harm } = monster;
+  harm[player.id] = (harm[player.id] ?? 0) + Math.min(damage, monster.hp);
   monster.hp = Math.max(0, monster.hp - damage);
   monster.push = push;
-  look(monster, world.player.position);
+  // It goes for whoever has hurt it most
+  if (!targetOf(zone, monster) || harmBy(monster, player.id) > harmBy(monster, monster.targetId))
+    monster.targetId = player.id;
+  look(monster, player.position);
   if (monster.hp === 0) {
     enter(monster, 'dead');
-    world.events.push({
+    zone.events.push({
       type: 'monster-defeated',
       monsterId: monster.id,
+      helpers: zone.players.filter(({ id }) => harmBy(monster, id) > 0).map(({ id }) => id),
       at: { ...monster.position },
     });
-    dropLoot(world, monster.definition, monster.position);
-    noteDefeat(world, monster.definition.id);
-    giveExperience(world, monster.definition.experience);
+    reward(zone, monster);
   } else if (monster.state !== 'strike') {
     // A small hit does not wake up who is stunned for longer
     const left = monster.state === 'stunned' ? monster.stunMs - monster.stateMs : 0;
@@ -278,24 +307,44 @@ export function hurtMonster(
   }
 }
 
-function slide(world: World, monster: Monster, ms: number) {
+const harmBy = ({ harm }: Monster, playerId: string | null) => harm[playerId ?? ''] ?? 0;
+
+/**
+ * Everybody who helped and is still here gets their share of the EXP, and it counts for their quests.
+ * The loot is rolled once, for one of them: the more someone has helped, the more likely it is theirs.
+ */
+function reward(zone: Zone, monster: Monster) {
+  const { definition, position } = monster;
+  const helpers = zone.players.filter(({ id }) => harmBy(monster, id) > 0);
+  const all = helpers.reduce((sum, { id }) => sum + harmBy(monster, id), 0);
+  let ticket = helpers.length > 1 ? nextRandom(zone.random) * all : 0;
+  const owner = helpers.find(({ id }) => (ticket -= harmBy(monster, id)) < 0);
+  if (owner) dropLoot(zone, owner.id, definition, position);
+  for (const player of helpers) {
+    noteDefeat(zone, player, definition.id);
+    const share = harmBy(monster, player.id) / all;
+    giveExperience(zone, player, Math.round(definition.experience * share));
+  }
+}
+
+function slide(zone: Zone, monster: Monster, ms: number) {
   const { push } = monster;
   if (push.x === 0 && push.y === 0) return;
   const share = 1 - 2 ** (-ms / PUSH_HALF_MS);
   const [dx, dy] = [push.x * share, push.y * share];
-  moveBody(world.obstacles, monster.position, monster.definition.radius, dx, dy);
+  moveBody(zone.obstacles, monster.position, monster.definition.radius, dx, dy);
   push.x -= dx;
   push.y -= dy;
   if (Math.hypot(push.x, push.y) < 0.3) monster.push = { x: 0, y: 0 };
 }
 
 /** Somewhere near its home where it can stand. */
-function randomPlace(world: World, { home, definition }: Monster): Point {
+function randomPlace(zone: Zone, { home, definition }: Monster): Point {
   for (let i = 0; i < 6; i++) {
-    const angle = nextRandom(world.random) * Math.PI * 2;
-    const far = Math.sqrt(nextRandom(world.random)) * definition.patrolRadius;
+    const angle = nextRandom(zone.random) * Math.PI * 2;
+    const far = Math.sqrt(nextRandom(zone.random)) * definition.patrolRadius;
     const place = { x: home.x + Math.cos(angle) * far, y: home.y + Math.sin(angle) * far };
-    if (!isBlocked(world.obstacles, place, definition.radius)) return place;
+    if (!isBlocked(zone.obstacles, place, definition.radius)) return place;
   }
   return { ...home };
 }

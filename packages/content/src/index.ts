@@ -13,6 +13,8 @@ import { harborGuide } from './npcs/harbor-guide';
 
 export * from './assets/manifests';
 export * from './assets/sounds';
+export * from './looks';
+export { blockedNames, blockedWords } from './story/blocked-names';
 export { gear, gearSets, harborGuide, heroRig, props, items, puddlePuff, quests, squire };
 
 /** Everything the first world needs. */

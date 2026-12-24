@@ -1,6 +1,13 @@
 // Portraits, icons, numbers and signs: npm run ui. Portraits and icons are cut out of the other art.
 import { clips } from '../assets-source/hero/clips.mjs';
-import { drawGear, figureLayers, gear, gearIds } from '../assets-source/hero/layers.mjs';
+import {
+  drawBody,
+  drawFace,
+  drawGear,
+  drawHair,
+  gear,
+  gearIds,
+} from '../assets-source/hero/layers.mjs';
 import { glow, gold } from '../assets-source/hero/materials.mjs';
 import { drawPella } from '../assets-source/hero/pella.mjs';
 import { drawLayer, FOOT_X, FOOT_Y, stack } from '../assets-source/hero/rig.mjs';
@@ -53,8 +60,8 @@ function squire() {
   const at = ['s', { ...rest, expression: 'smile' }];
   const [cape, tunic] = ['sea-cape', 'squire-tunic'].map((id) => drawGear(id, ...at));
   return stack([
-    ...[cape.back, figureLayers.body(...at), tunic.front, cape.front],
-    ...[figureLayers['face-calm'](...at), figureLayers['hair-windblown'](...at)],
+    ...[cape.back, drawBody(...at), tunic.front, cape.front],
+    ...[drawFace('face-calm', ...at), drawHair('windblown', false, ...at).front],
   ]);
 }
 

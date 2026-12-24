@@ -37,7 +37,7 @@ describe('server', () => {
   it('answers the health check', async () => {
     const response = await fetch(url('/health'));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: 'ok', protocolVersion: 1 });
+    expect(await response.json()).toMatchObject({ status: 'ok', players: 0 });
     expect(response.headers.get('x-powered-by')).toBeNull();
   });
 
@@ -57,12 +57,15 @@ describe('server', () => {
     expect(await connect(GOOD)).toBe('open');
   });
 
-  it('has no game rooms yet', async () => {
-    const response = await fetch(url('/matchmake/joinOrCreate/meadow'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: '{}',
-    });
-    expect(response.ok).toBe(false);
-  });
+  it.each(['create/realm', 'joinOrCreate/realm', 'join/realm', 'join/meadow'])(
+    'lets no stranger %s',
+    async (path) => {
+      const response = await fetch(url(`/matchmake/${path}`), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      });
+      expect(response.ok).toBe(false);
+    },
+  );
 });

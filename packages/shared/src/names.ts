@@ -21,3 +21,9 @@ export function isNameAllowed(name: string, { anywhere, alone }: BlockedNames): 
     !anywhere.some((word) => text.includes(plain(word))) && !alone.some((w) => text === plain(w))
   );
 }
+
+/** Covers rude words. Everything else stays as it was typed. */
+export const coverWords = (text: string, blocked: BlockedNames) =>
+  text.replace(/[\p{L}\p{N}]+/gu, (word) =>
+    isNameAllowed(word, blocked) ? word : '*'.repeat(word.length),
+  );

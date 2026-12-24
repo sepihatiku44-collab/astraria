@@ -3,6 +3,8 @@ import {
   gear,
   gearSets,
   heroRig,
+  isKnownLook,
+  LOOKS,
   npcs,
   props,
   startContent,
@@ -83,11 +85,24 @@ describe('gear', () => {
     }
     for (const look of [startGear, { head: 'tide-helm' }]) {
       const figure = layersOf(heroRig, hero.look, look, gear).filter(({ gearId }) => !gearId);
-      expect(figure).toHaveLength(3);
-      for (const { sprite } of figure) expect(layers.get(sprite)?.id, sprite).toBe('hero');
+      const { face, hair } = hero.look;
+      // Short hair has nothing behind the body
+      const from = figure.flatMap(({ sprite }) => layers.get(sprite)?.id ?? []);
+      expect(from).toEqual(['hero', face, hair]);
     }
     const drawn = assetManifests.filter(({ rig, id }) => rig && id !== 'hero');
-    expect(drawn.map(({ id }) => id).sort()).toEqual(gear.map(({ id }) => id).sort());
+    const wanted = [...gear, ...LOOKS.face, ...LOOKS.hair].map(({ id }) => id);
+    expect(drawn.map(({ id }) => id).sort()).toEqual(wanted.sort());
+  });
+
+  it('every hair can go under a helmet, and long hair hangs behind the body', () => {
+    const layers = new Set(assetManifests.flatMap((manifest) => manifest.layers));
+    for (const { id } of LOOKS.hair)
+      for (const layer of [id, `${id}-pressed`]) expect(layers.has(layer), layer).toBe(true);
+    for (const layer of ['hair-flowing-back', 'hair-ponytail-pressed-back'])
+      expect(layers.has(layer), layer).toBe(true);
+    expect(isKnownLook(hero.look)).toBe(true);
+    expect(isKnownLook({ ...hero.look, hair: 'hair-of-somebody-else' })).toBe(false);
   });
 
   it('every set has real pieces for different slots, and every aura has its pictures', () => {

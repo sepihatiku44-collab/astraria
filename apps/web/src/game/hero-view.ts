@@ -1,15 +1,20 @@
 import { gear, heroRig } from '@aetheria/content';
 import { layersOf } from '@aetheria/game-rules';
-import type { ClassDefinition, WornGear } from '@aetheria/shared';
+import type { Appearance, WornGear } from '@aetheria/shared';
 import type Phaser from 'phaser';
 import { addShadow, setMood, type Mood } from './actor-view';
 import { AuraView, type AuraStyle, type AuraWish } from './aura-view';
 import { ClipClock, type Pose } from './clip-clock';
 import { standingDepth } from './depth';
+import type { FigurePart } from './dyes';
+import type { FigureTextures } from './figure-textures';
 import { Ghosts } from './ghosts';
 import { hasGear, layerFrame, layerTexture, loadGear } from './pictures';
 
 const SHADOW_SCALE = 0.95;
+const PARTS: Record<string, FigurePart> = {
+  ...{ body: 'body', face: 'face', hair: 'hair', 'hair-back': 'hair' },
+};
 
 /** One aura of each kind at most, so a hero never disappears in light. */
 export interface Auras {
@@ -28,14 +33,15 @@ export class HeroView {
   private readonly buffAura: AuraView;
   readonly ghosts: Ghosts;
   private readonly clock = new ClipClock();
-  private layers: { sprite: string; image: Phaser.GameObjects.Image }[] = [];
+  private layers: { sprite: string; texture: string; image: Phaser.GameObjects.Image }[] = [];
   /** What is wanted, and what is shown. They differ while pictures are loading. */
   private wanted: WornGear | null = null;
   private shown: WornGear | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly look: ClassDefinition['look'],
+    private look: Appearance,
+    private readonly textures: FigureTextures,
   ) {
     this.shadow = addShadow(scene).setScale(SHADOW_SCALE);
     this.figure = scene.add.container(0, 0);
@@ -67,25 +73,54 @@ export class HeroView {
   dress(worn: WornGear) {
     if (worn === this.wanted) return;
     this.wanted = worn;
-    const missing = Object.values(worn).filter((id) => !hasGear(this.scene, id));
+    const { face, hair } = this.look;
+    const missing = [...Object.values(worn), face, hair].filter((id) => !hasGear(this.scene, id));
     if (missing.length === 0) this.wear(worn);
     else
       void loadGear(this.scene, missing).then(() => {
         // Something else may have been put on meanwhile
-        if (this.wanted === worn) this.wear(worn);
+        if (this.wanted === worn && this.figure.active) this.wear(worn);
       });
+  }
+
+  /** Another face, hair or colour. */
+  setLook(look: Appearance) {
+    if (look === this.look) return;
+    this.look = look;
+    const { wanted } = this;
+    this.wanted = null;
+    if (wanted) this.dress(wanted);
+  }
+
+  destroy() {
+    this.undress();
+    this.ghosts.destroy();
+    this.setAura.destroy();
+    this.buffAura.destroy();
+    this.shadow.destroy();
+    this.figure.destroy();
+  }
+
+  private undress() {
+    for (const { image, texture } of this.layers) {
+      image.destroy();
+      this.textures.release(texture);
+    }
+    this.layers = [];
   }
 
   private wear(worn: WornGear) {
     this.shown = worn;
-    for (const { image } of this.layers) image.destroy();
-    this.layers = layersOf(heroRig, this.look, worn, gear).flatMap(({ sprite }) => {
-      const texture = layerTexture(sprite);
+    this.undress();
+    this.layers = layersOf(heroRig, this.look, worn, gear).flatMap(({ layer, sprite, gearId }) => {
+      const atlas = layerTexture(sprite);
       // Most gear has nothing behind the body, and pictures can fail to load
-      if (!texture || !this.scene.textures.exists(texture)) return [];
+      if (!atlas || !this.scene.textures.exists(atlas)) return [];
+      const part = gearId === null ? PARTS[layer] : undefined;
+      const texture = part ? this.textures.take(atlas, part, this.look) : atlas;
       const image = this.scene.add.image(0, 0, texture).setOrigin(heroRig.pivot.x, heroRig.pivot.y);
       this.figure.add(image);
-      return [{ sprite, image }];
+      return [{ sprite, texture, image }];
     });
     this.setAura.arrange();
     this.buffAura.arrange();

@@ -183,7 +183,7 @@ describe('a buff', () => {
       const world = testWorld();
       if (guarded) press(world, guard);
       play(world, 0.3);
-      hurtPlayer(world, 41);
+      hurtPlayer(world, world.player, 41);
       return 100 - world.player.hp;
     };
     expect([damageOf(false), damageOf(true)]).toEqual([41, 20]);
@@ -197,7 +197,7 @@ describe('a buff', () => {
     play(world, 0.3);
     expect(world.player.buffs).toHaveLength(1);
     expect(world.player.buffs[0]?.leftMs).toBeGreaterThan(1700);
-    hurtPlayer(world, 1000);
+    hurtPlayer(world, world.player, 1000);
     expect(world.player.buffs).toEqual([]);
   });
 });
@@ -279,11 +279,11 @@ describe('a dash', () => {
     const monster = face(world, 30);
     press(world, { skillSlot: 1 });
     press(world, { ...dash, moveY: -1 });
-    hurtPlayer(world, 50);
+    hurtPlayer(world, world.player, 50);
     expect(world.player.hp).toBe(100);
     play(world, 0.3);
     expect(monster.hp).toBe(60);
-    hurtPlayer(world, 50);
+    hurtPlayer(world, world.player, 50);
     expect(world.player.hp).toBe(50);
   });
 

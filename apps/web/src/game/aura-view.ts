@@ -53,6 +53,10 @@ export class AuraView {
     this.arrange();
   }
 
+  destroy() {
+    for (const image of Object.values(this.images)) image.destroy();
+  }
+
   /** Lies around all layers of the figure again, after they have changed. */
   arrange() {
     this.figure.addAt(this.images.wings, 0);

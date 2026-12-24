@@ -16,6 +16,7 @@ export const heroRig: RigDefinition = {
     'clothes-back',
     'costume-back',
     'head-back',
+    'hair-back',
     'body',
     'boots',
     'clothes',

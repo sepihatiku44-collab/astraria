@@ -1,29 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { parseClientMessage } from './protocol';
+import { MAX_STEPS_PER_MESSAGE, parseClientMessage } from './protocol';
 
-describe('parseClientMessage', () => {
-  it.each([
-    { type: 'input.move', seq: 1, x: -0.7, y: 0.7 },
-    { type: 'input.attack', seq: 3 },
-    { type: 'input.skill', seq: 4, slot: 5 },
-    { type: 'interaction.request', seq: 6, targetId: 'harbor-guide' },
-    { type: 'input.dash', seq: 7 },
-  ])('accepts $type', (message) => {
-    expect(parseClientMessage(message)).toEqual(message);
+describe('client messages', () => {
+  const step = [0.5, -1, 1, 2];
+
+  it('accepts intents', () => {
+    const input = { seq: 7, steps: [step, [0, 0, 0, 0]], use: 'clover-tea', respawn: true };
+    expect(parseClientMessage('input', input)).toEqual(input);
+    expect(parseClientMessage('chat', { text: '  hello ' })).toEqual({ text: 'hello' });
+    expect(parseClientMessage('take-off', { slot: 'head' })).toEqual({ slot: 'head' });
   });
 
   it.each([
-    ['a trusted position', { type: 'input.move', seq: 1, x: 1, y: 0, positionX: 9000 }],
-    ['client damage', { type: 'input.attack', seq: 1, damage: 999999 }],
-    ['a client reward', { type: 'loot.granted', seq: 1, itemId: 'sword' }],
-    ['a speed hack', { type: 'input.move', seq: 1, x: 50, y: 0 }],
-    ['a skill slot that does not exist', { type: 'input.skill', seq: 1, slot: 9 }],
-    ['NaN', { type: 'input.move', seq: Number.NaN, x: 1, y: 0 }],
-    ['a negative sequence', { type: 'input.attack', seq: -1 }],
-    ['a script as an ID', { type: 'interaction.request', seq: 1, targetId: '<script>' }],
-    ['text', 'input.attack'],
-    ['nothing', null],
-  ])('rejects %s', (_name, message) => {
-    expect(parseClientMessage(message)).toBeNull();
+    ['a position', 'input', { seq: 1, steps: [step], x: 500 }],
+    ['a stick beyond its edge', 'input', { seq: 1, steps: [[1.5, 0, 0, 0]] }],
+    ['a number that is none', 'input', { seq: 1, steps: [[NaN, 0, 0, 0]] }],
+    ['a skill that nobody has', 'input', { seq: 1, steps: [[0, 0, 0, 9]] }],
+    ['no steps', 'input', { seq: 1, steps: [] }],
+    ['too many', 'input', { seq: 1, steps: Array(MAX_STEPS_PER_MESSAGE + 1).fill(step) }],
+    ['a reward', 'quest', { action: 'complete', questId: 'a', coins: 999 }],
+    ['empty words', 'chat', { text: '   ' }],
+    ['a speech', 'chat', { text: 'a'.repeat(500) }],
+    ['nothing', 'wear', null],
+  ] as const)('refuses %s', (_name, type, message) => {
+    expect(parseClientMessage(type, message)).toBeNull();
   });
 });

@@ -22,6 +22,10 @@ describe('readConfig', () => {
     { ALLOWED_ORIGINS: 'https://a.test/path' },
     { PORT: 'abc' },
     { PORT: '70000' },
+    { SUPABASE_URL: 'https://a.test/auth' },
+    { DATABASE_URL: 'mysql://a' },
+    { NODE_ENV: 'production' },
+    { NODE_ENV: 'production', SUPABASE_URL: 'https://a.test' },
   ])('refuses %o', (env) => {
     expect(() => readConfig(env)).toThrow('Invalid server configuration');
   });

@@ -1,15 +1,19 @@
 import type {
-  ClassDefinition,
+  Appearance,
   GearDefinition,
   GearSet,
   GearSlot,
   RigDefinition,
   WornGear,
 } from '@aetheria/shared';
-import type { World } from './world/world';
+import type { Player } from './world/player';
 
 /** Puts something on. What was in its slot comes off. Returns false if that is not possible. */
-export function wear({ player, gear }: World, gearId: string): boolean {
+export function wear(
+  { gear }: { gear: readonly GearDefinition[] },
+  player: Player,
+  gearId: string,
+): boolean {
   const item = gear.find(({ id }) => id === gearId);
   if (!item || player.defeatedMs !== null) return false;
   if (item.earned && !player.earned.includes(gearId)) return false;
@@ -17,7 +21,7 @@ export function wear({ player, gear }: World, gearId: string): boolean {
   return true;
 }
 
-export function takeOff({ player }: World, slot: GearSlot): boolean {
+export function takeOff(player: Player, slot: GearSlot): boolean {
   if (player.worn[slot] === undefined || player.defeatedMs !== null) return false;
   player.worn = Object.fromEntries(Object.entries(player.worn).filter(([name]) => name !== slot));
   return true;
@@ -54,16 +58,19 @@ export interface FigureLayer {
  */
 export function layersOf(
   rig: RigDefinition,
-  look: ClassDefinition['look'],
+  look: Pick<Appearance, 'face' | 'hair'>,
   worn: WornGear,
   gear: readonly GearDefinition[],
 ): FigureLayer[] {
   const shown = visibleGear(worn, gear);
   const pressed = shown.some(({ pressesHair }) => pressesHair);
+  const hair = pressed ? `${look.hair}-pressed` : look.hair;
   const layers: FigureLayer[] = [
+    // Most hair has nothing behind the body
+    { layer: 'hair-back', sprite: `${hair}-back`, gearId: null },
     { layer: 'body', sprite: 'body', gearId: null },
     { layer: 'face', sprite: look.face, gearId: null },
-    { layer: 'hair', sprite: pressed ? `${look.hair}-pressed` : look.hair, gearId: null },
+    { layer: 'hair', sprite: hair, gearId: null },
     ...shown.flatMap(({ id, slot }) => {
       const { front, back } = rig.slots[slot];
       return [

@@ -50,3 +50,7 @@ export const silver = material('3c3a5c 6a6890 9c9cc0 c8cce4 eaeefa ffffff', {
   ambient: 0.24,
 });
 export const moonlight = material('6a3cc0 9c70f0 c8a8ff ecdcff ffffff', { ambient: 0.5 });
+export const honey = material('4e2722 7e4530 b8733e e3a354 f9d081 ffefb8', {
+  shine: 0.2,
+  ambient: 0.3,
+});

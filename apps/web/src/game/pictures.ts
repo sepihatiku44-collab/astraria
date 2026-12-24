@@ -79,6 +79,13 @@ const gearPlaces = import.meta.glob<ShortAtlas>('../assets/atlases/gear/*.json',
   import: 'default',
 });
 
+const atlases = new Map(
+  Object.entries(ATLASES).map(([id, [atlas]]) => [id, expandAtlas(atlas)] as const),
+);
+/** Where everything is in a loaded atlas. */
+export const atlasOf = (id: string) => atlases.get(id);
+
+/** Gear, faces and hair: everything that is loaded by itself. */
 export const hasGear = (scene: Phaser.Scene, id: string) => scene.textures.exists(id);
 
 /** Resolves when everything is there, or could not be loaded. Then the gear is just not seen. */
@@ -89,7 +96,10 @@ export async function loadGear(scene: Phaser.Scene, ids: readonly string[]): Pro
   ids.forEach((id, index) => {
     const url = gearPictures[`${GEAR}${id}.png`];
     const place = places[index];
-    if (url && place && !hasGear(scene, id)) scene.load.atlas(id, url, expandAtlas(place));
+    if (!url || !place || hasGear(scene, id)) return;
+    const atlas = expandAtlas(place);
+    atlases.set(id, atlas);
+    scene.load.atlas(id, url, atlas);
   });
   if (scene.load.list.size === 0 && scene.load.inflight.size === 0) return;
   await new Promise<void>((resolve) => {
@@ -98,7 +108,9 @@ export async function loadGear(scene: Phaser.Scene, ids: readonly string[]): Pro
   });
 }
 
-export const startGearIds = Object.values(startContent.startGear);
+const { face, hair } = startContent.hero.look;
+/** What a new hero wears, and their head. */
+export const startGearIds = [...Object.values(startContent.startGear), face, hair];
 
 export function loadPictures(load: Phaser.Loader.LoaderPlugin) {
   for (const [key, [atlas, url]] of Object.entries(ATLASES)) {

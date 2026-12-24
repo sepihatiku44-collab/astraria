@@ -12,18 +12,19 @@ import type {
 } from '@aetheria/shared';
 import { rollDamage } from '../damage';
 import { stepDrops, type Drop } from '../progress/loot';
-import { watchQuests } from '../progress/quests';
+import { noteVisit, watchQuests } from '../progress/quests';
 import { createRandom, nextRandom, type Random } from '../random';
 import { createObstacles, feetOf, isBlocked, moveBody, type Obstacles } from './collision';
 import type { GameEvent } from './events';
 import { directionTo, distanceBetween, isInArc, type Point } from './geometry';
 import { createMonster, hurtMonster, stepMonster, type Monster } from './monster';
-import { stepPortals } from './portals';
+import { portalAt, stepPortals } from './portals';
 import {
   buffShare,
   createPlayer,
   heroStats,
   stepPlayer,
+  type Identity,
   type Player,
   type PlayerInput,
 } from './player';
@@ -45,61 +46,41 @@ export interface WorldContent {
   levels: LevelCurve;
 }
 
-export interface World {
+/** One map and everyone on it. A server runs many of them side by side. */
+export interface Zone {
   content: WorldContent;
-  /** Where the hero is. The other maps wait: nothing happens there. */
   map: MapDefinition;
   hero: ClassDefinition;
   obstacles: Obstacles;
   gear: readonly GearDefinition[];
-  player: Player;
+  players: Player[];
   monsters: Monster[];
   drops: Drop[];
   lastDropId: number;
-  /** The portal that the hero stands in. */
-  atPortal: string | null;
-  /** How far each quest was in the last step. */
-  questTexts: Record<string, string>;
   random: Random;
   /** Only what happened in the last step. */
   events: GameEvent[];
 }
 
-/** The same content, seed and input always give the same world. */
-export function createWorld(content: WorldContent, seed: number): World {
-  const { maps, hero, gear, startGear } = content;
-  const [map] = maps;
-  if (!map) throw new Error('There is no map');
-  const world: World = {
-    ...{ content, map, hero, gear },
-    obstacles: obstaclesOf(content, map),
-    player: createPlayer(hero, map.spawn, startGear),
-    ...{ monsters: [], drops: [], lastDropId: 0, atPortal: null, questTexts: {} },
-    random: createRandom(seed),
-    events: [],
-  };
-  enterMap(world, map.id, map.spawn);
-  return world;
+/** The game of one player: the zone where they are. The other maps wait, nothing happens there. */
+export interface World extends Zone {
+  player: Player;
 }
 
-const obstaclesOf = ({ props }: WorldContent, map: MapDefinition) =>
-  createObstacles(
-    map,
-    new Map(props.map((prop) => [prop.id, prop])),
-    map.npcs.map((npc) => feetOf(npc, NPC_RADIUS)),
-  );
+/** The same content, seed and input always give the same zone. */
+export function createZone(content: WorldContent, mapId: string, seed: number): Zone {
+  return { ...openMap(content, mapId, createRandom(seed)), players: [], events: [] };
+}
 
-/** Puts the hero on a map. Its monsters are new, and what lay on the old one is gone. */
-export function enterMap(world: World, mapId: string, at: Point) {
-  const { content, random, player } = world;
+function openMap(content: WorldContent, mapId: string, random: Random) {
   const map = content.maps.find(({ id }) => id === mapId);
   if (!map) throw new Error(`Unknown map "${mapId}"`);
-  const obstacles = obstaclesOf(content, map);
-  Object.assign(world, { map, obstacles, monsters: [], drops: [] });
-  player.position = { ...at };
-  player.attack = null;
-  player.waiting = null;
-  player.dash = null;
+  const obstacles = createObstacles(
+    map,
+    new Map(content.props.map((prop) => [prop.id, prop])),
+    map.npcs.map((npc) => feetOf(npc, NPC_RADIUS)),
+  );
+  const monsters: Monster[] = [];
   for (const { monsterId, count, x, y, radius } of map.monsterGroups) {
     const definition = content.monsters.find(({ id }) => id === monsterId);
     if (!definition) throw new Error(`Unknown monster "${monsterId}" on ${map.id}`);
@@ -109,27 +90,87 @@ export function enterMap(world: World, mapId: string, at: Point) {
       let home = { x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius * 0.7 };
       if (isBlocked(obstacles, home, definition.radius)) home = { x, y };
       const restMs = nextRandom(random) * 1500;
-      world.monsters.push(createMonster(world.monsters.length + 1, definition, home, restMs));
+      monsters.push(createMonster(monsters.length + 1, definition, home, restMs));
     }
+  }
+  const { hero, gear } = content;
+  const drops: Drop[] = [];
+  return { ...{ content, map, hero, gear, obstacles, random }, monsters, drops, lastDropId: 0 };
+}
+
+const firstMap = ({ maps }: WorldContent) => {
+  const [map] = maps;
+  if (!map) throw new Error('There is no map');
+  return map;
+};
+
+/** Somebody who has just begun, at the start of the first map. */
+export const newPlayer = (content: WorldContent, identity: Identity) =>
+  createPlayer(identity, content.hero, firstMap(content).spawn, content.startGear);
+
+/** A game for one player, without a server. */
+export function createWorld(content: WorldContent, seed: number, identity?: Identity): World {
+  const { hero } = content;
+  const player = newPlayer(content, identity ?? { id: 'me', name: hero.name, look: hero.look });
+  return { ...createZone(content, firstMap(content).id, seed), players: [player], player };
+}
+
+/** Puts the one player on a map. Its monsters are new, and what lay on the old one is gone. */
+export function enterMap(world: World, mapId: string, at: Point) {
+  Object.assign(world, openMap(world.content, mapId, world.random));
+  placePlayer(world.player, at);
+}
+
+/** Ends whatever they were doing: they stand somewhere else now. */
+function placePlayer(player: Player, at: Point) {
+  player.position = { ...at };
+  player.travel = null;
+  player.attack = null;
+  player.waiting = null;
+  player.dash = null;
+}
+
+/** Somebody who came through a portal is now on this map. */
+export function arrive(zone: Zone, player: Player, at: Point) {
+  placePlayer(player, at);
+  // Whoever comes out in the middle of the way back does not go back at once
+  player.atPortal = portalAt(zone.map, at)?.id ?? null;
+  noteVisit(zone, player);
+  zone.events.push({ type: 'map-entered', playerId: player.id, mapId: zone.map.id });
+}
+
+/** One step for one player: how they move, and what their attack hits. */
+export function stepHero(zone: Zone, player: Player, input: PlayerInput, seconds: number) {
+  const skill = stepPlayer(zone, player, input, seconds * 1000);
+  if (skill) hitMonsters(zone, player, skill);
+}
+
+/** One step for everything else. The players have made theirs before. */
+export function stepZone(zone: Zone, seconds: number) {
+  const ms = seconds * 1000;
+  for (const monster of zone.monsters) stepMonster(zone, monster, ms);
+  keepApart(zone);
+  stepDrops(zone, ms);
+  for (const player of zone.players) {
+    stepPortals(zone, player);
+    watchQuests(zone, player);
   }
 }
 
 export function stepWorld(world: World, input: PlayerInput, seconds: number) {
-  const ms = seconds * 1000;
+  const { player } = world;
   world.events = [];
-  const skill = stepPlayer(world, input, ms);
-  if (skill) hitMonsters(world, skill);
-  for (const monster of world.monsters) stepMonster(world, monster, ms);
-  keepApart(world);
-  stepDrops(world, ms);
-  stepPortals(world);
-  watchQuests(world);
+  stepHero(world, player, input, seconds);
+  stepZone(world, seconds);
+  if (!player.travel) return;
+  const { mapId, to } = player.travel;
+  enterMap(world, mapId, to);
+  arrive(world, player, to);
 }
 
-function hitMonsters(world: World, skill: SkillDefinition) {
-  const { player } = world;
-  const stats = heroStats(world);
-  const targets = world.monsters
+function hitMonsters(zone: Zone, player: Player, skill: SkillDefinition) {
+  const stats = heroStats(zone, player);
+  const targets = zone.monsters
     .filter(
       ({ state, position, definition }) =>
         state !== 'dead' &&
@@ -155,10 +196,11 @@ function hitMonsters(world: World, skill: SkillDefinition) {
         defense: monster.definition.stats.defense,
         criticalChance: stats.criticalChance,
       },
-      world.random,
+      zone.random,
     );
-    world.events.push({
+    zone.events.push({
       type: 'monster-hit',
+      playerId: player.id,
       monsterId: monster.id,
       skillId: skill.id,
       damage,
@@ -169,12 +211,12 @@ function hitMonsters(world: World, skill: SkillDefinition) {
     const away = directionTo(player.position, monster.position);
     const way = away.x === 0 && away.y === 0 ? player.facing : away;
     const push = { x: way.x * skill.knockback, y: way.y * skill.knockback };
-    hurtMonster(world, monster, damage, push, skill.stunMs);
+    hurtMonster(zone, player, monster, damage, push, skill.stunMs);
   }
 }
 
 /** Monsters do not stand inside each other. */
-function keepApart({ monsters, obstacles }: World) {
+function keepApart({ monsters, obstacles }: Zone) {
   for (const [i, a] of monsters.entries()) {
     if (a.state === 'dead' || a.state === 'strike') continue;
     for (const b of monsters.slice(i + 1)) {

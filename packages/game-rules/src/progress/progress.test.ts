@@ -17,7 +17,7 @@ const gel = {
 function defeat(world: World) {
   const [monster] = world.monsters;
   if (!monster) throw new Error('No monster');
-  hurtMonster(world, monster, 999, { x: 0, y: 0 });
+  hurtMonster(world, world.player, monster, 999, { x: 0, y: 0 });
   return monster;
 }
 const quest = (world: World, id: string) => {
@@ -52,19 +52,19 @@ describe('levels', () => {
   it('goes over several levels, heals, and makes stronger', () => {
     const world = testWorld();
     world.player.hp = 5;
-    giveExperience(world, 60);
+    giveExperience(world, world.player, 60);
     expect(world.player).toMatchObject({ level: 2, experience: 10, hp: 110 });
-    expect(heroStats(world)).toMatchObject({ maxHp: 110, power: 25, defense: 1 });
-    expect(toNextLevel(world)).toBe(100);
-    giveExperience(world, 5000);
+    expect(heroStats(world, world.player)).toMatchObject({ maxHp: 110, power: 25, defense: 1 });
+    expect(toNextLevel(world, world.player)).toBe(100);
+    giveExperience(world, world.player, 5000);
     expect(world.player).toMatchObject({ level: 3, experience: 0 });
-    giveExperience(world, 5000); // Nobody grows for ever
+    giveExperience(world, world.player, 5000); // Nobody grows for ever
     expect(world.player.level).toBe(3);
   });
 
   it('stay after a defeat', () => {
     const world = testWorld();
-    giveExperience(world, 60);
+    giveExperience(world, world.player, 60);
     world.player.coins = 7;
     Object.assign(world.player, { hp: 0, defeatedMs: 5000 });
     press(world, { respawn: true });
@@ -93,7 +93,7 @@ describe('loot', () => {
   it('stays there when the bag is full, and is gone after a while', () => {
     const world = testWorld();
     const { position } = defeat(world);
-    giveItem(world, 'gel', 999);
+    giveItem(world, world.player, 'gel', 999);
     world.player.position = { ...position };
     play(world, 1);
     expect(world.drops.map(({ itemId }) => itemId)).toEqual(['gel']);
@@ -106,7 +106,7 @@ describe('loot', () => {
 it('an item is used up, heals, and cools down', () => {
   const world = testWorld();
   expect(typesOf(press(world, { useItem: 'tea' }))).toEqual(['refused']);
-  giveItem(world, 'tea', 2);
+  giveItem(world, world.player, 'tea', 2);
   world.player.hp = 50;
   expect(typesOf(press(world, { useItem: 'tea' }))).toEqual(['item-used']);
   expect(world.player.hp).toBe(80);
@@ -121,35 +121,41 @@ it('an item is used up, heals, and cools down', () => {
 describe('quests', () => {
   it('are offered one after the other, and pay only once', () => {
     const world = testWorld();
-    expect(questOf(world, 'someone')).toMatchObject({ state: 'available', quest: { id: 'hunt' } });
-    expect(questState(world, quest(world, 'trip'))).toBe('locked');
-    expect(acceptQuest(world, 'trip')).toBe(false);
-    expect(wear(world, 'medal')).toBe(false);
+    expect(questOf(world, world.player, 'someone')).toMatchObject({
+      state: 'available',
+      quest: { id: 'hunt' },
+    });
+    expect(questState(world.player, quest(world, 'trip'))).toBe('locked');
+    expect(acceptQuest(world, world.player, 'trip')).toBe(false);
+    expect(wear(world, world.player, 'medal')).toBe(false);
 
-    expect(acceptQuest(world, 'hunt')).toBe(true);
-    expect(acceptQuest(world, 'hunt')).toBe(false);
-    expect(completeQuest(world, 'hunt')).toBe(false);
+    expect(acceptQuest(world, world.player, 'hunt')).toBe(true);
+    expect(acceptQuest(world, world.player, 'hunt')).toBe(false);
+    expect(completeQuest(world, world.player, 'hunt')).toBe(false);
     press(world, {});
     defeat(world);
     // The defeat happened between two steps here, so the next one tells about it
     expect(typesOf(press(world, {}))).toContain('quest-ready');
 
-    expect(completeQuest(world, 'hunt')).toBe(true);
-    expect(completeQuest(world, 'hunt')).toBe(false);
+    expect(completeQuest(world, world.player, 'hunt')).toBe(true);
+    expect(completeQuest(world, world.player, 'hunt')).toBe(false);
     expect(world.player.coins).toBe(5);
     expect(countOf(world.player.bag, 'tea')).toBe(2);
-    expect(wear(world, 'medal')).toBe(true);
-    expect(questOf(world, 'someone')).toMatchObject({ state: 'available', quest: { id: 'trip' } });
+    expect(wear(world, world.player, 'medal')).toBe(true);
+    expect(questOf(world, world.player, 'someone')).toMatchObject({
+      state: 'available',
+      quest: { id: 'trip' },
+    });
   });
 
   it('take what was collected, also when it was in the bag before', () => {
     const world = testWorld();
     world.player.quests.hunt = { completed: true, counts: [1] };
-    giveItem(world, 'gel', 3);
-    acceptQuest(world, 'trip');
-    expect(questState(world, quest(world, 'trip'))).toBe('accepted');
+    giveItem(world, world.player, 'gel', 3);
+    acceptQuest(world, world.player, 'trip');
+    expect(questState(world.player, quest(world, 'trip'))).toBe('accepted');
     world.player.quests.trip = { completed: false, counts: [1, 0] };
-    expect(completeQuest(world, 'trip')).toBe(true);
+    expect(completeQuest(world, world.player, 'trip')).toBe(true);
     expect(countOf(world.player.bag, 'gel')).toBe(1);
   });
 });
@@ -170,7 +176,7 @@ describe('a portal', () => {
   it('leads to another map and not at once back again', () => {
     const world = testWorld({ portals: [door] });
     world.player.quests.hunt = { completed: true, counts: [1] };
-    acceptQuest(world, 'trip');
+    acceptQuest(world, world.player, 'trip');
     expect(typesOf(play(world, 0.3, { moveY: 1 }))).toContain('map-entered');
     expect(world.map.id).toBe('cave');
     expect(world.monsters).toHaveLength(0);

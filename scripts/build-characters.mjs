@@ -4,7 +4,15 @@ import { FOOT_X, FOOT_Y, HEIGHT, WIDTH } from '../assets-source/creatures/view.m
 import * as boar from '../assets-source/creatures/mossback-boar.mjs';
 import * as puff from '../assets-source/creatures/puddle-puff.mjs';
 import { clips } from '../assets-source/hero/clips.mjs';
-import { drawGear, figureLayers, gearIds } from '../assets-source/hero/layers.mjs';
+import {
+  drawBody,
+  drawFace,
+  drawGear,
+  drawHair,
+  faceIds,
+  gearIds,
+  hairNames,
+} from '../assets-source/hero/layers.mjs';
 import { drawPella } from '../assets-source/hero/pella.mjs';
 import * as rig from '../assets-source/hero/rig.mjs';
 import { saveAtlas } from './save-atlas.mjs';
@@ -57,36 +65,46 @@ if (wanted('harbor-guide')) {
     width: 1024,
   });
 }
-if (wanted('hero')) {
+/** One atlas with the layers of the rig that are seen at all. */
+function saveLayers(id, source, layers) {
+  const all = layers.map(([name, draw]) => [name, layer(name, draw)]);
+  const seen = all.filter(([, drawn]) =>
+    drawn.some(({ frames }) => frames.some((p) => p.bounds())),
+  );
   saveAtlas({
-    id: 'hero',
-    source: 'assets-source/hero/figure.mjs',
-    rig: 'hero',
-    sprites: Object.entries(figureLayers).flatMap(([id, draw]) => layer(id, draw)),
-    layers: Object.keys(figureLayers),
-    width: 1024,
+    ...{ id, source, rig: 'hero', width: id === 'hero' ? 1024 : 512 },
+    sprites: seen.flatMap(([, drawn]) => drawn),
+    layers: seen.map(([name]) => name),
   });
 }
-for (const id of gearIds.filter(wanted)) {
-  // Both layers come from one drawing, so each is drawn once and kept for the other
+/** Both layers of a thing come from one drawing, so each is drawn once and kept for the other. */
+function sides(name, draw) {
   const drawn = new Map();
-  const side = (name) => (direction, pose) => {
-    const key = `${direction} ${JSON.stringify(pose)}`;
-    if (!drawn.has(key)) drawn.set(key, drawGear(id, direction, pose));
-    return drawn.get(key)[name];
-  };
-  const both = ['front', 'back'].map((name) => [
-    `${id}-${name}`,
-    layer(`${id}-${name}`, side(name)),
+  return ['front', 'back'].map((side) => [
+    side === 'front' ? name.front : name.back,
+    (direction, pose) => {
+      const key = `${direction} ${JSON.stringify(pose)}`;
+      if (!drawn.has(key)) drawn.set(key, draw(direction, pose));
+      return drawn.get(key)[side];
+    },
   ]);
-  // Most things have nothing behind the body
-  const seen = both.filter(([, all]) => all.some(({ frames }) => frames.some((p) => p.bounds())));
-  saveAtlas({
-    id,
-    source: 'assets-source/hero/gear',
-    rig: 'hero',
-    sprites: seen.flatMap(([, all]) => all),
-    layers: seen.map(([name]) => name),
-    width: 512,
+}
+
+if (wanted('hero')) saveLayers('hero', 'assets-source/hero/figure.mjs', [['body', drawBody]]);
+for (const id of faceIds.filter(wanted))
+  saveLayers(id, 'assets-source/hero/looks.mjs', [[id, (...at) => drawFace(id, ...at)]]);
+for (const name of hairNames.filter((entry) => wanted(`hair-${entry}`))) {
+  const layersOfHair = [false, true].flatMap((pressed) => {
+    const front = `hair-${name}${pressed ? '-pressed' : ''}`;
+    return sides({ front, back: `${front}-back` }, (...at) => drawHair(name, pressed, ...at));
   });
+  saveLayers(`hair-${name}`, 'assets-source/hero/looks.mjs', layersOfHair);
+}
+for (const id of gearIds.filter(wanted)) {
+  const name = { front: `${id}-front`, back: `${id}-back` };
+  saveLayers(
+    id,
+    'assets-source/hero/gear',
+    sides(name, (...at) => drawGear(id, ...at)),
+  );
 }

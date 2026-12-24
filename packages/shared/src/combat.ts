@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { appearanceSchema } from './character';
 import { contentIdSchema } from './ids';
 
 const ms = z.int().min(0);
@@ -66,8 +67,8 @@ export const classDefinitionSchema = z.strictObject({
   id: contentIdSchema,
   name: z.string().min(1).max(40),
   summary: z.string().min(1).max(120),
-  /** The head and the hair of the figure. */
-  look: z.strictObject({ face: contentIdSchema, hair: contentIdSchema }),
+  /** How they look at first. */
+  look: appearanceSchema,
   /** Half the width of the feet, for collisions. */
   radius: z.number().positive(),
   moveSpeed: speed,

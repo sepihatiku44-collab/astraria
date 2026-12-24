@@ -103,10 +103,11 @@ export const nameOfNpc = (id: string) => npcs.find((npc) => npc.id === id)?.name
 function readQuests(world: World): HudQuest[] {
   const { quests } = world.content;
   const of = (...states: ReturnType<typeof questState>[]) =>
-    quests.filter((quest) => states.includes(questState(world, quest)));
+    quests.filter((quest) => states.includes(questState(world.player, quest)));
   const active = of('accepted', 'ready').map((quest) => ({
-    ...{ id: quest.id, name: quest.name, objectives: objectivesOf(world, quest) },
-    next: questState(world, quest) === 'ready' ? `Go back to ${nameOfNpc(quest.npcId)}` : null,
+    ...{ id: quest.id, name: quest.name, objectives: objectivesOf(world.player, quest) },
+    next:
+      questState(world.player, quest) === 'ready' ? `Go back to ${nameOfNpc(quest.npcId)}` : null,
   }));
   if (active.length > 0) return active;
   // Nobody should wonder what to do
@@ -137,10 +138,10 @@ export function readHud(world: World, extras: HudExtras): HudState {
   return {
     mapName: map.name,
     heroId: hero.id,
-    heroName: hero.name,
+    heroName: player.name,
     hp: Math.ceil(player.hp),
-    maxHp: heroStats(world).maxHp,
-    ...{ level: player.level, experience: player.experience, toNext: toNextLevel(world) },
+    maxHp: heroStats(world, player).maxHp,
+    ...{ level: player.level, experience: player.experience, toNext: toNextLevel(world, player) },
     ...{ coins: player.coins, bag: player.bag, earned: player.earned },
     quickItem: readQuickItem(world),
     quests: readQuests(world),

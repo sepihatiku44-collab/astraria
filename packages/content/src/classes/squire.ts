@@ -5,7 +5,10 @@ export const squire: ClassDefinition = {
   id: 'squire',
   name: 'Squire',
   summary: 'A brave beginner with a short sword and a round shield.',
-  look: { face: 'face-calm', hair: 'hair-windblown' },
+  look: {
+    ...{ face: 'face-calm', eyes: 'lagoon', skin: 'peach' },
+    ...{ hair: 'hair-windblown', hairColour: 'honey' },
+  },
   radius: 8,
   moveSpeed: 112,
   stats: { maxHp: 120, power: 20, defense: 6, criticalChance: 0.1 },

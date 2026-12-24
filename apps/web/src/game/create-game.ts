@@ -1,4 +1,4 @@
-import type { GearSlot } from '@aetheria/shared';
+import type { Appearance, GearSlot } from '@aetheria/shared';
 import Phaser from 'phaser';
 import { AudioEngine } from '../audio/audio-engine';
 import type { Action } from '../settings/settings';
@@ -6,14 +6,19 @@ import type { SettingsStore } from '../settings/settings-store';
 import { Controls, listenToKeyboard } from './controls';
 import type { HudStore } from './hud-store';
 import { computeViewport } from './viewport';
+import type { GameSource } from './game-source';
 import { WorldScene, type GameStatus, type MirrorClip } from './world-scene';
 
-export type { MirrorClip };
+export type { GameSource, MirrorClip };
 
 /** The only way React talks to the game. No Phaser types leave this folder. */
 export interface GameHandle {
-  /** Starts a new visit to the town. */
-  play(): void;
+  /** Goes into the world of a server, or into a new one on this device. */
+  play(source?: GameSource): void;
+  /** A hero who is being made. null = none any more. */
+  showNewHero(look: Appearance | null): void;
+  /** What somebody said, over their head. */
+  say(playerId: string, text: string): void;
   /** The player has read what someone said. agreed = accepts the quest, or takes the reward. */
   endDialogue(agreed?: boolean): void;
   /** Shows the town behind the title. */
@@ -104,7 +109,9 @@ export function createGame(parent: HTMLElement, options: GameOptions): GameHandl
   );
 
   return {
-    play: () => scene.play(),
+    play: (source) => scene.play(source),
+    showNewHero: (look) => scene.showNewHero(look),
+    say: (playerId, text) => scene.say(playerId, text),
     endDialogue: (agreed) => scene.endDialogue(agreed),
     showTitle: () => scene.showTitle(),
     setPaused: (paused) => scene.setPaused(paused),

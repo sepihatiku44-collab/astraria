@@ -1,10 +1,16 @@
-import type { BuffDefinition, ClassDefinition, SkillDefinition, WornGear } from '@aetheria/shared';
+import type {
+  Appearance,
+  BuffDefinition,
+  ClassDefinition,
+  SkillDefinition,
+  WornGear,
+} from '@aetheria/shared';
 import type { Bag } from '../progress/bag';
 import { useItem } from '../progress/items';
 import type { QuestProgress } from '../progress/quests';
 import { limitToOne, type Point } from './geometry';
 import { moveBody } from './collision';
-import type { World } from './world';
+import type { Zone } from './world';
 
 /** What someone wants to do in a step. A server will get the same from every browser. */
 export interface PlayerInput {
@@ -42,6 +48,9 @@ export interface ActiveBuff {
 }
 
 export interface Player {
+  id: string;
+  name: string;
+  look: Appearance;
   position: Point;
   /** Where they look, length 1. */
   facing: Point;
@@ -70,6 +79,12 @@ export interface Player {
   hurtMs: number;
   /** null while alive. */
   defeatedMs: number | null;
+  /** The portal that they stand in. */
+  atPortal: string | null;
+  /** They have stepped through a portal, and belong on this map now. */
+  travel: { mapId: string; to: Point } | null;
+  /** How far each quest was in the last step. */
+  questTexts: Record<string, string>;
 }
 
 /** An early press counts this long. */
@@ -80,8 +95,17 @@ const HURT_MS = 260;
 const HURT_SPEED = 0.55;
 export const RESPAWN_AFTER_MS = 1200;
 
-export function createPlayer(hero: ClassDefinition, spawn: Point, worn: WornGear): Player {
+/** Who somebody is, whatever they have done so far. */
+export type Identity = Pick<Player, 'id' | 'name' | 'look'>;
+
+export function createPlayer(
+  identity: Identity,
+  hero: ClassDefinition,
+  spawn: Point,
+  worn: WornGear,
+): Player {
   return {
+    ...identity,
     position: { ...spawn },
     facing: { x: 0, y: 1 },
     walking: false,
@@ -96,11 +120,12 @@ export function createPlayer(hero: ClassDefinition, spawn: Point, worn: WornGear
     safeMs: 0,
     hurtMs: 0,
     defeatedMs: null,
+    ...{ atPortal: null, travel: null, questTexts: {} },
   };
 }
 
-/** The numbers of the hero at their level. */
-export function heroStats({ hero, player, content }: World): ClassDefinition['stats'] {
+/** The numbers of a player at their level. */
+export function heroStats({ hero, content }: Zone, player: Player): ClassDefinition['stats'] {
   const { growth } = content.levels;
   const levels = player.level - 1;
   return {
@@ -117,8 +142,13 @@ export const canRespawn = ({ defeatedMs }: Player) =>
 export const attackMs = ({ startupMs, recoveryMs }: SkillDefinition) => startupMs + recoveryMs;
 
 /** Moves the player one step. Returns the attack that hits in this step. */
-export function stepPlayer(world: World, input: PlayerInput, ms: number): SkillDefinition | null {
-  const { player, hero } = world;
+export function stepPlayer(
+  zone: Zone,
+  player: Player,
+  input: PlayerInput,
+  ms: number,
+): SkillDefinition | null {
+  const { hero } = zone;
   for (const [id, left] of Object.entries(player.cooldowns)) {
     player.cooldowns[id] = Math.max(0, left - ms);
   }
@@ -127,20 +157,20 @@ export function stepPlayer(world: World, input: PlayerInput, ms: number): SkillD
 
   if (player.defeatedMs !== null) {
     player.defeatedMs += ms;
-    if (input.respawn && canRespawn(player)) respawn(world);
+    if (input.respawn && canRespawn(player)) respawn(zone, player);
     return null;
   }
 
-  stepBuffs(world, ms);
-  readAttacks(world, input, ms);
-  if (input.useItem !== null) useItem(world, input.useItem);
+  stepBuffs(zone, player, ms);
+  readAttacks(zone, player, input, ms);
+  if (input.useItem !== null) useItem(zone, player, input.useItem);
   // Bad numbers from outside must never get into the position
   const wish = limitToOne({ x: finite(input.moveX), y: finite(input.moveY) });
   const wants = wish.x !== 0 || wish.y !== 0;
 
-  if (input.dash) startDash(world, wants ? unit(wish) : player.facing);
+  if (input.dash) startDash(zone, player, wants ? unit(wish) : player.facing);
   if (player.dash) {
-    stepDash(world, player.dash, ms);
+    stepDash(zone, player, player.dash, ms);
     return null;
   }
 
@@ -151,30 +181,31 @@ export function stepPlayer(world: World, input: PlayerInput, ms: number): SkillD
     player.waiting = null;
     player.attack = { skill: waiting.skill, ageMs: 0, struck: false };
     if (waiting.skill.cooldownMs > 0) player.cooldowns[waiting.skill.id] = waiting.skill.cooldownMs;
-    world.events.push({
+    zone.events.push({
       type: 'attack-started',
+      playerId: player.id,
       skillId: waiting.skill.id,
       at: { ...player.position },
       facing: { ...player.facing },
     });
   }
 
-  if (player.attack) return stepAttack(world, player.attack, ms);
+  if (player.attack) return stepAttack(zone, player, player.attack, ms);
 
   player.walking = wants;
   if (wants) {
     player.facing = unit(wish);
     const speed = hero.moveSpeed * (player.hurtMs > 0 ? HURT_SPEED : 1);
     const way = (speed * ms) / 1000;
-    moveBody(world.obstacles, player.position, hero.radius, wish.x * way, wish.y * way);
+    moveBody(zone.obstacles, player.position, hero.radius, wish.x * way, wish.y * way);
   }
   return null;
 }
 
-function startDash({ player, hero, events }: World, way: Point) {
+function startDash({ hero, events }: Zone, player: Player, way: Point) {
   if (player.dash) return;
   if ((player.cooldowns[hero.dash.id] ?? 0) > 0) {
-    events.push({ type: 'refused', reason: 'cooldown' });
+    events.push({ type: 'refused', playerId: player.id, reason: 'cooldown' });
     return;
   }
   player.cooldowns[hero.dash.id] = hero.dash.cooldownMs;
@@ -183,12 +214,18 @@ function startDash({ player, hero, events }: World, way: Point) {
   player.walking = false;
   player.facing = way;
   player.dash = { ageMs: 0, way };
-  events.push({ type: 'dashed', at: { ...player.position }, facing: { ...way } });
+  events.push({
+    type: 'dashed',
+    playerId: player.id,
+    at: { ...player.position },
+    facing: { ...way },
+  });
 }
 
 /** Fast at first, then slower. */
 function stepDash(
-  { player, hero, obstacles }: World,
+  { hero, obstacles }: Zone,
+  player: Player,
   dash: { ageMs: number; way: Point },
   ms: number,
 ) {
@@ -204,27 +241,37 @@ function stepDash(
 export const buffShare = ({ buffs }: Player, kind: 'damageTaken' | 'damageDealt') =>
   buffs.reduce((share, { definition }) => share * definition[kind], 1);
 
-function stepBuffs(world: World, ms: number) {
-  const { player, events } = world;
+function stepBuffs(zone: Zone, player: Player, ms: number) {
+  const { events } = zone;
   if (player.buffs.length === 0) return;
-  const { maxHp } = heroStats(world);
+  const { maxHp } = heroStats(zone, player);
   for (const buff of player.buffs) {
     const healing = (buff.definition.healing * Math.min(ms, buff.leftMs)) / 1000;
     player.hp = Math.min(maxHp, player.hp + healing);
     buff.leftMs -= ms;
     if (buff.leftMs > 0) continue;
-    events.push({ type: 'buff-ended', buffId: buff.id, at: { ...player.position } });
+    events.push({
+      type: 'buff-ended',
+      playerId: player.id,
+      buffId: buff.id,
+      at: { ...player.position },
+    });
   }
   player.buffs = player.buffs.filter(({ leftMs }) => leftMs > 0);
 }
 
-export function giveBuff({ player, events }: World, id: string, definition: BuffDefinition) {
+export function giveBuff({ events }: Zone, player: Player, id: string, definition: BuffDefinition) {
   const others = player.buffs.filter((buff) => buff.id !== id);
   player.buffs = [...others, { id, definition, leftMs: definition.durationMs }];
-  events.push({ type: 'buff-started', buffId: id, at: { ...player.position } });
+  events.push({
+    type: 'buff-started',
+    playerId: player.id,
+    buffId: id,
+    at: { ...player.position },
+  });
 }
 
-function readAttacks({ player, hero, events }: World, input: PlayerInput, ms: number) {
+function readAttacks({ hero, events }: Zone, player: Player, input: PlayerInput, ms: number) {
   if (player.waiting) {
     player.waiting.leftMs -= ms;
     if (player.waiting.leftMs <= 0) player.waiting = null;
@@ -235,14 +282,19 @@ function readAttacks({ player, hero, events }: World, input: PlayerInput, ms: nu
   const wanted = slotted ?? (input.attack && !skillWaits ? hero.basicAttack : null);
   if (!wanted) return;
   if ((player.cooldowns[wanted.id] ?? 0) > INPUT_BUFFER_MS) {
-    events.push({ type: 'refused', reason: 'cooldown' });
+    events.push({ type: 'refused', playerId: player.id, reason: 'cooldown' });
     return;
   }
   player.waiting = { skill: wanted, leftMs: INPUT_BUFFER_MS };
 }
 
-function stepAttack(world: World, attack: PlayerAttack, ms: number): SkillDefinition | null {
-  const { player, hero } = world;
+function stepAttack(
+  zone: Zone,
+  player: Player,
+  attack: PlayerAttack,
+  ms: number,
+): SkillDefinition | null {
+  const { hero } = zone;
   const { skill } = attack;
   player.walking = false;
   const before = attack.ageMs;
@@ -252,25 +304,26 @@ function stepAttack(world: World, attack: PlayerAttack, ms: number): SkillDefini
     const share = Math.min(ms, skill.startupMs - before) / skill.startupMs;
     const way = skill.lunge * share;
     const { x, y } = player.facing;
-    moveBody(world.obstacles, player.position, hero.radius, x * way, y * way);
+    moveBody(zone.obstacles, player.position, hero.radius, x * way, y * way);
   }
   const strikes = !attack.struck && attack.ageMs >= skill.startupMs;
   if (strikes) {
     attack.struck = true;
-    world.events.push({
+    zone.events.push({
       type: 'attack-struck',
+      playerId: player.id,
       skillId: skill.id,
       at: { ...player.position },
       facing: { ...player.facing },
     });
-    if (skill.buff) giveBuff(world, skill.id, skill.buff);
+    if (skill.buff) giveBuff(zone, player, skill.id, skill.buff);
   }
   if (attack.ageMs >= attackMs(skill)) player.attack = null;
   return strikes ? skill : null;
 }
 
 /** Someone or something hurts the player. */
-export function hurtPlayer({ player, events }: World, fullDamage: number) {
+export function hurtPlayer({ events }: Zone, player: Player, fullDamage: number) {
   if (player.defeatedMs !== null || player.dash || player.safeMs > 0) return;
   const share = buffShare(player, 'damageTaken');
   const damage = Math.max(1, Math.floor(fullDamage * share));
@@ -278,23 +331,23 @@ export function hurtPlayer({ player, events }: World, fullDamage: number) {
   player.safeMs = SAFE_AFTER_HIT_MS;
   player.hurtMs = HURT_MS;
   const at = { ...player.position };
-  events.push({ type: 'player-hit', damage, guarded: share < 1, at });
+  events.push({ type: 'player-hit', playerId: player.id, damage, guarded: share < 1, at });
   if (player.hp > 0) return;
   player.defeatedMs = 0;
   player.attack = null;
   player.waiting = null;
   player.walking = false;
   player.buffs = [];
-  events.push({ type: 'player-defeated', at });
+  events.push({ type: 'player-defeated', playerId: player.id, at });
 }
 
-function respawn(world: World) {
-  const { player, map } = world;
+function respawn(zone: Zone, player: Player) {
+  const { map } = zone;
   Object.assign(player, {
-    ...{ position: { ...map.spawn }, facing: { x: 0, y: 1 }, hp: heroStats(world).maxHp },
+    ...{ position: { ...map.spawn }, facing: { x: 0, y: 1 }, hp: heroStats(zone, player).maxHp },
     ...{ defeatedMs: null, hurtMs: 0, safeMs: SAFE_AFTER_HIT_MS * 2, cooldowns: {} },
   });
-  world.events.push({ type: 'player-respawned', at: { ...world.map.spawn } });
+  zone.events.push({ type: 'player-respawned', playerId: player.id, at: { ...map.spawn } });
 }
 
 const finite = (value: number) => (Number.isFinite(value) ? value : 0);

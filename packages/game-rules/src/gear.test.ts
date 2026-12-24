@@ -7,7 +7,16 @@ const pair = (name: string) => ({ front: name, back: `${name}-back` });
 const rig: RigDefinition = {
   id: 'test',
   layers: [
-    ...['cape-back', 'weapon-back', 'clothes-back', 'other-back', 'body', 'clothes', 'cape'],
+    ...[
+      'cape-back',
+      'weapon-back',
+      'clothes-back',
+      'other-back',
+      'hair-back',
+      'body',
+      'clothes',
+      'cape',
+    ],
     ...['face', 'hair', 'other', 'weapon'],
   ],
   slots: {
@@ -24,17 +33,17 @@ const sprites = (worn: Parameters<typeof layersOf>[2]) =>
 
 describe('layersOf', () => {
   it('shows only the figure when nothing is worn', () =>
-    expect(sprites({})).toEqual(['body', 'face', 'hair']));
+    expect(sprites({})).toEqual(['hair-back', 'body', 'face', 'hair']));
 
   it('lays each slot before and behind the body, in the order of the table', () =>
     expect(sprites({ weapon: 'sword', 'accessory-1': 'cape', body: 'coat' })).toEqual([
-      ...['cape-back', 'sword-back', 'coat-back', 'body', 'coat-front', 'cape-front'],
+      ...['cape-back', 'sword-back', 'coat-back', 'hair-back', 'body', 'coat-front', 'cape-front'],
       ...['face', 'hair', 'sword-front'],
     ]));
 
   it('a hat presses the hair', () =>
     expect(sprites({ head: 'hat' })).toEqual(
-      expect.arrayContaining(['hair-pressed', 'hat-front', 'hat-back']),
+      expect.arrayContaining(['hair-pressed', 'hair-pressed-back', 'hat-front', 'hat-back']),
     ));
 
   it('a costume hides what is below it, and leaves the rest', () => {
@@ -44,31 +53,31 @@ describe('layersOf', () => {
   });
 
   it('leaves out gear that it does not know', () =>
-    expect(sprites({ weapon: 'from-the-future' })).toEqual(['body', 'face', 'hair']));
+    expect(sprites({ weapon: 'from-the-future' })).toEqual(['hair-back', 'body', 'face', 'hair']));
 });
 
 describe('wear and takeOff', () => {
   it('puts something into its own slot, and the old thing comes off', () => {
     const world = testWorld();
-    expect(wear(world, 'axe')).toBe(true);
+    expect(wear(world, world.player, 'axe')).toBe(true);
     expect(world.player.worn).toEqual({ weapon: 'axe', body: 'coat' });
-    expect(takeOff(world, 'body')).toBe(true);
+    expect(takeOff(world.player, 'body')).toBe(true);
     expect(world.player.worn).toEqual({ weapon: 'axe' });
   });
 
   it('refuses what does not exist, an empty slot, and someone who is defeated', () => {
     const world = testWorld();
-    expect(wear(world, 'nothing')).toBe(false);
-    expect(takeOff(world, 'head')).toBe(false);
+    expect(wear(world, world.player, 'nothing')).toBe(false);
+    expect(takeOff(world.player, 'head')).toBe(false);
     world.player.defeatedMs = 0;
-    expect(wear(world, 'axe')).toBe(false);
-    expect(takeOff(world, 'weapon')).toBe(false);
+    expect(wear(world, world.player, 'axe')).toBe(false);
+    expect(takeOff(world.player, 'weapon')).toBe(false);
     expect(world.player.worn).toEqual({ weapon: 'sword', body: 'coat' });
   });
 
   it('is kept after a defeat', () => {
     const world = testWorld();
-    wear(world, 'hat');
+    wear(world, world.player, 'hat');
     world.player.defeatedMs = 2000;
     play(world, 0.1, { respawn: true });
     expect(world.player.defeatedMs).toBeNull();

@@ -35,6 +35,10 @@ export class Ghosts {
     ghost.leftMs = LIFE_MS;
   }
 
+  destroy() {
+    for (const { picture } of this.pool) picture.destroy();
+  }
+
   clear() {
     for (const { picture } of this.pool) picture.setVisible(false);
   }
