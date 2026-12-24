@@ -101,13 +101,13 @@ button.square {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: clamp(12px, 4vh, 28px);
+  gap: clamp(6px, 1.8vh, 16px);
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   text-align: center;
 }
+/* The heroes stand between the name and the buttons */
 .title h1 {
-  margin: 0;
+  margin: 1vh 0 auto;
   font-family: var(--pixel-font);
   font-size: clamp(52px, 21vh, 148px);
   font-weight: 700;
@@ -122,6 +122,33 @@ button.square {
   font-size: 0.34em;
   color: #ffe070;
   -webkit-text-stroke-width: 0.2em;
+}
+
+.start {
+  display: grid;
+  justify-items: center;
+  gap: clamp(6px, 1.8vh, 16px);
+}
+/* On a phone there is only room for one row under the heroes */
+@media (max-height: 500px) {
+  .start {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .start .row {
+    flex: none;
+  }
+  .start button {
+    padding: 6px 18px 8px;
+    font-size: 20px;
+  }
+  .start .note {
+    max-width: 24em;
+    font-size: 14px;
+    line-height: 1.25;
+    text-align: left;
+  }
 }
 
 .row {

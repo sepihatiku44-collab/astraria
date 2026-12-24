@@ -209,10 +209,15 @@ describe('combat', () => {
         ],
       },
     );
-    const first = play(world, 0.5, (_world, step) => ({ skillSlot: step === 0 ? 1 : null }));
-    expect(new Set(hitsOn(first, 'enemy').map(({ targetId }) => targetId)).size).toBe(3);
-    expect(hitsOn(first, 'enemy')).toHaveLength(3);
-    expect(world.player.mp).toBeLessThan(warrior.stats.maxMp - cleave.mpCost + 3);
+    const first = play(world, 1.4, (_world, step) => ({ skillSlot: step === 0 ? 1 : null }));
+    const hits = hitsOn(first, 'enemy');
+    expect(new Set(hits.map(({ targetId }) => targetId)).size).toBe(3);
+    for (const strike of [0, 1, 2, 3]) {
+      const targets = hits.filter((hit) => hit.strike === strike).map(({ targetId }) => targetId);
+      expect(new Set(targets).size, `strike ${strike}`).toBe(targets.length); // each once
+      expect(targets, `strike ${strike}`).toHaveLength(3);
+    }
+    expect(world.player.mp).toBeLessThan(warrior.stats.maxMp - cleave.mpCost + 5);
 
     const again = play(world, 0.5, (_world, step) => ({ skillSlot: step === 0 ? 1 : null }));
     expect(ofType(again, 'skill-refused')).toMatchObject([{ reason: 'cooldown' }]);
@@ -222,6 +227,21 @@ describe('combat', () => {
     const poor = play(world, 0.1, (_world, step) => ({ skillSlot: step === 0 ? 1 : null }));
     expect(ofType(poor, 'skill-refused')).toMatchObject([{ reason: 'mp' }]);
     expect(ofType(poor, 'attack-started')).toEqual([]);
+  });
+
+  it('protects the player during Cleave, but not after it', () => {
+    const world = arena({ attack: { ...mossling.attack, windupMs: 60, recoverMs: 60 } });
+    const events = play(world, 6, ({ player }) => {
+      if (player.attack) expect(player.attack.spec.id).toBe('cleave');
+      player.mp = 50;
+      return { skillSlot: 1 };
+    });
+    const casts = ofType(events, 'attack-started').filter(({ attackId }) => attackId === 'cleave');
+    expect(casts.length).toBeGreaterThan(0);
+    for (const { tick } of hitsOn(events, 'player')) {
+      const during = casts.some((cast) => tick > cast.tick && tick < cast.tick + 74);
+      expect(during).toBe(false);
+    }
   });
 
   it('cannot lock an enemy in place for ever', () => {

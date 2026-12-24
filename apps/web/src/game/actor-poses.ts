@@ -13,7 +13,7 @@ const ATTACK_FRAMES: Readonly<Record<string, readonly [number, number, number]>>
   'warrior-slash-1': [1, 2, 2],
   'warrior-slash-2': [1, 2, 2],
   'warrior-slash-3': [2, 2, 2],
-  'warrior-cleave': [2, 3, 2],
+  'warrior-cleave': [2, 5, 1],
 };
 
 function loop(spriteId: string, frames: number, frameRate: number, clockMs: number): Pose {
@@ -29,7 +29,7 @@ function once(spriteId: string, frames: number, elapsedMs: number, durationMs: n
 export function attackPose({ spec, elapsedMs }: ActiveAttack): Pose {
   const counts = ATTACK_FRAMES[spec.animationId];
   if (!counts) throw new Error(`No frames for the attack "${spec.animationId}"`);
-  const lengths = [spec.startupMs, spec.hitbox.activeMs, spec.recoveryMs];
+  const lengths = [spec.startupMs, spec.activeMs, spec.recoveryMs];
   let start = 0;
   let first = 0;
   for (const [index, count] of counts.entries()) {

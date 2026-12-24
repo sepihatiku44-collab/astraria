@@ -1,6 +1,12 @@
 import type { ClassDefinition, SkillDefinition } from '@astraria/shared';
 import { approach } from '../math';
-import { advanceAttack, attackDurationMs, type ActiveAttack, type AttackSpec } from './attack';
+import {
+  advanceAttack,
+  attackDurationMs,
+  type ActiveAttack,
+  type AttackSpec,
+  type Strike,
+} from './attack';
 import { createBody, dropThrough, GRAVITY, moveBody, type Body, type Terrain } from './body';
 import type { Emit } from './events';
 import type { Facing } from './geometry';
@@ -108,7 +114,7 @@ function setState(player: Player, state: Player['state']) {
   player.stateMs = 0;
 }
 
-/** Moves the player one step. Returns true while the current attack can hit something. */
+/** Moves the player one step. Returns the strikes of the current attack that can hit now. */
 export function stepPlayer(
   player: Player,
   kit: PlayerKit,
@@ -116,12 +122,12 @@ export function stepPlayer(
   input: PlayerInput,
   seconds: number,
   emit: Emit,
-): boolean {
+): readonly Strike[] {
   const stepMs = seconds * 1000;
   const { stats, movement } = kit.definition;
   tickTimers(player, stepMs);
 
-  let canHit = false;
+  let strikes: readonly Strike[] = [];
   if (player.state === 'defeated') {
     slowDown(player, movement.friction * seconds);
   } else {
@@ -137,7 +143,7 @@ export function stepPlayer(
       if (player.stateMs >= player.hurtMs && player.body.grounded) setState(player, 'free');
     } else {
       startActions(player, kit, terrain, input, emit);
-      if (player.attack) canHit = runAttack(player, kit, stepMs, seconds);
+      if (player.attack) strikes = runAttack(player, kit, stepMs, seconds);
       else run(player, kit, input, seconds);
     }
     if (player.rising && !input.jumpHeld && player.body.vy < 0) {
@@ -153,7 +159,7 @@ export function stepPlayer(
     player.coyoteMs = COYOTE_MS;
     if (!wasGrounded) emit({ type: 'landed', actorId: player.id });
   }
-  return canHit;
+  return strikes;
 }
 
 function tickTimers(player: Player, stepMs: number) {
@@ -205,7 +211,7 @@ function startActions(
 
 function startAttack(player: Player, spec: AttackSpec, input: PlayerInput, emit: Emit) {
   if (input.moveX !== 0) player.facing = input.moveX;
-  player.attack = { spec, elapsedMs: 0, hitIds: [] };
+  player.attack = { spec, elapsedMs: 0, strikeIndex: 0, hitIds: [] };
   player.rising = false;
   setState(player, 'attacking');
   emit({ type: 'attack-started', actorId: player.id, attackId: spec.id });
@@ -255,17 +261,22 @@ function jump(
   return true;
 }
 
-function runAttack(player: Player, kit: PlayerKit, stepMs: number, seconds: number): boolean {
+function runAttack(
+  player: Player,
+  kit: PlayerKit,
+  stepMs: number,
+  seconds: number,
+): readonly Strike[] {
   const attack = player.attack as ActiveAttack;
   const { spec } = attack;
-  const canHit = advanceAttack(attack, stepMs);
-  const swinging = attack.elapsedMs < spec.startupMs + spec.hitbox.activeMs;
+  const strikes = advanceAttack(attack, stepMs);
+  const swinging = attack.elapsedMs < spec.startupMs + spec.activeMs;
   if (player.body.grounded) {
     if (swinging) player.body.vx = player.facing * spec.lungeSpeed;
     else slowDown(player, kit.definition.movement.friction * seconds);
   }
   if (attack.elapsedMs >= attackDurationMs(spec)) endAttack(player);
-  return canHit;
+  return strikes;
 }
 
 function endAttack(player: Player) {
@@ -288,7 +299,7 @@ export interface IncomingHit {
 }
 
 export const canBeHit = (player: Player) =>
-  player.state !== 'defeated' && player.invulnerableMs === 0;
+  player.state !== 'defeated' && player.invulnerableMs === 0 && !player.attack?.spec.protectsUser;
 
 export function hurtPlayer(player: Player, hit: IncomingHit, emit: Emit) {
   player.hp = Math.max(0, player.hp - hit.damage);

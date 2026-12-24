@@ -30,7 +30,8 @@ const specs = [
 ];
 
 describe.each(specs)('attack $id', (spec) => {
-  const frameAt = (elapsedMs: number) => attackPose({ spec, elapsedMs, hitIds: [] }).frame;
+  const frameAt = (elapsedMs: number) =>
+    attackPose({ spec, elapsedMs, strikeIndex: 0, hitIds: [] }).frame;
 
   it('shows every frame of its animation in order', () => {
     const shown: number[] = [];
@@ -44,6 +45,11 @@ describe.each(specs)('attack $id', (spec) => {
 
   it('changes the picture at the moment it can hit', () => {
     expect(frameAt(spec.startupMs)).toBe(frameAt(spec.startupMs - 1) + 1);
+  });
+
+  it('changes the picture for every strike', () => {
+    const frames = spec.strikes.map(({ atMs }) => frameAt(spec.startupMs + atMs));
+    expect(new Set(frames).size).toBe(spec.strikes.length);
   });
 
   it('has a sword trail', () => expect(frameCounts.has(spec.vfxId)).toBe(true));

@@ -6,6 +6,7 @@ import {
   placeBox,
   PLAYER_ID,
   stepWorld,
+  strikesBetween,
   type Body,
   type Enemy,
   type GameEvent,
@@ -14,6 +15,8 @@ import {
 import Phaser from 'phaser';
 import { enemyPose, playerPose } from './actor-poses';
 import { ActorView } from './actor-view';
+import { CleaveShow } from './cleave-show';
+import { TitleParty } from './title-party';
 import type { Controls } from './controls';
 import { DEPTH } from './depth';
 import { Effects } from './effects';
@@ -78,9 +81,12 @@ export class WorldScene extends Phaser.Scene {
   private notice: string | null = null;
   private noticeMs = 0;
   private shakeMs = 0;
+  private shakeSize = 0;
   private slowestFrameMs = 0;
   private mapView!: MapView;
   private effects!: Effects;
+  private cleaveShow!: CleaveShow;
+  private titleParty!: TitleParty;
   private playerView!: ActorView;
   private trail!: Phaser.GameObjects.Sprite;
   private bars!: Phaser.GameObjects.Graphics;
@@ -104,7 +110,12 @@ export class WorldScene extends Phaser.Scene {
     if (this.failed) return;
     this.mapView = new MapView(this, map, this.options.reducedMotion);
     this.effects = new Effects(this);
+    this.cleaveShow = new CleaveShow(this, this.effects, {
+      reducedMotion: this.options.reducedMotion,
+      shake: (ms, size) => this.shake(ms, size),
+    });
     const { player } = this.world;
+    this.titleParty = new TitleParty(this, player.body.y);
     const pose = playerPose(player, 0, Infinity);
     this.playerView = new ActorView(this, player.body.x, player.body.y, pose, DEPTH.player);
     this.trail = this.add
@@ -174,6 +185,7 @@ export class WorldScene extends Phaser.Scene {
     this.updateActors(alpha, deltaMs);
     this.effects.update(deltaMs);
     this.updateCamera(deltaMs);
+    this.updateTitle();
     if (this.debug) this.drawDebugBoxes();
     else this.debugBoxes.clear();
 
@@ -181,6 +193,18 @@ export class WorldScene extends Phaser.Scene {
     if (this.noticeMs <= 0) this.notice = null;
     this.hudWaitMs -= deltaMs;
     if (this.hudWaitMs <= 0) this.updateHud();
+  }
+
+  /** The title shows the whole party, the game shows only the player. */
+  private updateTitle() {
+    const { width } = this.scale;
+    this.playerView.sprite.setVisible(this.playing);
+    this.titleParty.update(
+      !this.playing,
+      this.cameras.main.scrollX + width / 2,
+      width,
+      this.clockMs,
+    );
   }
 
   private updateHud() {
@@ -193,20 +217,24 @@ export class WorldScene extends Phaser.Scene {
     const { player } = this.world;
     switch (event.type) {
       case 'hit': {
-        const heavy = event.attackId === 'warrior-slash-3' || event.attackId === 'cleave';
+        const finisher = event.attackId === cleave.id && event.strike === cleave.followUps.length;
+        const heavy = event.attackId === 'warrior-slash-3' || finisher;
         const hurtsPlayer = event.targetId === PLAYER_ID;
         const target = hurtsPlayer ? this.playerView : this.enemyViews.get(event.targetId)?.view;
         const attacker = hurtsPlayer
           ? this.enemyViews.get(event.attackerId)?.view
           : this.playerView;
-        const stopMs = heavy ? 75 : 45;
+        const stopMs = finisher ? 110 : heavy ? 75 : event.attackId === cleave.id ? 25 : 45;
         target?.freeze(stopMs);
         attacker?.freeze(stopMs);
         target?.flash(70);
         this.effects.burst('impact', event.x, event.y);
         const style = hurtsPlayer ? 'digit-hurt' : event.critical ? 'digit-critical' : 'digit';
-        this.effects.number(event.damage, event.x, event.y - 18, style);
-        if (heavy || hurtsPlayer) this.shake(130);
+        // The numbers of a skill with many strikes climb like stairs instead of covering each other
+        const stairs = event.strike * 9;
+        this.effects.number(event.damage, event.x + stairs, event.y - 18 - stairs, style);
+        if (heavy || hurtsPlayer) this.shake(130, 2);
+        if (!hurtsPlayer) this.splash(event.x, event.y, heavy ? 9 : 4);
         if (hurtsPlayer) this.updateHud();
         break;
       }
@@ -231,8 +259,24 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  private shake(ms: number) {
-    if (!this.options.reducedMotion) this.shakeMs = ms;
+  private shake(ms: number, size: number) {
+    if (this.options.reducedMotion || (this.shakeMs > 0 && size < this.shakeSize)) return;
+    this.shakeMs = ms;
+    this.shakeSize = size;
+  }
+
+  /** Blue sparks that fly the way the sword goes. */
+  private splash(x: number, y: number, count: number) {
+    const { facing } = this.world.player;
+    for (let i = 0; i < count; i++) {
+      this.effects.mote({
+        ...{ spriteId: i % 4 === 0 ? 'mote-gold' : 'mote-blue', x, y },
+        vx: facing * (40 + Math.random() * 170),
+        vy: 50 - Math.random() * 190,
+        gravity: 380,
+        lifeMs: 260 + Math.random() * 200,
+      });
+    }
   }
 
   private updateActors(alpha: number, deltaMs: number) {
@@ -249,6 +293,14 @@ export class WorldScene extends Phaser.Scene {
     const blink = this.options.reducedMotion || Math.floor(this.clockMs / 70) % 2 === 0;
     this.playerView.sprite.setAlpha(isProtected && blink ? 0.55 : 1);
     this.updateTrail();
+    const { attack, facing } = player;
+    const place = { x: this.playerView.x, y: this.playerView.y, facing };
+    this.cleaveShow.update(
+      attack,
+      { ...place, sprite: this.playerView.sprite },
+      this.clockMs,
+      deltaMs,
+    );
 
     this.bars.clear();
     const alive = new Set<string>();
@@ -317,7 +369,7 @@ export class WorldScene extends Phaser.Scene {
       .setFrame(frameOf(picture, frame))
       .setFlipX(facing === -1)
       .setPosition(
-        Math.round(this.playerView.x) + facing * 6,
+        Math.round(this.playerView.x) + (picture.id === 'cleave' ? 0 : facing * 6),
         Math.round(this.playerView.y) - CHEST,
       );
   }
@@ -349,7 +401,8 @@ export class WorldScene extends Phaser.Scene {
       stepFollowCamera(this.follow, target, this.view(), map, deltaMs / 1000, lookAhead);
     }
     this.shakeMs = Math.max(0, this.shakeMs - deltaMs);
-    const shake = this.shakeMs > 0 ? (Math.floor(this.shakeMs / 30) % 2 === 0 ? 2 : -2) : 0;
+    const size = Math.min(this.shakeSize, Math.ceil(this.shakeMs / 40));
+    const shake = Math.floor(this.shakeMs / 30) % 2 === 0 ? size : -size;
 
     // Rounded together with the player. Rounding both on their own makes the player tremble.
     const camera = this.cameras.main;
@@ -375,9 +428,8 @@ export class WorldScene extends Phaser.Scene {
     this.debugBoxes.lineStyle(1, 0xff4060);
     const { attack } = player;
     if (attack) {
-      const since = attack.elapsedMs - attack.spec.startupMs;
-      if (since >= 0 && since <= attack.spec.hitbox.activeMs) {
-        const box = placeBox(attack.spec.hitbox, player.body, player.facing);
+      for (const strike of strikesBetween(attack.spec, attack.elapsedMs - 1, attack.elapsedMs)) {
+        const box = placeBox(strike.hitbox, player.body, player.facing);
         this.debugBoxes.strokeRect(box.x, box.y, box.width, box.height);
       }
     }

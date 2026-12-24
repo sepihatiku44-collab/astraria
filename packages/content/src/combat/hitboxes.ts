@@ -36,16 +36,28 @@ export const hitboxes: readonly HitboxDefinition[] = [
     knockback: { x: 150, up: 170 },
   },
   {
-    // A wide spin: also reaches a little behind the Warrior
+    // One turn of Cleave: both sides, and it keeps enemies in the air for the next turn
     id: 'warrior-cleave',
-    x: -36,
-    y: -48,
-    width: 104,
-    height: 50,
-    activeMs: 140,
-    staggerMs: 520,
+    x: -78,
+    y: -52,
+    width: 156,
+    height: 54,
+    activeMs: 80,
+    staggerMs: 420,
+    poiseDamage: 5,
+    knockback: { x: 18, up: 110 },
+  },
+  {
+    // The pillar of light at the end of Cleave
+    id: 'warrior-cleave-burst',
+    x: -72,
+    y: -92,
+    width: 204,
+    height: 94,
+    activeMs: 120,
+    staggerMs: 620,
     poiseDamage: 30,
-    knockback: { x: 190, up: 210 },
+    knockback: { x: 170, up: 260 },
   },
   {
     id: 'mossling-headbutt',

@@ -4,6 +4,9 @@ import { actorPicture, frameOf } from './pictures';
 
 /** The most effects of each kind at the same time. More are skipped, never queued. */
 const MAX_BURSTS = 24;
+const MAX_MOTES = 90;
+const MAX_GHOSTS = 8;
+const GHOST_MS = 220;
 const MAX_NUMBERS = 16;
 const NUMBER_MS = 750;
 const DIGIT_WIDTH = 6;
@@ -15,12 +18,36 @@ interface DamageNumber {
   ageMs: number;
 }
 
+export interface Mote {
+  spriteId: 'mote-gold' | 'mote-blue';
+  x: number;
+  y: number;
+  /** Pixels per second, and how fast it is pulled down. */
+  vx: number;
+  vy: number;
+  gravity: number;
+  lifeMs: number;
+}
+
+interface LiveMote {
+  sprite: Phaser.GameObjects.Image;
+  mote: Mote;
+  ageMs: number;
+}
+
+interface Ghost {
+  sprite: Phaser.GameObjects.Image;
+  ageMs: number;
+}
+
 export type NumberStyle = 'digit' | 'digit-critical' | 'digit-hurt';
 
 /** Short effects. Everything is reused, so a long fight creates no new objects. */
 export class Effects {
   private readonly bursts: Phaser.GameObjects.Sprite[] = [];
   private readonly numbers: DamageNumber[] = [];
+  private readonly motes: LiveMote[] = [];
+  private readonly ghosts: Ghost[] = [];
 
   constructor(private readonly scene: Phaser.Scene) {}
 
@@ -49,6 +76,39 @@ export class Effects {
       .play(spriteId);
   }
 
+  /** A small light that flies. */
+  mote(mote: Mote) {
+    const picture = actorPicture(mote.spriteId);
+    let live = this.motes.find(({ sprite }) => !sprite.visible);
+    if (!live) {
+      if (this.motes.length >= MAX_MOTES) return;
+      const sprite = this.scene.add.image(0, 0, picture.texture).setDepth(DEPTH.effect);
+      live = { sprite: sprite.setBlendMode('ADD'), mote, ageMs: 0 };
+      this.motes.push(live);
+    }
+    live.mote = mote;
+    live.ageMs = 0;
+    live.sprite.setPosition(mote.x, mote.y).setFrame(frameOf(picture)).setVisible(true);
+  }
+
+  /** Leaves a fading blue copy of a picture behind. */
+  ghost(source: Phaser.GameObjects.Sprite) {
+    let ghost = this.ghosts.find(({ sprite }) => !sprite.visible);
+    if (!ghost) {
+      if (this.ghosts.length >= MAX_GHOSTS) return;
+      ghost = { sprite: this.scene.add.image(0, 0, source.texture), ageMs: 0 };
+      ghost.sprite.setDepth(DEPTH.ghost).setTintFill(0x3cb0ff);
+      this.ghosts.push(ghost);
+    }
+    ghost.ageMs = 0;
+    ghost.sprite
+      .setFrame(source.frame.name)
+      .setOrigin(source.originX, source.originY)
+      .setPosition(source.x, source.y)
+      .setFlipX(source.flipX)
+      .setVisible(true);
+  }
+
   number(value: number, x: number, y: number, style: NumberStyle) {
     let entry = this.numbers.find(({ ageMs }) => ageMs >= NUMBER_MS);
     if (!entry) {
@@ -74,6 +134,30 @@ export class Effects {
   }
 
   update(deltaMs: number) {
+    for (const live of this.motes) {
+      if (!live.sprite.visible) continue;
+      const { mote, sprite } = live;
+      live.ageMs += deltaMs;
+      const progress = live.ageMs / mote.lifeMs;
+      if (progress >= 1) {
+        sprite.setVisible(false);
+        continue;
+      }
+      const seconds = live.ageMs / 1000;
+      const picture = actorPicture(mote.spriteId);
+      sprite
+        .setFrame(frameOf(picture, Math.floor(progress * picture.frames.length)))
+        .setPosition(
+          Math.round(mote.x + mote.vx * seconds),
+          Math.round(mote.y + mote.vy * seconds + (mote.gravity * seconds * seconds) / 2),
+        );
+    }
+    for (const ghost of this.ghosts) {
+      if (!ghost.sprite.visible) continue;
+      ghost.ageMs += deltaMs;
+      ghost.sprite.setAlpha(0.55 * (1 - ghost.ageMs / GHOST_MS));
+      if (ghost.ageMs >= GHOST_MS) ghost.sprite.setVisible(false);
+    }
     for (const entry of this.numbers) {
       if (entry.ageMs >= NUMBER_MS) continue;
       entry.ageMs += deltaMs;

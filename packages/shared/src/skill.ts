@@ -13,6 +13,16 @@ export const skillDefinitionSchema = z.strictObject({
   recoveryMs: z.int().min(0),
   hitboxId: contentIdSchema,
   damageCoefficient: z.number().min(0),
+  /** More hits after the first one, each with its own area. atMs counts from the first hit. */
+  followUps: z.array(
+    z.strictObject({
+      atMs: z.int().min(1),
+      hitboxId: contentIdSchema,
+      damageCoefficient: z.number().min(0),
+    }),
+  ),
+  /** True = nothing can hit the user while the skill runs. */
+  protectsUser: z.boolean(),
   maxTargets: z.int().min(1),
   statusEffectIds: z.array(contentIdSchema),
   animationId: contentIdSchema,

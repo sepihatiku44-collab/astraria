@@ -11,7 +11,7 @@ const KEYS = [
   ['Space', 'Jump, hold it to jump higher'],
   ['S + Space', 'Drop through a platform'],
   ['J', 'Attack, three times for a combo'],
-  ['1', 'Cleave, hits all around you'],
+  ['1', 'Cleave, the big skill'],
   ['Esc', 'Pause'],
 ] as const;
 
@@ -20,7 +20,7 @@ const TOUCH = [
   ['Arrow', 'Jump, hold it to jump higher'],
   ['Drag down + arrow', 'Drop through a platform'],
   ['Sword', 'Attack, three times for a combo'],
-  ['Spin', 'Cleave, hits all around you'],
+  ['Spin', 'Cleave, the big skill'],
 ] as const;
 
 export function PauseMenu({ onResume, onLeave }: Props) {

@@ -1,23 +1,37 @@
 import type { ComboHit, HitboxDefinition, SkillDefinition } from '@astraria/shared';
 
+/** One moment in an attack that can hit. */
+export interface Strike {
+  /** Position in the attack: 0 is the first strike. */
+  index: number;
+  /** Counts from the end of the startup. */
+  atMs: number;
+  hitbox: HitboxDefinition;
+  damageCoefficient: number;
+}
+
 /** Combo hits and skills in one shape. */
 export interface AttackSpec {
   id: string;
   startupMs: number;
+  /** From the start of the first strike to the end of the last one. */
+  activeMs: number;
   recoveryMs: number;
   cancelFromMs: number;
-  damageCoefficient: number;
   maxTargets: number;
   lungeSpeed: number;
   animationId: string;
   vfxId: string;
-  hitbox: HitboxDefinition;
+  protectsUser: boolean;
+  strikes: readonly Strike[];
 }
 
 export interface ActiveAttack {
   spec: AttackSpec;
   elapsedMs: number;
-  /** Everyone already hit. One attack hits each target once. */
+  /** The strike that hitIds belongs to. */
+  strikeIndex: number;
+  /** Everyone already hit by this strike. One strike hits each target once. */
   hitIds: string[];
 }
 
@@ -28,39 +42,61 @@ function findHitbox(hitboxes: readonly HitboxDefinition[], id: string): HitboxDe
 }
 
 export function specFromComboHit(hit: ComboHit, hitboxes: readonly HitboxDefinition[]): AttackSpec {
-  const { hitboxId, ...rest } = hit;
-  return { ...rest, hitbox: findHitbox(hitboxes, hitboxId) };
+  const { hitboxId, damageCoefficient, ...rest } = hit;
+  const hitbox = findHitbox(hitboxes, hitboxId);
+  return {
+    ...rest,
+    activeMs: hitbox.activeMs,
+    protectsUser: false,
+    strikes: [{ index: 0, atMs: 0, hitbox, damageCoefficient }],
+  };
 }
 
 export function specFromSkill(
   skill: SkillDefinition,
   hitboxes: readonly HitboxDefinition[],
 ): AttackSpec {
-  const hitbox = findHitbox(hitboxes, skill.hitboxId);
+  const { hitboxId, damageCoefficient } = skill;
+  const strikes = [{ atMs: 0, hitboxId, damageCoefficient }, ...skill.followUps].map(
+    ({ hitboxId: id, ...strike }, index) => ({
+      ...strike,
+      index,
+      hitbox: findHitbox(hitboxes, id),
+    }),
+  );
+  const activeMs = Math.max(...strikes.map(({ atMs, hitbox }) => atMs + hitbox.activeMs));
   return {
     id: skill.id,
     startupMs: skill.castTimeMs,
+    activeMs,
     recoveryMs: skill.recoveryMs,
-    cancelFromMs: skill.castTimeMs + hitbox.activeMs + skill.recoveryMs, // skills cannot be cut short
-    damageCoefficient: skill.damageCoefficient,
+    cancelFromMs: skill.castTimeMs + activeMs + skill.recoveryMs, // skills cannot be cut short
     maxTargets: skill.maxTargets,
     lungeSpeed: 0,
     animationId: skill.animationId,
     vfxId: skill.vfxId,
-    hitbox,
+    protectsUser: skill.protectsUser,
+    strikes,
   };
 }
 
 export const attackDurationMs = (spec: AttackSpec) =>
-  spec.startupMs + spec.hitbox.activeMs + spec.recoveryMs;
+  spec.startupMs + spec.activeMs + spec.recoveryMs;
+
+/** The strikes that were active at any time between two moments of an attack. */
+export function strikesBetween(spec: AttackSpec, fromMs: number, toMs: number): Strike[] {
+  return spec.strikes.filter(({ atMs, hitbox }) => {
+    const start = spec.startupMs + atMs;
+    return toMs > start && fromMs < start + hitbox.activeMs;
+  });
+}
 
 /**
- * Moves the attack forward. Returns true if any part of this step was inside the active window, so
- * even a very long step cannot jump over a short hit.
+ * Moves the attack forward and returns the strikes that can hit now. Looks at the whole step, so even
+ * a very long step cannot jump over a short strike.
  */
-export function advanceAttack(attack: ActiveAttack, stepMs: number): boolean {
+export function advanceAttack(attack: ActiveAttack, stepMs: number): Strike[] {
   const from = attack.elapsedMs;
   attack.elapsedMs += stepMs;
-  const { startupMs, hitbox } = attack.spec;
-  return attack.elapsedMs > startupMs && from < startupMs + hitbox.activeMs;
+  return strikesBetween(attack.spec, from, attack.elapsedMs);
 }

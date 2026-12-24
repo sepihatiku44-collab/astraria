@@ -57,6 +57,8 @@ it('skillDefinitionSchema rejects negative damage', () => {
     recoveryMs: 200,
     hitboxId: 'cleave',
     damageCoefficient: 1.8,
+    followUps: [],
+    protectsUser: false,
     maxTargets: 4,
     statusEffectIds: [],
     animationId: 'warrior-cleave',

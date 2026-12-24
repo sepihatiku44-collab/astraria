@@ -13,6 +13,7 @@ import {
   hitboxes,
   mossling,
   sunleafMeadow,
+  heroAssets,
   sunleafMeadowAssets,
   warrior,
 } from '@astraria/content';
@@ -23,7 +24,7 @@ type Atlas = { frames: Record<string, { frame: { w: number; h: number } }> };
 
 // Add every new piece of content here
 const maps = [sunleafMeadow];
-const manifests = [sunleafMeadowAssets, actorAssets];
+const manifests = [sunleafMeadowAssets, actorAssets, heroAssets];
 const classes = [warrior];
 const skills = [cleave];
 const enemies = [mossling];

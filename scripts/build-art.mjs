@@ -11,7 +11,7 @@ if (!tool) {
 }
 const out = mkdtempSync(join(tmpdir(), 'astraria-art-'));
 try {
-  for (const atlas of ['sunleaf-meadow', 'actors']) {
+  for (const atlas of ['sunleaf-meadow', 'actors', 'heroes']) {
     const source = `assets-source/${atlas}.px.js`;
     const cli = join(resolve(tool), 'bin/pxl.js');
     execFileSync('node', [cli, 'build', source, '--out', out, '--no-preview'], {

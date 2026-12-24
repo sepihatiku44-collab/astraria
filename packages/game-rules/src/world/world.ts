@@ -7,7 +7,7 @@ import type {
 } from '@astraria/shared';
 import { rollDamage } from '../damage';
 import { createRandom, nextRandom, type Random } from '../random';
-import { specFromComboHit, specFromSkill } from './attack';
+import { specFromComboHit, specFromSkill, type Strike } from './attack';
 import { bodyBox } from './body';
 import { createEnemy, DEFEATED_MS, hurtEnemy, stepEnemy, type Enemy } from './enemy';
 import type { Emit, GameEvent } from './events';
@@ -142,7 +142,9 @@ export function stepWorld(world: World, input: PlayerInput, seconds: number): Ga
     emit({ type: 'player-respawned' });
   }
   const { player } = world;
-  if (stepPlayer(player, world.kit, world.map, input, seconds, emit)) playerHits(world, emit);
+  for (const strike of stepPlayer(player, world.kit, world.map, input, seconds, emit)) {
+    playerHits(world, strike, emit);
+  }
   updateCombo(player);
 
   const target = canBeTargeted(world) ? player.body : null;
@@ -177,13 +179,21 @@ function middleOf(a: Box, b: Box): { x: number; y: number } {
   return { x: middle(a.x, a.width, b.x, b.width), y: middle(a.y, a.height, b.y, b.height) };
 }
 
-function playerHits(world: World, emit: Emit) {
+function playerHits(world: World, strike: Strike, emit: Emit) {
   const { player, kit } = world;
   // The attack may have ended in this very step. Then there is nothing left to do.
   const attack = player.attack;
   if (!attack) return;
+  if (attack.strikeIndex !== strike.index) {
+    attack.strikeIndex = strike.index;
+    attack.hitIds = [];
+  }
   const { spec, hitIds } = attack;
-  const area = placeBox(spec.hitbox, player.body, player.facing);
+  const area = placeBox(strike.hitbox, player.body, player.facing);
+  // A combo pushes everyone one way. A strike to both sides pushes away from the player.
+  const bothSides = -strike.hitbox.x > strike.hitbox.width / 4;
+  const isBehind = (enemy: Enemy) =>
+    bothSides && (enemy.body.x - player.body.x) * player.facing < 0;
   const near = (enemy: Enemy) => Math.abs(enemy.body.x - player.body.x);
   const targets = world.enemies
     .filter((enemy) => enemy.state !== 'defeated' && !hitIds.includes(enemy.id))
@@ -197,27 +207,27 @@ function playerHits(world: World, emit: Emit) {
     const { damage, critical } = rollDamage(
       {
         attack: stats.attack,
-        coefficient: spec.damageCoefficient,
+        coefficient: strike.damageCoefficient,
         defense: enemy.definition.stats.defense,
         criticalChance: stats.criticalChance,
       },
       world.random,
     );
-    const { staggerMs, poiseDamage, knockback } = spec.hitbox;
+    const { staggerMs, poiseDamage, knockback } = strike.hitbox;
     const point = middleOf(area, bodyBox(enemy.body));
     emit({
       type: 'hit',
       attackerId: PLAYER_ID,
       targetId: enemy.id,
       attackId: spec.id,
+      strike: strike.index,
       damage,
       critical,
       ...point,
     });
-    // Always away from the attacker's front, so a combo pushes enemies one way
     const defeated = hurtEnemy(enemy, {
       damage,
-      direction: player.facing,
+      direction: isBehind(enemy) ? (player.facing === 1 ? -1 : 1) : player.facing,
       staggerMs,
       poiseDamage,
       knockback,
@@ -249,6 +259,7 @@ function enemyHits(world: World, enemy: Enemy, emit: Emit) {
     attackerId: enemy.id,
     targetId: PLAYER_ID,
     attackId: enemy.definition.attack.id,
+    strike: 0,
     damage,
     critical,
     ...middleOf(area, target),

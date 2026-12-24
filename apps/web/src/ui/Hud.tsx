@@ -1,4 +1,4 @@
-import { sunleafMeadow } from '@astraria/content';
+import { sunleafMeadow, warrior } from '@astraria/content';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { GameHandle } from '../game/create-game';
 import { PixelPicture } from './PixelPicture';
@@ -22,7 +22,7 @@ export function Hud({ game, paused, onPause }: Props) {
 
   return (
     <div className="hud" inert={paused}>
-      <section className="vitals" aria-label="Warrior">
+      <section className="vitals" aria-label={warrior.name}>
         <PixelPicture frame="portrait" scale={1.5} />
         <div>
           <Bar name="HP" value={hud.hp} max={hud.maxHp} />

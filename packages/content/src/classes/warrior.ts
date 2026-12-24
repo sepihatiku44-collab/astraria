@@ -1,9 +1,9 @@
 import type { ClassDefinition } from '@astraria/shared';
 
-/** Close-range bruiser with a greatsword. All numbers are a first guess and need playtesting. */
+/** Close-range fighter, drawn as the Vanguard with sword and shield. All numbers are a first guess and need playtesting. */
 export const warrior: ClassDefinition = {
   id: 'warrior',
-  name: 'Warrior',
+  name: 'Vanguard',
   body: { width: 18, height: 38 },
   stats: {
     maxHp: 120,

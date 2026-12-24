@@ -5,6 +5,8 @@ type EventBody =
       attackerId: string;
       targetId: string;
       attackId: string;
+      /** Which strike of the attack it was, from 0. */
+      strike: number;
       damage: number;
       critical: boolean;
       /** Middle of the hit, for effects. */

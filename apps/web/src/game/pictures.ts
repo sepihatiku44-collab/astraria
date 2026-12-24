@@ -1,8 +1,10 @@
-import { actorAssets, sunleafMeadowAssets } from '@astraria/content';
+import { actorAssets, heroAssets, sunleafMeadowAssets } from '@astraria/content';
 import type { AssetManifest, SpriteAsset } from '@astraria/shared';
 import type Phaser from 'phaser';
 import actorsData from '../assets/actors.json';
 import actorsUrl from '../assets/actors.png';
+import heroesData from '../assets/heroes.json';
+import heroesUrl from '../assets/heroes.png';
 import meadowData from '../assets/sunleaf-meadow.json';
 import meadowUrl from '../assets/sunleaf-meadow.png';
 
@@ -15,6 +17,7 @@ interface Atlas {
 const ATLASES: readonly Atlas[] = [
   { manifest: sunleafMeadowAssets, url: meadowUrl, data: meadowData },
   { manifest: actorAssets, url: actorsUrl, data: actorsData },
+  { manifest: heroAssets, url: heroesUrl, data: heroesData },
 ];
 
 export interface Picture extends SpriteAsset {
@@ -28,6 +31,7 @@ function index({ id, sprites }: AssetManifest): Map<string, Picture> {
 }
 const mapPictures = index(sunleafMeadowAssets);
 const actorPictures = index(actorAssets);
+const heroPictures = index(heroAssets);
 
 function get(pictures: Map<string, Picture>, id: string): Picture {
   const picture = pictures.get(id);
@@ -36,6 +40,7 @@ function get(pictures: Map<string, Picture>, id: string): Picture {
 }
 export const mapPicture = (id: string) => get(mapPictures, id);
 export const actorPicture = (id: string) => get(actorPictures, id);
+export const heroPicture = (id: string) => get(heroPictures, id);
 
 export function frameOf(picture: Picture, frame = 0): string {
   const name = picture.frames[frame];

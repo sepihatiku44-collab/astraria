@@ -20,18 +20,22 @@ export function TitleScreen({ loadState, onPlay }: Props) {
           </button>
         </div>
       ) : (
-        <div className="row">
-          <button type="button" onClick={onPlay} disabled={loadState === 'loading'}>
-            {loadState === 'loading' ? 'Loading…' : 'Play'}
-          </button>
-          {canUseFullscreen() && (
-            <button type="button" className="quiet" onClick={() => void toggleFullscreen()}>
-              Full screen
+        <div className="start">
+          <div className="row">
+            <button type="button" onClick={onPlay} disabled={loadState === 'loading'}>
+              {loadState === 'loading' ? 'Loading…' : 'Play'}
             </button>
-          )}
+            {canUseFullscreen() && (
+              <button type="button" className="quiet" onClick={() => void toggleFullscreen()}>
+                Full screen
+              </button>
+            )}
+          </div>
+          <p className="note">
+            Test build for one player. Only the Vanguard can be played, and nothing is saved.
+          </p>
         </div>
       )}
-      <p className="note">Early test build. You play alone and nothing is saved.</p>
     </main>
   );
 }
