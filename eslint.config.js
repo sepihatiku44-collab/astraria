@@ -15,7 +15,16 @@ const forbid = (files, patterns, message) => ({
 });
 
 export default tseslint.config(
-  { ignores: ['**/dist', 'legacy-roblox', 'playwright-report', 'test-results', '**/*.px.js'] },
+  {
+    ignores: [
+      '**/dist',
+      'legacy-roblox',
+      'playwright-report',
+      'test-results',
+      '**/*.px.js',
+      'supabase/functions',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   { files: ['**/*.mjs'], languageOptions: { globals: globals.node } },
