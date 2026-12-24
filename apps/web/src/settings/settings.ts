@@ -1,28 +1,16 @@
 /** Choices of this player on this device. Nothing here changes the rules of the game. */
-export type Action =
-  | 'left'
-  | 'right'
-  | 'down'
-  | 'jump'
-  | 'attack'
-  | 'skill-1'
-  | 'skill-2'
-  | 'interact'
-  | 'item-1'
-  | 'item-2'
-  | 'bag'
-  | 'journal';
+export type Action = 'up' | 'left' | 'down' | 'right' | 'attack' | 'skill-1' | 'interact';
 export type VolumeName = 'master' | 'music' | 'ambience' | 'sfx';
 /** auto = the game lowers it by itself on a slow device. */
 export const EFFECTS_QUALITIES = ['auto', 'low', 'medium', 'high'] as const;
 export type EffectsQuality = (typeof EFFECTS_QUALITIES)[number];
 
 export interface Settings {
-  /** The class that was played last. */
-  classId: string;
   /** 0 to 100 */
   volumes: Record<VolumeName, number>;
   effects: EffectsQuality;
+  /** How much the light of skills covers, in percent. Warnings on the ground never fade. */
+  effectOpacity: number;
   shake: boolean;
   flashes: boolean;
   /** Calmer camera, no blinking, no moving decoration. */
@@ -34,31 +22,27 @@ export interface Settings {
 }
 
 export const BUTTON_SIZE = { min: 80, max: 130 } as const;
+export const EFFECT_OPACITY = { min: 30, max: 100 } as const;
 
-/** Desktop defaults from GAME_DESIGN.md section 6. */
+/** Desktop defaults, near those of GAME_DESIGN.md section 15. */
 export const DEFAULT_KEYS: Settings['keys'] = {
+  up: ['KeyW', 'ArrowUp'],
   left: ['KeyA', 'ArrowLeft'],
-  right: ['KeyD', 'ArrowRight'],
   down: ['KeyS', 'ArrowDown'],
-  jump: ['Space'],
-  attack: ['KeyJ'],
+  right: ['KeyD', 'ArrowRight'],
+  attack: ['Space', 'KeyJ'],
   'skill-1': ['Digit1', 'KeyK'],
-  'skill-2': ['Digit2', 'KeyL'],
-  interact: ['KeyE'],
-  'item-1': ['Digit3'],
-  'item-2': ['Digit4'],
-  bag: ['KeyI'],
-  journal: ['KeyQ'],
+  interact: ['KeyE', 'KeyF'],
 };
 /** For a new action whose default key the player has already given to something else. */
-const SPARE_KEYS = ['KeyF', 'KeyR', 'KeyT', 'KeyG', 'KeyH', 'KeyB', 'KeyN', 'KeyM'];
+const SPARE_KEYS = ['KeyQ', 'KeyR', 'KeyT', 'KeyG', 'KeyH', 'KeyB', 'KeyN', 'KeyM'];
 export const ACTIONS = Object.keys(DEFAULT_KEYS) as Action[];
 
 export function defaultSettings(prefersReducedMotion: boolean): Settings {
   return {
-    classId: 'warrior',
     volumes: { master: 80, music: 60, ambience: 60, sfx: 80 },
     effects: 'auto',
+    effectOpacity: 100,
     shake: !prefersReducedMotion,
     flashes: !prefersReducedMotion,
     reducedMotion: prefersReducedMotion,
@@ -73,10 +57,6 @@ export function readSettings(saved: string | null, defaults: Settings): Settings
   const volumes = record(data.volumes);
   const { min, max } = BUTTON_SIZE;
   return {
-    classId:
-      typeof data.classId === 'string' && /^[a-z-]{2,30}$/.test(data.classId)
-        ? data.classId
-        : defaults.classId,
     volumes: {
       master: whole(volumes.master, 0, 100, defaults.volumes.master),
       music: whole(volumes.music, 0, 100, defaults.volumes.music),
@@ -84,6 +64,12 @@ export function readSettings(saved: string | null, defaults: Settings): Settings
       sfx: whole(volumes.sfx, 0, 100, defaults.volumes.sfx),
     },
     effects: EFFECTS_QUALITIES.find((quality) => quality === data.effects) ?? defaults.effects,
+    effectOpacity: whole(
+      data.effectOpacity,
+      EFFECT_OPACITY.min,
+      EFFECT_OPACITY.max,
+      defaults.effectOpacity,
+    ),
     shake: typeof data.shake === 'boolean' ? data.shake : defaults.shake,
     flashes: typeof data.flashes === 'boolean' ? data.flashes : defaults.flashes,
     reducedMotion:

@@ -72,7 +72,7 @@ try {
     const page = await context.newPage();
     await page.addInitScript(watchFrames);
     await page.addInitScript((id) => {
-      localStorage.setItem('astraria-settings', JSON.stringify({ classId: id, effects: 'high' }));
+      localStorage.setItem('aetheria-settings', JSON.stringify({ classId: id, effects: 'high' }));
     }, classId);
     await page.goto(ADDRESS);
     await page.getByRole('button', { name: 'Practice' }).click();

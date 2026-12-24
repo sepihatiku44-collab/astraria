@@ -10,7 +10,11 @@ interface Props {
 }
 
 /** What someone says, one part after the other. The world goes on behind it. */
-export function DialogueBox({ dialogue: { npcId, speaker, lines }, interactKeys, onDone }: Props) {
+export function DialogueBox({
+  dialogue: { npcId, speaker, role, lines },
+  interactKeys,
+  onDone,
+}: Props) {
   const [index, setIndex] = useState(0);
   const isLast = index >= lines.length - 1;
 
@@ -28,7 +32,9 @@ export function DialogueBox({ dialogue: { npcId, speaker, lines }, interactKeys,
     <section className="dialogue" role="dialog" aria-label={speaker}>
       <PixelPicture id={`portrait-${npcId}`} scale={2.5} />
       <div>
-        <h2>{speaker}</h2>
+        <h2>
+          {speaker} <small>{role}</small>
+        </h2>
         <p aria-live="polite">{lines[index]}</p>
       </div>
       <div className="row">

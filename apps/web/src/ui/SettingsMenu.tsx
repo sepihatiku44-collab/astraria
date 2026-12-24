@@ -5,6 +5,7 @@ import {
   BUTTON_SIZE,
   changeKey,
   DEFAULT_KEYS,
+  EFFECT_OPACITY,
   type Action,
   type EffectsQuality,
   type Settings,
@@ -34,18 +35,13 @@ const QUALITIES: [EffectsQuality, string][] = [
   ['high', 'High'],
 ];
 const ACTION_NAMES: Record<Action, string> = {
-  left: 'Move left',
-  right: 'Move right',
+  up: 'Up',
+  left: 'Left',
   down: 'Down',
-  jump: 'Jump',
+  right: 'Right',
   attack: 'Attack',
   'skill-1': 'Skill',
-  'skill-2': 'Ultimate',
-  interact: 'Talk, open, wake',
-  'item-1': 'HP potion',
-  'item-2': 'MP potion',
-  bag: 'Bag',
-  journal: 'Quests',
+  interact: 'Talk',
 };
 
 export function SettingsMenu({ settings, playSound, onClose }: Props) {
@@ -124,6 +120,12 @@ function PictureTab({ current, settings }: TabProps) {
           ))}
         </div>
       </fieldset>
+      <Slider
+        label="Strength of effects"
+        value={current.effectOpacity}
+        {...EFFECT_OPACITY}
+        onChange={(effectOpacity) => settings.change({ effectOpacity })}
+      />
       <Switch
         label="Screen shake"
         on={current.shake}

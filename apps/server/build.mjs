@@ -12,6 +12,6 @@ await build({
   format: 'esm',
   target: 'node22',
   sourcemap: true,
-  external: Object.keys(dependencies).filter((name) => !name.startsWith('@astraria/')),
+  external: Object.keys(dependencies).filter((name) => !name.startsWith('@aetheria/')),
   logLevel: 'info',
 });

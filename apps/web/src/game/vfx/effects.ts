@@ -1,7 +1,6 @@
 import type Phaser from 'phaser';
 import { DEPTH } from '../depth';
 import { DamageNumbers } from './damage-numbers';
-import { Ghosts } from './ghosts';
 import { LiveSprites } from './live-sprites';
 import { Motes } from './motes';
 import type { VfxQuality } from './quality';
@@ -11,14 +10,12 @@ import { ScreenLight } from './screen-light';
 export class Effects {
   readonly sprites: LiveSprites;
   readonly motes: Motes;
-  readonly ghosts: Ghosts;
   readonly numbers: DamageNumbers;
   readonly screen: ScreenLight;
 
-  constructor(scene: Phaser.Scene, quality: () => VfxQuality) {
-    this.sprites = new LiveSprites(scene, quality);
-    this.motes = new Motes(scene, quality);
-    this.ghosts = new Ghosts(scene, quality);
+  constructor(scene: Phaser.Scene, quality: () => VfxQuality, opacity: () => number) {
+    this.sprites = new LiveSprites(scene, quality, opacity);
+    this.motes = new Motes(scene, quality, opacity);
     this.numbers = new DamageNumbers(scene);
     this.screen = new ScreenLight(scene);
   }
@@ -31,7 +28,6 @@ export class Effects {
   clear() {
     this.sprites.clear();
     this.motes.clear();
-    this.ghosts.clear();
     this.numbers.clear();
     this.screen.clear();
   }
@@ -39,7 +35,6 @@ export class Effects {
   update(deltaMs: number) {
     this.sprites.update(deltaMs);
     this.motes.update(deltaMs);
-    this.ghosts.update(deltaMs);
     this.numbers.update(deltaMs);
     this.screen.update(deltaMs);
   }

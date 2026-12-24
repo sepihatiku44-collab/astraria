@@ -12,6 +12,8 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 
 const colours = (text) => text.split(' ').map((hex) => rgb(`#${hex}`));
 export const ELEMENTS = {
+  /** Light of the wells: sea-green outside, gold and white inside. */
+  lumen: colours('08304a 0c6484 14a8b4 48e0c8 b4fcc8 fff6a8 ffffff'),
   storm: colours('081040 12308c 1f62e0 4aa8ff a4e0ff f0fcff ffffff'),
   gold: colours('361604 7c4208 c87c14 f8b838 ffe684 fffbdc ffffff'),
   fire: colours('2a0612 7a1414 cc3a14 ff7a1c ffb83c fff09a ffffff'),

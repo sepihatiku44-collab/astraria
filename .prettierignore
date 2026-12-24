@@ -1,13 +1,11 @@
 node_modules
 dist
-dist-accounts
-supabase/functions
 coverage
 playwright-report
 test-results
 package-lock.json
-legacy-roblox
 GAME_DESIGN.md
-assets-source/*.px.js
+parked
 apps/web/src/assets
 packages/content/src/assets/atlases
+packages/content/src/maps/sunhaven-port.json

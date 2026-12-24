@@ -14,10 +14,11 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     // The size, touch and pixel density of real phones, in Chromium. This is not real Safari.
     { name: 'iphone', use: { ...devices['iPhone 14 landscape'], browserName: 'chromium' } },
+    { name: 'iphone-upright', use: { ...devices['iPhone 14'], browserName: 'chromium' } },
     { name: 'android', use: { ...devices['Pixel 7 landscape'] } },
   ],
   webServer: {
-    command: 'npm run preview -w @astraria/web',
+    command: 'npm run preview -w @aetheria/web',
     port: PORT,
     reuseExistingServer: !process.env.CI,
   },

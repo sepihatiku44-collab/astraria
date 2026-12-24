@@ -1,4 +1,3 @@
-import type { ParticlesCue } from '@astraria/shared';
 import type Phaser from 'phaser';
 import { DEPTH } from '../depth';
 import { frameOf, gamePicture, type Picture } from '../pictures';
@@ -32,24 +31,30 @@ const between = (from: number, to: number) => from + (to - from) * Math.random()
 export const pick = <T>(list: readonly T[]): T =>
   list[Math.floor(Math.random() * list.length)] as T;
 
-type Shape = Pick<ParticlesCue, 'spriteIds' | 'pattern' | 'speed' | 'lifeMs' | 'gravity'>;
+/** How a group of small lights flies. */
+export interface MoteShape {
+  spriteIds: readonly string[];
+  pattern: 'burst' | 'fountain' | 'ahead' | 'gather' | 'rise' | 'fall';
+  /** Pixels per second, from and to. */
+  speed: readonly [number, number];
+  lifeMs: readonly [number, number];
+  gravity: number;
+}
 
-/** One small light of a cue, at a place. */
-export function moteFrom(cue: Shape, x: number, y: number, facing: -1 | 1): Mote {
+/** One small light of a group. angle: the way of "ahead", in radians. */
+export function moteFrom(cue: MoteShape, x: number, y: number, angle = 0): Mote {
   const speed = between(...cue.speed);
   const lifeMs = between(...cue.lifeMs);
   const mote = { spriteId: pick(cue.spriteIds), x, y, vx: 0, vy: 0, lifeMs, sway: 0 };
-  const fly = (angle: number) => ({ vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed });
+  const fly = (way: number) => ({ vx: Math.cos(way) * speed, vy: Math.sin(way) * speed });
   const { gravity } = cue;
   switch (cue.pattern) {
     case 'burst':
       return { ...mote, gravity, ...fly(between(0, Math.PI * 2)) };
     case 'fountain':
       return { ...mote, gravity, ...fly(-Math.PI * between(0.06, 0.94)) };
-    case 'ahead': {
-      const { vx, vy } = fly(between(-0.75, 0.55));
-      return { ...mote, gravity, vx: vx * facing, vy };
-    }
+    case 'ahead':
+      return { ...mote, gravity, ...fly(angle + between(-1.1, 1.1)) };
     case 'gather': {
       // Starts so far away that it reaches the middle at the end of its life
       const { vx, vy } = fly(between(0, Math.PI * 2));
@@ -59,7 +64,7 @@ export function moteFrom(cue: Shape, x: number, y: number, facing: -1 | 1): Mote
     case 'rise':
       return { ...mote, gravity, vx: between(-14, 14), vy: -speed };
     case 'fall':
-      return { ...mote, gravity, vx: between(-26, 10) * facing, vy: speed, sway: between(4, 13) };
+      return { ...mote, gravity, vx: between(-30, -6), vy: speed, sway: between(4, 13) };
   }
 }
 
@@ -70,6 +75,7 @@ export class Motes {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly quality: () => VfxQuality,
+    private readonly opacity: () => number,
   ) {}
 
   get count(): number {
@@ -91,6 +97,7 @@ export class Motes {
     live.sprite
       .setTexture(picture.texture, frameOf(picture))
       .setPosition(Math.round(mote.x), Math.round(mote.y))
+      .setAlpha(this.opacity())
       .setVisible(true);
   }
 
@@ -109,7 +116,7 @@ export class Motes {
         continue;
       }
       const seconds = live.ageMs / 1000;
-      const count = picture.frames.length;
+      const count = picture.frames;
       const frame =
         mote.lifeMs > LONG_LIFE_MS && progress < 0.85
           ? Math.floor(seconds * (picture.frameRate ?? 1)) % (count - 1)

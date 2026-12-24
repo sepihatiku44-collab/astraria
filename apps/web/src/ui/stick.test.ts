@@ -2,16 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { readStick, STICK_RADIUS } from './stick';
 
 describe('readStick', () => {
-  it('ignores a finger that only rests', () => expect(readStick(6, -5).actions).toEqual([]));
-  it('runs to both sides, also when the finger slides up or a little down', () => {
-    expect(readStick(30, 0).actions).toEqual(['right']);
-    expect(readStick(-30, -25).actions).toEqual(['left']);
-    expect(readStick(40, 35).actions).toEqual(['right']);
+  it('ignores a finger that only rests', () =>
+    expect(readStick(5, -5)).toMatchObject({ moveX: 0, moveY: 0 }));
+
+  it('goes every way, with full speed before the edge', () => {
+    expect(readStick(40, 0)).toMatchObject({ moveX: 1, moveY: 0 });
+    const { moveX, moveY } = readStick(-30, 30);
+    expect(Math.hypot(moveX, moveY)).toBeCloseTo(1);
+    expect(moveX).toBeCloseTo(-moveY);
   });
-  it('points down only when it is clearly down', () => {
-    expect(readStick(5, 40).actions).toEqual(['down']);
-    expect(readStick(0, 14).actions).toEqual([]);
+
+  it('walks slowly when it is pushed a little', () => {
+    const { moveY } = readStick(0, 15);
+    expect(moveY).toBeGreaterThan(0.3);
+    expect(moveY).toBeLessThan(0.6);
   });
+
   it('keeps the knob inside the ring', () => {
     const { x, y } = readStick(300, -400);
     expect(Math.hypot(x, y)).toBeCloseTo(STICK_RADIUS);

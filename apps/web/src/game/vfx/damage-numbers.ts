@@ -14,7 +14,7 @@ interface DamageNumber {
   ageMs: number;
 }
 
-export type NumberStyle = 'digit' | 'digit-critical' | 'digit-hurt' | 'digit-heal';
+export type NumberStyle = 'digit' | 'digit-critical' | 'digit-hurt';
 
 /** Numbers over someone who was hit or healed. The same at every quality. */
 export class DamageNumbers {
@@ -22,7 +22,7 @@ export class DamageNumbers {
 
   constructor(private readonly scene: Phaser.Scene) {}
 
-  /** scale 2 is for the last blow of an ultimate. */
+  /** scale 2 is for critical hits. */
   add(value: number, x: number, y: number, style: NumberStyle, scale: 1 | 2 = 1) {
     let entry = this.pool.find(({ ageMs }) => ageMs >= NUMBER_MS);
     if (!entry) {
@@ -31,7 +31,6 @@ export class DamageNumbers {
       this.pool.push(entry);
     }
     const names = [...String(value)];
-    if (style === 'digit-heal') names.unshift('plus');
     entry.x = x - ((names.length - 1) * DIGIT_WIDTH * scale) / 2;
     entry.y = y;
     entry.scale = scale;

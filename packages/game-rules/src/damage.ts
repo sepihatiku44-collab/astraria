@@ -3,26 +3,25 @@ import { nextRandom, type Random } from './random';
 export const CRITICAL_MULTIPLIER = 1.5;
 /** Damage varies by at most this much up or down. */
 export const DAMAGE_VARIANCE = 0.08;
+/** How much of the defense is taken off the damage. */
+export const MITIGATION_FACTOR = 0.6;
 
 export interface DamageInput {
-  attack: number;
+  power: number;
   coefficient: number;
   defense: number;
   criticalChance: number;
+  /** 1 = neutral. Elements do not exist yet, so everything is neutral. */
+  elementalModifier?: number;
 }
 
-/**
- * attack x coefficient, reduced by defense, then critical and a small variance.
- * 100 defense halves damage and more defense never reaches zero. Every hit does at least 1.
- * Elemental resistance joins this formula when elements exist.
- */
+/** The prototype formula of GAME_DESIGN.md section 5, and critical hits. */
 export function rollDamage(
-  input: DamageInput,
+  { power, coefficient, defense, criticalChance, elementalModifier = 1 }: DamageInput,
   random: Random,
 ): { damage: number; critical: boolean } {
-  const critical = nextRandom(random) < input.criticalChance;
+  const critical = nextRandom(random) < criticalChance;
   const variance = 1 + (nextRandom(random) * 2 - 1) * DAMAGE_VARIANCE;
-  const base = input.attack * input.coefficient * (100 / (100 + input.defense));
-  const damage = base * (critical ? CRITICAL_MULTIPLIER : 1) * variance;
-  return { damage: Math.max(1, Math.round(damage)), critical };
+  const base = (power * coefficient - defense * MITIGATION_FACTOR) * elementalModifier * variance;
+  return { damage: Math.max(1, Math.floor(base * (critical ? CRITICAL_MULTIPLIER : 1))), critical };
 }

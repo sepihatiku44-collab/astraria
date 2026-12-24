@@ -1,5 +1,5 @@
-import { sounds } from '@astraria/content';
-import type { SoundAsset } from '@astraria/shared';
+import { sounds } from '@aetheria/content';
+import type { SoundAsset } from '@aetheria/shared';
 import type { VolumeName } from '../settings/settings';
 import { soundUrls } from './sound-files';
 

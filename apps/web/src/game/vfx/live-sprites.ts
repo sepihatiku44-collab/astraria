@@ -9,7 +9,6 @@ export interface SpriteOrder {
   spriteId: string;
   x: number;
   y: number;
-  facing: -1 | 1;
   depth: number;
   additive: boolean;
   scale: number;
@@ -32,7 +31,6 @@ interface LiveSprite {
 }
 
 const DEFAULTS: Omit<SpriteOrder, 'spriteId' | 'x' | 'y' | 'depth'> = {
-  facing: 1,
   additive: true,
   scale: 1,
   alpha: 1,
@@ -50,6 +48,7 @@ export class LiveSprites {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly quality: () => VfxQuality,
+    private readonly opacity: () => number,
   ) {}
 
   get count(): number {
@@ -70,12 +69,11 @@ export class LiveSprites {
     live.ageMs = 0;
     live.endMs =
       order.holdMs === null
-        ? (picture.frames.length / (picture.frameRate ?? 12)) * 1000
+        ? (picture.frames / (picture.frameRate ?? 12)) * 1000
         : order.holdMs + order.fadeOutMs;
     live.sprite
       .setTexture(picture.texture, frameOf(picture))
       .setOrigin(picture.pivot.x, picture.pivot.y)
-      .setFlipX(order.facing === -1)
       .setBlendMode(order.additive ? 'ADD' : 'NORMAL')
       .setDepth(order.depth)
       .setScale(order.scale)
@@ -106,16 +104,16 @@ export class LiveSprites {
   }
 
   private draw({ sprite, picture, order, ageMs, endMs }: LiveSprite) {
-    const { anchor, velocity, facing, fadeInMs, fadeOutMs } = order;
+    const { anchor, velocity, fadeInMs, fadeOutMs } = order;
     const seconds = ageMs / 1000;
-    const frame = Math.floor(seconds * (picture.frameRate ?? 0)) % picture.frames.length;
+    const frame = Math.floor(seconds * (picture.frameRate ?? 0)) % picture.frames;
     const fadeIn = fadeInMs > 0 ? Math.min(1, ageMs / fadeInMs) : 1;
     const fadeOut = fadeOutMs > 0 ? Math.min(1, (endMs - ageMs) / fadeOutMs) : 1;
     sprite
       .setFrame(frameOf(picture, frame))
-      .setAlpha(order.alpha * fadeIn * fadeOut)
+      .setAlpha(order.alpha * this.opacity() * fadeIn * fadeOut)
       .setPosition(
-        Math.round((anchor?.x ?? 0) + order.x + facing * velocity.x * seconds),
+        Math.round((anchor?.x ?? 0) + order.x + velocity.x * seconds),
         Math.round((anchor?.y ?? 0) + order.y + velocity.y * seconds),
       );
   }

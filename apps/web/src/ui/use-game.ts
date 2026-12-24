@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { GameHandle } from '../game/create-game';
 import type { SettingsStore } from '../settings/settings-store';
-import { loadCharacterPages, loadPlayPage } from './pages';
 
 export type LoadState = 'loading' | 'ready' | 'error';
 
@@ -10,8 +9,6 @@ interface GameState {
   loadState: LoadState;
   /** Set once everything is loaded. */
   game: GameHandle | null;
-  /** Something that the game needs could not be loaded later on. */
-  fail(error: unknown): void;
 }
 
 /** Creates the game once and removes it again with the page. */
@@ -26,10 +23,9 @@ export function useGame(settings: SettingsStore): GameState {
     const fail = () => {
       if (!cancelled) setFailed(true);
     };
-    // Phaser is large, so it loads after the title is already on screen. The other pages come with
-    // it, so nobody waits for them later.
-    Promise.all([import('../game/create-game'), loadPlayPage(), loadCharacterPages()])
-      .then(([{ createGame }]) => {
+    // Phaser is large, so it loads after the title is already on screen
+    import('../game/create-game')
+      .then(({ createGame }) => {
         if (cancelled || !containerRef.current) return;
         handle = createGame(containerRef.current, {
           settings,
@@ -50,10 +46,5 @@ export function useGame(settings: SettingsStore): GameState {
     };
   }, [settings]);
 
-  const fail = useCallback((error: unknown) => {
-    console.error(error);
-    setFailed(true);
-  }, []);
-
-  return { fail, containerRef, loadState: failed ? 'error' : game ? 'ready' : 'loading', game };
+  return { containerRef, loadState: failed ? 'error' : game ? 'ready' : 'loading', game };
 }

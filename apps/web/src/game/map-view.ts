@@ -1,119 +1,128 @@
-import type { MapDefinition } from '@astraria/shared';
+import type { MapDefinition } from '@aetheria/shared';
 import type Phaser from 'phaser';
-import { DEPTH } from './depth';
-import { frameOf, mapPicture } from './pictures';
-import { buildTerrain } from './terrain';
+import { DEPTH, standingDepth } from './depth';
+import { frameOf, gamePicture, GROUND_KEY, WATER_KEY, type Picture } from './pictures';
+import type { Effects } from './vfx/effects';
+import { moteFrom, type MoteShape } from './vfx/motes';
+import type { VfxQuality } from './vfx/quality';
 
-interface Background {
-  strip: Phaser.GameObjects.Blitter;
-  frame: string;
-  width: number;
-  parallax: number;
+interface PropView {
+  propId: string;
+  picture: Picture;
+  image: Phaser.GameObjects.Image;
 }
 
-/** Draws one map from its data. It has no game rules. */
+/** Tall things that would hide the hero. */
+const HIDING = /^(tree|palm|cottage|stall|garden-gate)/;
+const SEE_THROUGH = 0.42;
+const FADE_PER_SECOND = 4;
+
+const PETALS: MoteShape = {
+  spriteIds: ['mote-petal'],
+  pattern: 'fall',
+  speed: [14, 26],
+  lifeMs: [2600, 4200],
+  gravity: 0,
+};
+const WELL_LIGHTS: MoteShape = {
+  spriteIds: ['mote-lumen', 'mote-gem'],
+  pattern: 'rise',
+  speed: [12, 30],
+  lifeMs: [1100, 2100],
+  gravity: 0,
+};
+
+/** The ground, the water and everything that stands on the map. */
 export class MapView {
-  private readonly backgrounds: Background[] = [];
-  private readonly animated: Phaser.GameObjects.Sprite[] = [];
-  private readonly flying: Phaser.GameObjects.Sprite[] = [];
+  private readonly waters: Phaser.GameObjects.TileSprite[];
+  private readonly props: PropView[];
+  private readonly glows: Phaser.GameObjects.Image[] = [];
+  private readonly petalTrees: { x: number; y: number }[];
+  private readonly wells: { x: number; y: number }[];
+  private timeMs = 0;
+  private nextMoteMs = 0;
 
   constructor(
-    private readonly scene: Phaser.Scene,
-    private readonly map: MapDefinition,
+    scene: Phaser.Scene,
+    map: MapDefinition,
+    private readonly effects: Effects,
   ) {
-    this.createBackgrounds();
-    map.decorations.forEach((item, index) => {
-      const picture = mapPicture(item.assetId);
+    const width = (map.ground[0]?.length ?? 0) * map.tileSize;
+    const height = map.ground.length * map.tileSize;
+    const water = (alpha: number) =>
+      scene.add
+        .tileSprite(0, 0, width, height, WATER_KEY)
+        .setOrigin(0)
+        .setDepth(DEPTH.water)
+        .setAlpha(alpha);
+    // Two layers that move against each other make waves that never repeat
+    this.waters = [water(1), water(0.35).setBlendMode('ADD')];
+    scene.add.image(0, 0, GROUND_KEY).setOrigin(0).setDepth(DEPTH.ground);
+    this.props = map.props.map(({ propId, x, y }) => {
+      const picture = gamePicture(`prop-${propId}`);
       const image = scene.add
-        .sprite(item.x, item.y, picture.texture, frameOf(picture))
+        .image(x, y, picture.texture, frameOf(picture))
         .setOrigin(picture.pivot.x, picture.pivot.y)
-        .setScrollFactor(item.parallax, 1)
-        .setDepth(item.layer === 'front' ? DEPTH.foreground : DEPTH.decoration);
-      if (picture.frameRate !== null) {
-        image.play({
-          key: this.animation(item.assetId),
-          startFrame: index % picture.frames.length,
-        });
-        this.animated.push(image);
+        .setDepth(standingDepth(y));
+      return { propId, picture, image };
+    });
+    const placesOf = (id: string) => map.props.filter(({ propId }) => propId === id);
+    this.petalTrees = placesOf('tree-blossom');
+    this.wells = placesOf('lumen-well');
+    const glow = (id: string, x: number, y: number, scale: number) => {
+      const picture = gamePicture(id);
+      this.glows.push(
+        scene.add
+          .image(x, y, picture.texture, frameOf(picture))
+          .setBlendMode('ADD')
+          .setScale(scale)
+          .setDepth(DEPTH.effect - 1),
+      );
+    };
+    for (const { x, y } of placesOf('lamp')) glow('lamp-glow', x, y - 54, 0.8);
+    for (const { x, y } of this.wells) glow('lumen-glow', x, y - 44, 1.7);
+  }
+
+  /** hero = the feet of the player, view = what the camera shows. */
+  update(deltaMs: number, hero: { x: number; y: number }, quality: VfxQuality, calm: boolean) {
+    this.timeMs += deltaMs;
+    const seconds = this.timeMs / 1000;
+    const [front, back] = this.waters;
+    front?.setTilePosition(Math.round(seconds * 5), Math.round(seconds * 3));
+    back
+      ?.setTilePosition(Math.round(-seconds * 4) + 40, Math.round(seconds * 6))
+      .setVisible(quality.extras);
+    for (const { propId, picture, image } of this.props) {
+      if (picture.frames > 1) {
+        const frame = Math.floor(seconds * (picture.frameRate ?? 1)) % picture.frames;
+        image.setFrame(frameOf(picture, frame));
       }
-      if (item.motion === 'flutter') this.flutter(image, index % 7);
-    });
-
-    // One Blitter draws every tile in a single batch
-    const terrain = scene.add
-      .blitter(0, 0, mapPicture(`${map.tilesets.ground}-deep`).texture)
-      .setDepth(DEPTH.terrain);
-    for (const tile of buildTerrain(map)) {
-      terrain.create(tile.x, tile.y, frameOf(mapPicture(tile.assetId)));
+      if (!HIDING.test(propId)) continue;
+      // Behind it: above its foot, below its top, and not beside it
+      const hides =
+        hero.y < image.y &&
+        hero.y > image.y - image.height * image.originY + 14 &&
+        Math.abs(hero.x - image.x) < image.width * 0.42;
+      const target = hides ? SEE_THROUGH : 1;
+      const step = (FADE_PER_SECOND * deltaMs) / 1000;
+      if (image.alpha < target) image.setAlpha(Math.min(target, image.alpha + step));
+      else if (image.alpha > target) image.setAlpha(Math.max(target, image.alpha - step));
     }
-  }
-
-  /** Grass and crystals stand still, and butterflies are gone, when moves is false. */
-  setLiving(moves: boolean) {
-    for (const sprite of this.animated) {
-      if (moves) sprite.anims.resume();
-      else sprite.anims.pause();
+    const pulse = calm ? 0.8 : 0.8 + 0.12 * Math.sin(seconds * 2);
+    for (const image of this.glows) image.setAlpha(pulse);
+    if (calm || !quality.livingDecoration) return;
+    this.nextMoteMs -= deltaMs;
+    if (this.nextMoteMs > 0) return;
+    this.nextMoteMs = 170;
+    const near = ({ x, y }: { x: number; y: number }) =>
+      Math.abs(x - hero.x) < 400 && Math.abs(y - hero.y) < 320;
+    const spread = (size: number) => (Math.random() - 0.5) * size;
+    for (const { x, y } of this.wells.filter(near)) {
+      this.effects.motes.add(moteFrom(WELL_LIGHTS, x + spread(56), y - 20 + spread(12)));
     }
-    for (const sprite of this.flying) sprite.setVisible(moves);
-  }
-
-  /** Adds copies when the screen gets wider. */
-  layout(viewWidth: number) {
-    for (const { strip, frame, width } of this.backgrounds) {
-      const copies = Math.ceil(viewWidth / width) + 1;
-      for (let i = strip.children.length; i < copies; i++) strip.create(i * width, 0, frame);
+    for (const { x, y } of this.petalTrees.filter(near)) {
+      if (Math.random() > 0.3) continue;
+      this.effects.motes.add(moteFrom(PETALS, x + spread(70), y - 50 + spread(30)));
     }
-  }
-
-  scrollTo(cameraX: number) {
-    for (const { strip, width, parallax } of this.backgrounds) {
-      strip.x = -(Math.round(cameraX * parallax) % width);
-    }
-  }
-
-  /**
-   * Each layer is a row of copies that slides and wraps around. Phaser's TileSprite is not used:
-   * it resizes pictures to a power of two first, which blurs pixel art.
-   */
-  private createBackgrounds() {
-    // The hills stand a little behind the lowest ground, the sky reaches the bottom
-    const horizon = Math.max(...this.map.solids.map(({ y }) => y)) - 24;
-    for (const { assetId, parallax } of this.map.backgroundLayers) {
-      const picture = mapPicture(assetId);
-      const bottom = picture.height >= this.map.height ? this.map.height : horizon;
-      const strip = this.scene.add
-        .blitter(0, bottom - picture.height, picture.texture)
-        .setScrollFactor(0, 1)
-        .setDepth(DEPTH.background);
-      this.backgrounds.push({ strip, frame: frameOf(picture), width: picture.width, parallax });
-    }
-  }
-
-  private animation(assetId: string): string {
-    const { texture, frames, frameRate } = mapPicture(assetId);
-    const key = `map-${assetId}`;
-    if (!this.scene.anims.exists(key)) {
-      this.scene.anims.create({
-        key,
-        frames: frames.map((frame) => ({ key: texture, frame })),
-        frameRate: frameRate ?? 1,
-        repeat: -1,
-      });
-    }
-    return key;
-  }
-
-  /** Flies slowly around its place. */
-  private flutter(sprite: Phaser.GameObjects.Sprite, index: number) {
-    this.flying.push(sprite);
-    const { x, y } = sprite;
-    const loop = { targets: sprite, yoyo: true, repeat: -1 };
-    this.scene.tweens.add({ ...loop, x: x + 70, duration: 5200 });
-    this.scene.tweens.add({
-      ...loop,
-      y: y - 30,
-      duration: 1300 + index * 170,
-      ease: 'Sine.easeInOut',
-    });
   }
 }

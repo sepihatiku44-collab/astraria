@@ -1,222 +1,139 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { assetManifests, npcs, props, startContent } from '@aetheria/content';
 import {
-  assetManifestSchema,
   classDefinitionSchema,
-  enemyDefinitionSchema,
-  hitboxDefinitionSchema,
   mapDefinitionSchema,
-  skillDefinitionSchema,
-  vfxDefinitionSchema,
-  type AssetManifest,
-  type VfxCue,
-} from '@astraria/shared';
-import {
-  actorAssets,
-  classes,
-  commonVfxAssets,
-  heroAssets,
-  hitboxes,
-  iconAssets,
-  enemies,
-  skills,
-  sounds,
-  storyAssets,
-  sunleafMeadow,
-  sunleafMeadowAssets,
-  vfx,
-  vfxAssets,
-} from '@astraria/content';
+  monsterDefinitionSchema,
+  npcDefinitionSchema,
+  propDefinitionSchema,
+} from '@aetheria/shared';
+import { createWorld, isBlocked, npcInReach, TALK_RANGE } from '@aetheria/game-rules';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const ASSET_FOLDER = 'apps/web/src/assets';
+const { map, hero, monsters } = startContent;
+const pictures = new Map(
+  assetManifests.flatMap(({ sprites }) => sprites.map((sprite) => [sprite.id, sprite] as const)),
+);
+const atlases = new URL('../../apps/web/src/assets/atlases/', import.meta.url);
 
-// Add every new piece of content here
-const maps = [sunleafMeadow];
-/** Drawn as pixels by "npm run art". */
-const drawn = [sunleafMeadowAssets, actorAssets];
-/** Made by "npm run heroes", "npm run vfx", "npm run story" and "npm run icons". */
-const generated = [
-  ...Object.values(heroAssets),
-  commonVfxAssets,
-  ...Object.values(vfxAssets),
-  iconAssets,
-  storyAssets,
-];
-const manifests = [...drawn, ...generated];
-
-const ids = (list: readonly { id: string }[]) => list.map(({ id }) => id);
-const mapPictures = ids(sunleafMeadowAssets.sprites);
-const spriteIds = (manifest?: AssetManifest) => ids(manifest?.sprites ?? []);
-
-describe.each(maps)('map $mapId', (map) => {
-  it('is valid', () => expect(mapDefinitionSchema.safeParse(map).error).toBeUndefined());
-
-  it('only has terrain that fits the tile grid', () => {
-    for (const box of [...map.solids, ...map.oneWayPlatforms]) {
-      expect([box.x, box.y, box.width, box.height].map((n) => n % map.tileSize)).toEqual([
-        0, 0, 0, 0,
-      ]);
-    }
-  });
-
-  it('only uses pictures and enemies that exist', () => {
-    for (const { assetId } of [...map.backgroundLayers, ...map.decorations]) {
-      expect(mapPictures).toContain(assetId);
-    }
-    for (const { enemyId } of map.enemySpawnGroups) expect(ids(enemies)).toContain(enemyId);
-  });
+it('all content is valid', () => {
+  mapDefinitionSchema.parse(map);
+  classDefinitionSchema.parse(hero);
+  monsters.forEach((monster) => monsterDefinitionSchema.parse(monster));
+  npcs.forEach((npc) => npcDefinitionSchema.parse(npc));
+  props.forEach((prop) => propDefinitionSchema.parse(prop));
 });
 
-describe('combat data', () => {
-  it('is valid', () => {
-    const errors = [
-      ...hitboxes.map((item) => hitboxDefinitionSchema.safeParse(item).error),
-      ...classes.map((item) => classDefinitionSchema.safeParse(item).error),
-      ...skills.map((item) => skillDefinitionSchema.safeParse(item).error),
-      ...enemies.map((item) => enemyDefinitionSchema.safeParse(item).error),
-    ];
-    expect(errors.filter(Boolean)).toEqual([]);
-  });
+describe('the map', () => {
+  const world = createWorld(startContent, 1);
+  const steps = 16;
 
-  it('uses every ID only once', () => {
-    for (const list of [hitboxes, classes, skills, enemies]) {
-      expect(new Set(ids(list)).size).toBe(list.length);
+  /** Everywhere the hero can walk to from the start. */
+  const reached = new Set<string>();
+  const open = [map.spawn];
+  while (open.length > 0) {
+    const place = open.pop();
+    if (!place) break;
+    const key = `${place.x},${place.y}`;
+    if (reached.has(key) || isBlocked(world.obstacles, place, hero.radius)) continue;
+    reached.add(key);
+    for (const [dx, dy] of [
+      [steps, 0],
+      [-steps, 0],
+      [0, steps],
+      [0, -steps],
+    ] as const) {
+      open.push({ x: place.x + dx, y: place.y + dy });
     }
-  });
-
-  it('only points to hitboxes, skills and classes that exist', () => {
-    for (const { skillIds } of classes) {
-      for (const id of skillIds) expect(ids(skills)).toContain(id);
-    }
-    for (const { classId } of skills) expect(ids(classes)).toContain(classId);
-    for (const { attack } of enemies) expect(ids(hitboxes)).toContain(attack.hitboxId);
-    for (const attack of [...classes.flatMap(({ combo }) => combo), ...skills]) {
-      const used = 'followUps' in attack ? [attack, ...attack.followUps] : [attack];
-      for (const { hitboxId } of used) expect(ids(hitboxes)).toContain(hitboxId);
-    }
-  });
-});
-
-describe.each(classes.map((entry) => [entry.name, entry] as const))('%s', (_name, playerClass) => {
-  const own = skills.filter(({ classId }) => classId === playerClass.id);
-  const effects = vfx[playerClass.id] ?? [];
-  const lights = [...spriteIds(commonVfxAssets), ...spriteIds(vfxAssets[playerClass.id])];
-  const effectOf = (id: string) => {
-    const effect = effects.find((entry) => entry.id === id);
-    if (!effect) throw new Error(`"${playerClass.id}" has no effect "${id}"`);
-    return effect;
-  };
-
-  it('has two skills, and the second one is the ultimate', () => {
-    expect(playerClass.skillIds).toEqual(ids(own));
-    expect(own.map(({ ultimate }) => ultimate)).toEqual([false, true]);
-  });
-
-  it('has an animation, an effect, a sound and an icon for every attack', () => {
-    for (const attack of [...playerClass.combo, ...own]) {
-      expect(spriteIds(heroAssets[playerClass.id])).toContain(attack.animationId);
-      expect(ids(sounds.sounds)).toContain(attack.sfxId);
-      expect(ids(effects)).toContain(attack.vfxId);
-    }
-    const icons = [`portrait-${playerClass.id}`, `cut-in-${playerClass.id}`];
-    icons.push(`icon-attack-${playerClass.id}`, ...own.map(({ id }) => `icon-${id}`));
-    for (const id of icons) expect(spriteIds(iconAssets)).toContain(id);
-  });
-
-  it('has a flying picture exactly for the attacks that send something flying', () => {
-    for (const { hitboxId, vfxId } of [...playerClass.combo, ...own]) {
-      const flies = hitboxes.find(({ id }) => id === hitboxId)?.flight != null;
-      expect(effectOf(vfxId).projectile !== null, vfxId).toBe(flies);
-    }
-  });
-
-  it('has valid effects that only use pictures and sounds that are loaded', () => {
-    for (const effect of effects) {
-      expect(vfxDefinitionSchema.safeParse(effect).error).toBeUndefined();
-      const { projectile } = effect;
-      const used = projectile ? [projectile.spriteId, projectile.trailId ?? 'mote-gold'] : [];
-      for (const cue of effect.cues) {
-        if ('spriteIds' in cue) used.push(...cue.spriteIds);
-        if (cue.kind === 'sound') expect(ids(sounds.sounds)).toContain(cue.sfxId);
-      }
-      for (const id of used) expect(lights, effect.id).toContain(id);
-    }
-  });
-
-  it('shows every part of a skill: cast, charge, strikes, impact, and what is left', () => {
-    for (const skill of own) {
-      const { cues } = effectOf(skill.vfxId);
-      const has = (part: string, check: (cue: VfxCue) => boolean) =>
-        expect(cues.some(check), `${skill.id}: ${part}`).toBe(true);
-      has('cast', ({ kind, on }) => kind === 'sprite' && on === 'start');
-      has('charge', (cue) => cue.kind === 'particles' && cue.pattern === 'gather');
-      has('strikes', ({ kind, on }) => kind === 'sprite' && ['release', 'strike'].includes(on));
-      has('last blow', ({ kind, on }) => kind === 'sprite' && ['last', 'release'].includes(on));
-      has('impact', ({ kind, on }) => kind === 'sprite' && on === 'hit');
-      has('shake', ({ kind }) => kind === 'shake');
-      has('flash', ({ kind }) => kind === 'flash');
-      has('what is left', ({ kind, on }) => kind === 'particles' && on !== 'start');
-      if (skill.ultimate) has('darkness', ({ kind }) => kind === 'dim');
-    }
-  });
-
-  it('is complete without the cues that are left out on slow phones', () => {
-    for (const { id, cues } of effects) {
-      const rest = cues.filter(({ extra }) => !extra);
-      expect(
-        rest.some(({ kind, on }) => kind === 'sprite' && on === 'hit'),
-        id,
-      ).toBe(true);
-      expect(
-        rest.some(({ kind, on }) => kind === 'sprite' && on !== 'hit'),
-        id,
-      ).toBe(true);
-    }
-  });
-});
-
-it('no picture in the game world has the same ID as another one', () => {
-  const all = [actorAssets, ...generated].flatMap(({ sprites }) => ids(sprites));
-  expect(all.filter((id, index) => all.indexOf(id) !== index)).toEqual([]);
-});
-
-/** Name and size of every picture in an atlas. */
-function readAtlas(id: string): Record<string, string> {
-  if (drawn.some((manifest) => manifest.id === id)) {
-    const text = readFileSync(`${ASSET_FOLDER}/${id}.json`, 'utf8');
-    const { frames } = JSON.parse(text) as {
-      frames: Record<string, { frame: { w: number; h: number } }>;
-    };
-    return Object.fromEntries(
-      Object.entries(frames).map(([name, { frame }]) => [name, `${frame.w}x${frame.h}`]),
-    );
   }
-  const text = readFileSync(`${ASSET_FOLDER}/atlases/${id}.json`, 'utf8');
-  const { frames } = JSON.parse(text) as { frames: Record<string, number[]> };
-  return Object.fromEntries(
-    Object.entries(frames).map(([name, place]) => [name, `${place[6]}x${place[7]}`]),
-  );
-}
+  const canReach = (goal: { x: number; y: number }, near: number) =>
+    [...reached].some((key) => {
+      const [x = 0, y = 0] = key.split(',').map(Number);
+      return Math.hypot(x - goal.x, y - goal.y) <= near;
+    });
 
-describe.each(manifests)('art $id', (manifest) => {
-  it('is valid', () => expect(assetManifestSchema.safeParse(manifest).error).toBeUndefined());
+  it('everyone on it can be reached on foot', () => {
+    for (const npc of map.npcs) {
+      expect(npcs.map(({ id }) => id)).toContain(npc.npcId);
+      expect(canReach(npc, TALK_RANGE - 6), npc.npcId).toBe(true);
+    }
+    for (const { home, id } of world.monsters) {
+      expect(canReach(home, steps * 1.5), `monster ${id}`).toBe(true);
+      expect(isBlocked(world.obstacles, home, 9)).toBe(false);
+    }
+    expect(npcInReach(map, map.spawn)).toBeNull();
+  });
 
-  it('matches the atlas exactly', () => {
-    const inManifest = Object.fromEntries(
-      manifest.sprites.flatMap(({ frames, width, height }) =>
-        frames.map((frame) => [frame, `${width}x${height}`]),
-      ),
-    );
-    expect(inManifest).toEqual(readAtlas(manifest.id));
+  it('the start is safe: no monster can see it', () => {
+    for (const { home, definition } of world.monsters) {
+      const far = Math.hypot(home.x - map.spawn.x, home.y - map.spawn.y);
+      expect(far).toBeGreaterThan(definition.leashRange);
+    }
   });
 });
 
-it('every atlas has a manifest, so no picture has an unknown license', () => {
-  const pictures = (folder: string) =>
-    readdirSync(folder)
-      .filter((name) => /\.(png|webp|jpe?g|gif)$/.test(name))
-      .sort();
-  const files = (list: AssetManifest[]) => list.map(({ id }) => `${id}.png`).sort();
-  expect(pictures(ASSET_FOLDER)).toEqual(files(drawn));
-  expect(pictures(`${ASSET_FOLDER}/atlases`)).toEqual(files(generated));
+describe('the pictures', () => {
+  const directions = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
+
+  it('everyone has every clip in all eight directions', () => {
+    const clips: [string, string[]][] = [
+      [hero.id, ['idle', 'walk', 'swing', 'crescent', 'hurt', 'defeated']],
+      ...monsters.map(({ id }): [string, string[]] => [
+        id,
+        ['idle', 'hop', 'windup', 'leap', 'hurt', 'defeated'],
+      ]),
+      ...npcs.map(({ id }): [string, string[]] => [id, ['idle', 'talk']]),
+    ];
+    for (const [id, names] of clips) {
+      for (const name of names) {
+        for (const direction of directions) {
+          expect(pictures.has(`${id}-${name}-${direction}`), `${id}-${name}-${direction}`).toBe(
+            true,
+          );
+        }
+      }
+    }
+  });
+
+  it('every prop, portrait and icon exists', () => {
+    const wanted = [
+      ...props.map(({ id }) => `prop-${id}`),
+      ...[hero, ...npcs].map(({ id }) => `portrait-${id}`),
+      ...[hero.basicAttack, ...hero.skills].map(({ id }) => `icon-${id}`),
+    ];
+    for (const id of wanted) expect(pictures.has(id), id).toBe(true);
+  });
+
+  it('every effect that the game asks for exists', () => {
+    const code = readFileSync(
+      new URL('../../apps/web/src/game/attack-effects.ts', import.meta.url),
+      'utf8',
+    );
+    const asked = [
+      ...[...code.matchAll(/spriteId: '([a-z-]+)'/g)].map(([, id]) => id ?? ''),
+      ...[...code.matchAll(/'(mote-[a-z]+)'/g)].map(([, id]) => id ?? ''),
+      ...[...code.matchAll(/play\(`([a-z-]+)\$\{direction\}`/g)].map(([, id]) => `${id}s`),
+    ];
+    expect(asked.length).toBeGreaterThan(20);
+    for (const id of asked) expect(pictures.has(id), id).toBe(true);
+  });
+
+  it('every frame is in its atlas, and nothing is called final yet', () => {
+    const files = readdirSync(atlases).filter((name) => name.endsWith('.json'));
+    expect(files.sort()).toEqual(assetManifests.map(({ id }) => `${id}.json`).sort());
+    for (const { id, sprites, license } of assetManifests) {
+      expect(license.stage).toBe('placeholder');
+      const atlas: { frames: object } = JSON.parse(
+        readFileSync(new URL(`${id}.json`, atlases), 'utf8'),
+      );
+      const names = new Set(Object.keys(atlas.frames));
+      for (const { id: sprite, frames } of sprites) {
+        for (let i = 0; i < frames; i++) {
+          expect(names.has(`${sprite}_${i}`) || (frames === 1 && names.has(sprite)), sprite).toBe(
+            true,
+          );
+        }
+      }
+    }
+  });
 });

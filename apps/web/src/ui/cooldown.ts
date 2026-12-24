@@ -1,13 +1,6 @@
 import type { CSSProperties } from 'react';
+import type { HudSkill } from '../game/hud-store';
 
-interface Cooldown {
-  cooldownMs: number;
-  remainingMs: number;
-}
-
-/** Gives the style sheet the part of the button that is still dark. */
-export function cooldownStyle(skill: Cooldown | undefined): CSSProperties {
-  return shareStyle(skill && skill.cooldownMs > 0 ? skill.remainingMs / skill.cooldownMs : 0);
-}
-
-export const shareStyle = (share: number) => ({ '--cooldown': `${share * 100}%` }) as CSSProperties;
+/** The part of a cooldown that is left, for the shade over a button. */
+export const cooldownStyle = ({ remainingMs, cooldownMs }: HudSkill) =>
+  ({ '--cooldown': `${(remainingMs / cooldownMs) * 100}%` }) as CSSProperties;

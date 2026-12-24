@@ -31,7 +31,7 @@ describe('AutoQuality', () => {
 
 it('a lower quality never allows more', () => {
   const { low, medium, high } = VFX_QUALITY;
-  for (const key of ['maxSprites', 'maxMotes', 'moteShare', 'maxGhosts'] as const) {
+  for (const key of ['maxSprites', 'maxMotes', 'moteShare'] as const) {
     expect(low[key]).toBeLessThan(medium[key]);
     expect(medium[key]).toBeLessThan(high[key]);
   }

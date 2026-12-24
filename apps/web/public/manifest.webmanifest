@@ -1,10 +1,10 @@
 {
-  "name": "Astraria Realms Online",
-  "short_name": "Astraria",
+  "name": "Aetheria Online",
+  "short_name": "Aetheria",
   "start_url": ".",
   "display": "fullscreen",
-  "orientation": "landscape",
-  "background_color": "#1f3f78",
-  "theme_color": "#1f3f78",
+  "orientation": "any",
+  "background_color": "#14324c",
+  "theme_color": "#14324c",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

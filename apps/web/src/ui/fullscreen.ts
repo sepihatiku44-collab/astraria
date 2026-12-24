@@ -8,11 +8,6 @@ export async function toggleFullscreen(): Promise<void> {
       return;
     }
     await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    // Works on Android only; TypeScript does not know it because Safari lacks it
-    const orientation = screen.orientation as ScreenOrientation & {
-      lock?: (orientation: 'landscape') => Promise<void>;
-    };
-    await orientation.lock?.('landscape');
   } catch {
     // The browser said no. The game works without full screen.
   }

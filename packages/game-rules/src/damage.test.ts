@@ -1,34 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { CRITICAL_MULTIPLIER, DAMAGE_VARIANCE, rollDamage } from './damage';
+import { DAMAGE_VARIANCE, MITIGATION_FACTOR, rollDamage } from './damage';
 import { createRandom, nextRandom } from './random';
 
-const base = { attack: 100, coefficient: 1, defense: 0, criticalChance: 0 };
-const roll = (input: Partial<typeof base>, times = 2000) => {
+const base = { power: 100, coefficient: 1, defense: 0, criticalChance: 0 };
+const roll = (input: Partial<typeof base> & { elementalModifier?: number }, times = 2000) => {
   const random = createRandom(7);
   return Array.from({ length: times }, () => rollDamage({ ...base, ...input }, random));
 };
+const average = (list: { damage: number }[]) =>
+  list.reduce((sum, { damage }) => sum + damage, 0) / list.length;
 
 describe('rollDamage', () => {
-  it('keeps the variance inside its limits and uses the whole range', () => {
+  it('keeps the variance inside its limits', () => {
     const values = roll({}).map(({ damage }) => damage);
     expect(Math.min(...values)).toBe(100 - DAMAGE_VARIANCE * 100);
-    expect(Math.max(...values)).toBe(100 + DAMAGE_VARIANCE * 100);
+    expect(Math.max(...values)).toBe(100 + DAMAGE_VARIANCE * 100 - 1); // rounded down
   });
 
-  it('halves damage at 100 defense', () => {
-    for (const { damage } of roll({ defense: 100 })) expect(damage).toBeLessThanOrEqual(54);
-  });
+  it('takes a part of the defense off', () =>
+    expect(average(roll({ defense: 50 }))).toBeCloseTo(100 - 50 * MITIGATION_FACTOR, -0.5));
 
-  it('always does at least 1', () => {
-    expect(roll({ attack: 1, defense: 9999 }).every(({ damage }) => damage === 1)).toBe(true);
+  it('always does at least 1', () =>
+    expect(roll({ power: 1, defense: 9999 }).every(({ damage }) => damage === 1)).toBe(true));
+
+  it('grows with the coefficient and the element', () => {
+    expect(average(roll({ coefficient: 2 }))).toBeGreaterThan(195);
+    expect(average(roll({ elementalModifier: 0.5 }))).toBeLessThan(51);
   });
 
   it('makes critical hits as often as asked, and stronger', () => {
     const results = roll({ criticalChance: 0.25 });
     const criticals = results.filter(({ critical }) => critical);
     expect(criticals.length / results.length).toBeCloseTo(0.25, 1);
-    const weakest = 100 * CRITICAL_MULTIPLIER * (1 - DAMAGE_VARIANCE);
-    for (const { damage } of criticals) expect(damage).toBeGreaterThanOrEqual(weakest);
+    for (const { damage } of criticals) expect(damage).toBeGreaterThanOrEqual(138);
   });
 });
 

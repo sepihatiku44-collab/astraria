@@ -1,6 +1,6 @@
 import { defaultSettings, readSettings, type Settings } from './settings';
 
-const STORAGE_KEY = 'astraria-settings';
+const STORAGE_KEY = 'aetheria-settings';
 
 export interface SettingsStore {
   get(): Settings;

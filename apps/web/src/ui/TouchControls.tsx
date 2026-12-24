@@ -1,30 +1,20 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
 import type { GameHandle } from '../game/create-game';
-import type { HudSkill, HudTarget } from '../game/hud-store';
-import type { JourneyView } from '../journey/journey-view';
+import type { HudState } from '../game/hud-store';
 import type { Action } from '../settings/settings';
-import { cooldownStyle, shareStyle } from './cooldown';
+import { cooldownStyle } from './cooldown';
 import { PixelPicture } from './PixelPicture';
 import { SKILL_ACTIONS } from './skill-actions';
 import { readStick } from './stick';
 
 interface Props {
   game: GameHandle;
-  classId: string;
-  skills: readonly HudSkill[];
-  mp: number;
-  /** Empty in practice. */
-  quickItems: JourneyView['quickItems'];
-  potionShare: number;
-  target: HudTarget | null;
+  hud: HudState;
   /** Size of the buttons in percent. */
   size: number;
 }
 
-const ITEM_ACTIONS = ['item-1', 'item-2'] as const;
-
-export function TouchControls(props: Props) {
-  const { game, classId, skills, mp, quickItems, potionShare, target, size } = props;
+export function TouchControls({ game, hud: { attack, skills, talkTo }, size }: Props) {
   return (
     <div className="touch">
       <Joystick game={game} />
@@ -35,44 +25,24 @@ export function TouchControls(props: Props) {
             game={game}
             action={SKILL_ACTIONS[index] ?? 'skill-1'}
             label={skill.name}
-            weak={skill.locked || mp < skill.mpCost}
           >
             <span className="shade" style={cooldownStyle(skill)} />
-            <PixelPicture id={`icon-${skill.id}`} scale={2} />
-            {skill.locked && <PixelPicture id="icon-lock" scale={1} className="lock" />}
+            <PixelPicture id={`icon-${skill.id}`} scale={2.75} />
           </TouchButton>
         ))}
-        <TouchButton game={game} action="jump" label="Jump">
-          <PixelPicture id="icon-jump" scale={2} />
+        <TouchButton game={game} action="attack" label={attack.name}>
+          <PixelPicture id={`icon-${attack.id}`} scale={3.25} />
         </TouchButton>
-        <TouchButton game={game} action="attack" label="Attack">
-          <PixelPicture id={`icon-attack-${classId}`} scale={2.75} />
-        </TouchButton>
-        {quickItems.map(({ itemId, name, count }, index) => (
-          <TouchButton
-            key={itemId}
-            game={game}
-            action={ITEM_ACTIONS[index] ?? 'item-1'}
-            label={`${name}, ${count} left`}
-            weak={count === 0}
-          >
-            <span className="shade" style={shareStyle(potionShare)} />
-            <PixelPicture id={`item-${itemId}`} scale={1} />
-            <b className="amount">{count}</b>
-          </TouchButton>
-        ))}
-        {target && (
-          <TouchButton game={game} action="interact" label={target.text}>
-            <PixelPicture id={`icon-${target.kind}`} scale={1} />
-            <span>{target.text}</span>
+        {talkTo && (
+          <TouchButton game={game} action="interact" label={`Talk to ${talkTo}`}>
+            <PixelPicture id="icon-talk" scale={2} />
+            <span>{talkTo}</span>
           </TouchButton>
         )}
       </div>
     </div>
   );
 }
-
-const DIRECTIONS = ['left', 'right', 'down'] as const;
 
 /** Appears where the thumb lands. Writes to the page directly, so React never redraws for it. */
 function Joystick({ game }: { game: GameHandle }) {
@@ -81,12 +51,9 @@ function Joystick({ game }: { game: GameHandle }) {
   const finger = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const update = (dx: number, dy: number) => {
-    const { x, y, actions } = readStick(dx, dy);
+    const { x, y, moveX, moveY } = readStick(dx, dy);
     if (knob.current) knob.current.style.transform = `translate(${x}px, ${y}px)`;
-    for (const direction of DIRECTIONS) {
-      if (actions.some((action) => action === direction)) game.press(direction, 'stick');
-      else game.release(direction, 'stick');
-    }
+    game.move(moveX, moveY);
   };
   const onDown = (event: PointerEvent<HTMLDivElement>) => {
     if (finger.current || !ring.current) return;
@@ -110,12 +77,7 @@ function Joystick({ game }: { game: GameHandle }) {
     ring.current.removeAttribute('style');
     delete ring.current.dataset.active;
   };
-  useEffect(
-    () => () => {
-      for (const direction of DIRECTIONS) game.release(direction, 'stick');
-    },
-    [game],
-  );
+  useEffect(() => () => game.move(0, 0), [game]);
 
   return (
     <div
@@ -138,12 +100,11 @@ interface TouchButtonProps {
   game: GameHandle;
   action: Action;
   label: string;
-  weak?: boolean;
   children: ReactNode;
 }
 
 /** Acts on touch, not on release like a normal button. */
-function TouchButton({ game, action, label, weak = false, children }: TouchButtonProps) {
+function TouchButton({ game, action, label, children }: TouchButtonProps) {
   useEffect(() => () => game.release(action, 'button'), [game, action]);
   const release = (event: PointerEvent<HTMLButtonElement>) => {
     delete event.currentTarget.dataset.pressed;
@@ -154,7 +115,6 @@ function TouchButton({ game, action, label, weak = false, children }: TouchButto
       type="button"
       className={`act ${action}`}
       aria-label={label}
-      data-weak={weak}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         event.currentTarget.dataset.pressed = 'true'; // iPhones do not show :active reliably

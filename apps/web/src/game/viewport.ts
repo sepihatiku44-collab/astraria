@@ -1,6 +1,6 @@
-/** The game is designed for this view, in logical pixels (16:9). */
-export const BASE_WIDTH = 480;
-export const BASE_HEIGHT = 270;
+/** The game is designed for these views, in logical pixels. */
+export const LANDSCAPE = { width: 480, height: 270 } as const;
+export const PORTRAIT = { width: 270, height: 400 } as const;
 
 /** Whole-number zoom may show at most this much more than the base view. */
 const MAX_EXTRA_VIEW = 1.35;
@@ -28,7 +28,8 @@ export function computeViewport(
 ): Viewport {
   const deviceWidth = Math.max(1, cssWidth * devicePixelRatio);
   const deviceHeight = Math.max(1, cssHeight * devicePixelRatio);
-  const exact = Math.min(deviceWidth / BASE_WIDTH, deviceHeight / BASE_HEIGHT);
+  const base = cssHeight > cssWidth ? PORTRAIT : LANDSCAPE;
+  const exact = Math.min(deviceWidth / base.width, deviceHeight / base.height);
   const whole = Math.floor(exact);
   const maxExtra = devicePixelRatio >= 2 ? MAX_EXTRA_VIEW_DENSE : MAX_EXTRA_VIEW;
   const zoom = whole >= 1 && exact / whole <= maxExtra ? whole : exact;

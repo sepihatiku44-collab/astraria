@@ -10,18 +10,13 @@ export const PROTOCOL_VERSION = 1;
  * because only the server decides those.
  */
 const seq = z.int().min(0).max(Number.MAX_SAFE_INTEGER);
-const axis = z.union([z.literal(-1), z.literal(0), z.literal(1)]);
+/** A joystick may point anywhere, but never further than its edge. */
+const axis = z.number().min(-1).max(1);
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('input.move'), seq, x: axis, y: axis }),
-  z.strictObject({ type: z.literal('input.jump'), seq, pressed: z.boolean() }),
   z.strictObject({ type: z.literal('input.attack'), seq }),
-  z.strictObject({ type: z.literal('input.skill'), seq, slot: z.int().min(1).max(6) }),
-  z.strictObject({
-    type: z.literal('input.dodge'),
-    seq,
-    direction: z.union([z.literal(-1), z.literal(1)]),
-  }),
+  z.strictObject({ type: z.literal('input.skill'), seq, slot: z.int().min(1).max(8) }),
   z.strictObject({ type: z.literal('interaction.request'), seq, targetId: contentIdSchema }),
 ]);
 

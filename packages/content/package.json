@@ -1,16 +1,15 @@
 {
-  "name": "@astraria/content",
+  "name": "@aetheria/content",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./progress": "./src/progress.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@astraria/shared": "^0.0.0"
+    "@aetheria/shared": "^0.0.0"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@astraria/web",
+  "name": "@aetheria/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,12 +10,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@astraria/api": "^0.0.0",
-    "@astraria/content": "^0.0.0",
-    "@astraria/game-rules": "^0.0.0",
-    "@astraria/shared": "^0.0.0",
+    "@aetheria/content": "^0.0.0",
+    "@aetheria/game-rules": "^0.0.0",
+    "@aetheria/shared": "^0.0.0",
     "@fontsource/pixelify-sans": "^5.3.1",
-    "@supabase/auth-js": "^2.121.0",
     "phaser": "^3.90.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

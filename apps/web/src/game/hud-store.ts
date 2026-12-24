@@ -1,70 +1,40 @@
-import { canRespawn, type World } from '@astraria/game-rules';
+import { canRespawn, type World } from '@aetheria/game-rules';
 
 export interface HudSkill {
   id: string;
   name: string;
-  mpCost: number;
   cooldownMs: number;
   remainingMs: number;
-  /** A quest has to unlock it first. */
-  locked: boolean;
-}
-
-export interface HudNotice {
-  text: string;
-  /** A step of the story, not just a refused button. */
-  story: boolean;
-}
-
-/** Something in reach that the player can use. */
-export interface HudTarget {
-  kind: 'talk' | 'use';
-  /** For example "Talk to Warden Mira". */
-  text: string;
 }
 
 export interface HudDialogue {
   npcId: string;
   speaker: string;
+  role: string;
   lines: readonly string[];
 }
 
 /** What only the scene knows. */
 export interface HudExtras {
-  defeatedEnemies: number;
-  notice: HudNotice | null;
-  /** The ultimate that has just begun. Its name fills the screen for a moment. */
-  ultimate: string | null;
-  target: HudTarget | null;
+  /** Who can be talked to now. */
+  talkTo: string | null;
   dialogue: HudDialogue | null;
-  /** Where the goal of the quest is, when it is not on the screen. */
-  goal: 'left' | 'right' | null;
+  /** How many monsters were defeated in this visit. */
+  defeated: number;
 }
 
 /** What the HUD shows. React reads it, and only the game writes it. */
 export interface HudState extends HudExtras {
   mapName: string;
-  classId: string;
-  className: string;
+  heroId: string;
+  heroName: string;
   hp: number;
   maxHp: number;
-  mp: number;
-  maxMp: number;
-  /** In the order of the skill buttons. */
+  attack: { id: string; name: string };
+  /** In the order of the hotbar. */
   skills: HudSkill[];
-  /** Until the next potion. */
-  potionMs: number;
   status: 'alive' | 'defeated' | 'can-respawn';
 }
-
-export const NO_EXTRAS: HudExtras = {
-  defeatedEnemies: 0,
-  notice: null,
-  ultimate: null,
-  target: null,
-  dialogue: null,
-  goal: null,
-};
 
 export interface HudStore {
   getSnapshot(): HudState;
@@ -72,25 +42,21 @@ export interface HudStore {
 }
 
 const COOLDOWN_STEP_MS = 100;
-
 const inSteps = (ms: number) => Math.ceil(ms / COOLDOWN_STEP_MS) * COOLDOWN_STEP_MS;
 
-export function readHud(world: World, extras: HudExtras): HudState {
-  const { player, kit } = world;
+export function readHud({ player, hero, map }: World, extras: HudExtras): HudState {
   return {
-    mapName: world.map.name,
-    classId: kit.definition.id,
-    className: kit.definition.name,
+    mapName: map.name,
+    heroId: hero.id,
+    heroName: hero.name,
     hp: player.hp,
-    maxHp: kit.definition.stats.maxHp,
-    mp: Math.floor(player.mp),
-    maxMp: kit.definition.stats.maxMp,
-    skills: kit.skills.map(({ definition: { id, name, mpCost, cooldownMs }, locked }) => ({
-      ...{ id, name, mpCost, cooldownMs, locked },
+    maxHp: hero.stats.maxHp,
+    attack: { id: hero.basicAttack.id, name: hero.basicAttack.name },
+    skills: hero.skills.map(({ id, name, cooldownMs }) => ({
+      ...{ id, name, cooldownMs },
       remainingMs: inSteps(player.cooldowns[id] ?? 0),
     })),
-    potionMs: inSteps(player.potionMs),
-    status: player.state !== 'defeated' ? 'alive' : canRespawn(player) ? 'can-respawn' : 'defeated',
+    status: player.defeatedMs === null ? 'alive' : canRespawn(player) ? 'can-respawn' : 'defeated',
     ...extras,
   };
 }

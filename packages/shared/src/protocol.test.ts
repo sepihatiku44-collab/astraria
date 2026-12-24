@@ -3,12 +3,10 @@ import { parseClientMessage } from './protocol';
 
 describe('parseClientMessage', () => {
   it.each([
-    { type: 'input.move', seq: 1, x: -1, y: 0 },
-    { type: 'input.jump', seq: 2, pressed: true },
+    { type: 'input.move', seq: 1, x: -0.7, y: 0.7 },
     { type: 'input.attack', seq: 3 },
     { type: 'input.skill', seq: 4, slot: 6 },
-    { type: 'input.dodge', seq: 5, direction: 1 },
-    { type: 'interaction.request', seq: 6, targetId: 'meadow-portal' },
+    { type: 'interaction.request', seq: 6, targetId: 'harbor-guide' },
   ])('accepts $type', (message) => {
     expect(parseClientMessage(message)).toEqual(message);
   });
@@ -18,7 +16,7 @@ describe('parseClientMessage', () => {
     ['client damage', { type: 'input.attack', seq: 1, damage: 999999 }],
     ['a client reward', { type: 'loot.granted', seq: 1, itemId: 'sword' }],
     ['a speed hack', { type: 'input.move', seq: 1, x: 50, y: 0 }],
-    ['a skill slot that does not exist', { type: 'input.skill', seq: 1, slot: 7 }],
+    ['a skill slot that does not exist', { type: 'input.skill', seq: 1, slot: 9 }],
     ['NaN', { type: 'input.move', seq: Number.NaN, x: 1, y: 0 }],
     ['a negative sequence', { type: 'input.attack', seq: -1 }],
     ['a script as an ID', { type: 'interaction.request', seq: 1, targetId: '<script>' }],

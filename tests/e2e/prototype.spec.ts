@@ -1,0 +1,185 @@
+import { expect, test } from '@playwright/test';
+import { TestPlayer, TO_GARDEN, TO_PELLA, watchForErrors } from './player';
+
+test.setTimeout(90_000);
+
+test('the title fits on the screen and opens the settings', async ({ page }) => {
+  const errors = watchForErrors(page);
+  await page.goto('/');
+  await expect(page).toHaveTitle('Aetheria Online');
+  await expect(page.getByRole('heading', { name: 'Aetheria Online' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play' })).toBeEnabled();
+  const size = page.viewportSize() ?? { width: 0, height: 0 };
+  for (const item of [...(await page.locator('.title button').all()), page.locator('h1')]) {
+    const box = await item.boundingBox();
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect(box?.y).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 9999)).toBeLessThanOrEqual(size.width);
+    expect((box?.y ?? 0) + (box?.height ?? 9999)).toBeLessThanOrEqual(size.height);
+  }
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('walks in all directions and stops at the sea', async ({ page, hasTouch }) => {
+  const errors = watchForErrors(page);
+  const player = await TestPlayer.start(page, hasTouch);
+  const start = await player.status();
+  for (const [dx, dy, facing] of [
+    ...([
+      [1, 0, 'e'],
+      [-1, 0, 'w'],
+      [0, -1, 'n'],
+      [0, 1, 's'],
+    ] as const),
+    ...([
+      [1, 1, 'se'],
+      [-1, -1, 'nw'],
+      [1, -1, 'ne'],
+      [-1, 1, 'sw'],
+    ] as const),
+  ]) {
+    await player.lean(dx, dy);
+    await expect.poll(async () => (await player.status()).facing).toBe(facing);
+  }
+  await player.lean(0, 0);
+  // Down the dock to its end: water is on three sides
+  await player.walk([[start.x, 760]]);
+  await player.lean(0, 1);
+  await expect
+    .poll(async () => (await player.status()).y, { timeout: 15_000 })
+    .toBeGreaterThan(960);
+  await page.waitForTimeout(1500);
+  const end = await player.status();
+  await page.waitForTimeout(600);
+  expect((await player.status()).y).toBe(end.y);
+  expect(end.y).toBeLessThan(1024);
+  await player.lean(0, 0);
+  await expect.poll(async () => (await player.status()).state).toBe('idle');
+  expect(errors).toEqual([]);
+});
+
+test('talks with Pella', async ({ page, hasTouch }) => {
+  const player = await TestPlayer.start(page, hasTouch);
+  await player.walk(TO_PELLA);
+  await player.talk();
+  const box = page.getByRole('dialog', { name: 'Pella' });
+  await expect(box).toBeVisible();
+  // Nobody walks away in the middle of a talk
+  const { x } = await player.status();
+  if (!hasTouch) await page.keyboard.press('d', { delay: 200 });
+  expect((await player.status()).x).toBe(x);
+  const first = await box.locator('p').innerText();
+  await box.getByRole('button', { name: 'Next' }).click();
+  await expect(box.locator('p')).not.toHaveText(first);
+  while (await box.getByRole('button', { name: 'Next' }).isVisible()) {
+    await box.getByRole('button', { name: 'Next' }).click();
+  }
+  await box.getByRole('button', { name: 'Goodbye' }).click();
+  await expect(box).toBeHidden();
+});
+
+test('defeats Puddle Puffs with the sword and with Crescent Strike', async ({ page, hasTouch }) => {
+  const errors = watchForErrors(page);
+  const player = await TestPlayer.start(page, hasTouch);
+  await player.walk(TO_GARDEN);
+  await player.fight();
+  expect(await player.defeated()).toBeGreaterThanOrEqual(1);
+  await player.fight(true);
+  expect(await player.defeated()).toBeGreaterThanOrEqual(2);
+  expect(errors).toEqual([]);
+});
+
+test('Crescent Strike shows light, cools down, and cleans up', async ({ page, hasTouch }) => {
+  const player = await TestPlayer.start(page, hasTouch);
+  await player.press('skill-1');
+  await expect.poll(async () => (await player.status()).motes).toBeGreaterThan(10);
+  await player.release('skill-1');
+  const shade = page.locator(hasTouch ? '.skill-1 .shade' : '.slot:last-child');
+  const left = () => shade.evaluate((e) => parseFloat(e.style.getPropertyValue('--cooldown')));
+  expect(await left()).toBeGreaterThan(40);
+  await expect.poll(left, { timeout: 15_000 }).toBe(0);
+  await expect.poll(async () => (await player.status()).sprites, { timeout: 15_000 }).toBe(0);
+});
+
+test('a hero who does nothing is defeated and gets up again', async ({ page, hasTouch }) => {
+  const player = await TestPlayer.start(page, hasTouch);
+  await player.walk(TO_GARDEN);
+  const defeat = page.getByRole('alertdialog', { name: 'You were defeated' });
+  await expect(defeat).toBeVisible({ timeout: 60_000 });
+  await defeat.getByRole('button', { name: 'Get up again' }).click();
+  await expect(defeat).toBeHidden();
+  expect(await player.hp()).toBe(120);
+  await expect.poll(async () => (await player.status()).y).toBeGreaterThan(640);
+});
+
+test('pause stops the world, and leaving starts a new one', async ({ page, hasTouch }) => {
+  const player = await TestPlayer.start(page, hasTouch);
+  await player.walk(TO_PELLA);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  const menu = page.getByRole('dialog', { name: 'Paused' });
+  await expect(menu).toBeVisible();
+  const at = await player.status();
+  if (!hasTouch) await page.keyboard.press('d', { delay: 200 });
+  expect((await player.status()).x).toBe(at.x);
+  await menu.getByRole('button', { name: 'Resume' }).click();
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await menu.getByRole('button', { name: 'Leave to title' }).click();
+  await page.getByRole('button', { name: 'Play' }).click();
+  await expect.poll(async () => (await player.status()).y).toBe(672);
+});
+
+test('settings are kept, and reduced effects still play', async ({ page, hasTouch }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#debug');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('tab', { name: 'Picture' }).click();
+  await expect(page.getByRole('switch', { name: 'Reduced motion' })).toBeChecked();
+  await page.getByRole('button', { name: 'Low', exact: true }).click();
+  await page.getByRole('switch', { name: 'Bright flashes' }).click();
+  const flashes = await page.getByRole('switch', { name: 'Bright flashes' }).isChecked();
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('tab', { name: 'Picture' }).click();
+  await expect(page.getByRole('button', { name: 'Low', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(await page.getByRole('switch', { name: 'Bright flashes' }).isChecked()).toBe(flashes);
+  await page.getByRole('button', { name: 'Done' }).click();
+  const player = await TestPlayer.start(page, hasTouch);
+  await player.press('skill-1');
+  await expect.poll(async () => (await player.status()).sprites).toBeGreaterThan(2);
+  await player.release('skill-1');
+});
+
+test('turning the phone keeps the game', async ({ page, hasTouch }) => {
+  const player = await TestPlayer.start(page, hasTouch);
+  await player.walk(TO_PELLA);
+  const at = await player.status();
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  await page.setViewportSize({ width: height, height: width });
+  await expect
+    .poll(async () => (await page.locator('.game canvas').boundingBox())?.width)
+    .toBeGreaterThanOrEqual(height);
+  expect((await player.status()).x).toBe(at.x);
+  await expect(page.getByRole('meter', { name: 'HP' })).toBeVisible();
+});
+
+test('changes a key', async ({ page, hasTouch }) => {
+  test.skip(hasTouch, 'phones have no keys');
+  await page.goto('/#debug');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('tab', { name: 'Controls' }).click();
+  await page.getByRole('button', { name: 'Attack: Space. Change' }).click();
+  await page.keyboard.press('g');
+  await page.getByRole('button', { name: 'Done' }).click();
+  const player = await TestPlayer.start(page, false);
+  await page.keyboard.down('g');
+  await expect.poll(async () => (await player.status()).state).toBe('sword-swing');
+  await page.keyboard.up('g');
+});

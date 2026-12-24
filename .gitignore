@@ -1,6 +1,5 @@
 node_modules/
 dist/
-dist-accounts/
 coverage/
 playwright-report/
 test-results/
@@ -11,8 +10,4 @@ test-results/
 .env
 .env.*
 !.env.example
-
-# legacy-roblox
-*.rbxlx.lock
-sourcemap.json
 __pycache__/

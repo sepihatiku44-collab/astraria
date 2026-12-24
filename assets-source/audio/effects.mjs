@@ -1,49 +1,64 @@
 // Short sounds for actions. Every function returns one channel.
 import { chime, crackle, layers, metal, slash, thump } from './parts.mjs';
-import { skillSounds } from './skills.mjs';
 import { band, fade, make, noiseSource, room, tone, whoosh } from './synth.mjs';
 
-/** Follows the timing of the skill: 360 ms gathering, turns at 360, 480 and 600 ms, blow at 840 ms. */
-function cleave() {
+/** Follows the timing of the skill: 300 ms of gathering, then the strike. */
+function crescentStrike() {
   const gather = tone(
-    0.42,
-    (t) => 180 + 900 * (t / 0.42) ** 2,
+    0.32,
+    (t) => 260 + 1100 * (t / 0.32) ** 2,
     [
       [1, 0.5],
       [2, 0.3],
       [3.01, 0.2],
     ],
-    (t) => (t / 0.42) ** 2 * Math.min(1, (0.42 - t) / 0.03),
+    (t) => (t / 0.32) ** 2 * Math.min(1, (0.32 - t) / 0.03),
   );
-  const blast = make(
-    1.1,
-    (
-      (noise) => (t) =>
-        noise() * fade(t, 1.1, 0.004, 0.13)
-    )(noiseSource(21)),
-  );
+  const noise = noiseSource(21);
+  const blast = make(0.9, (t) => noise() * fade(t, 0.9, 0.004, 0.1));
   const dry = layers(
-    2.1,
+    1.7,
     [gather, 0, 0.35],
-    [chime([74, 78, 81, 86], 0.07, 0.5, 0.12), 0.02, 0.4],
-    [whoosh(0.2, { from: 700, to: 2600, seed: 11 }), 0.33, 0.9],
-    [whoosh(0.2, { from: 850, to: 3000, seed: 12 }), 0.45, 0.95],
-    [whoosh(0.22, { from: 1000, to: 3600, seed: 13 }), 0.57, 1],
-    [whoosh(0.2, { from: 2400, to: 500, seed: 14, peak: 0.8 }), 0.68, 0.7],
-    [thump(190, 38, 0.9, 0.16), 0.84, 1.2],
-    [band(blast, (t) => 300 + 2600 * Math.exp(-t * 6), 0.9), 0.84, 1.1],
-    [metal(1240, 0.9, 0.16), 0.84, 0.3],
-    [chime([86, 93, 98], 0.05, 0.9, 0.22), 0.9, 0.3],
+    [chime([76, 81, 85], 0.07, 0.5, 0.12), 0.02, 0.35],
+    [whoosh(0.24, { from: 700, to: 3400, seed: 11 }), 0.26, 1],
+    [thump(200, 44, 0.7, 0.13), 0.31, 1],
+    [band(blast, (t) => 400 + 3000 * Math.exp(-t * 7), 0.9), 0.31, 0.9],
+    [metal(1240, 0.8, 0.14), 0.3, 0.25],
+    [chime([88, 93, 97, 100], 0.05, 0.9, 0.2), 0.36, 0.32],
   );
-  return room(dry, { size: 1.5, amount: 0.35 });
+  return room(dry, { size: 1.4, amount: 0.32 });
+}
+
+/** A Puddle Puff bursts into drops. */
+function splash() {
+  const noise = noiseSource(8);
+  const wet = band(
+    make(0.4, (t) => noise() * fade(t, 0.4, 0.004, 0.06)),
+    (t) => 2600 - 4200 * t,
+    0.6,
+  );
+  const drop = (from, to) =>
+    tone(
+      0.09,
+      (t) => from + (to - from) * (t / 0.09),
+      [[1, 1]],
+      (t) => fade(t, 0.09, 0.004, 0.03),
+    );
+  return layers(
+    0.5,
+    [wet, 0, 1],
+    [drop(500, 1100), 0.02, 0.6],
+    [drop(700, 1500), 0.09, 0.5],
+    [drop(620, 1300), 0.16, 0.35],
+  );
 }
 
 export const effects = {
-  ...skillSounds,
   'slash-1': () => slash(900, 2600, 0.19, 1900, 1),
   'slash-2': () => slash(1100, 3000, 0.18, 2150, 2),
   'slash-3': () => slash(600, 2300, 0.27, 1600, 3),
-  cleave,
+  'crescent-strike': crescentStrike,
+  splash,
   hit: () =>
     layers(
       0.22,
@@ -174,27 +189,6 @@ export const effects = {
     ),
   talk: () => chime([74, 78], 0.05, 0.16, 0.04),
   /** The lid of a crate, then something shiny inside. */
-  crate: () =>
-    room(
-      layers(
-        1,
-        [thump(210, 90, 0.16, 0.04), 0, 0.9],
-        [crackle(0.14, 0.03, 1100, 32), 0.02, 0.8],
-        [chime([81, 86, 90], 0.06, 0.6, 0.14), 0.12, 0.5],
-      ),
-      { amount: 0.25 },
-    ),
-  waystone: () =>
-    room(
-      layers(
-        2.8,
-        [thump(90, 40, 0.8, 0.3), 0, 0.9],
-        [whoosh(1, { from: 300, to: 3200, seed: 33, peak: 0.7 }), 0, 0.5],
-        [chime([57, 64, 69, 76, 81, 88], 0.14, 1.6, 0.5), 0.3, 0.7],
-      ),
-      { size: 1.8, amount: 0.5 },
-    ),
-  /** A cork, then three gulps. */
   drink: () =>
     layers(
       0.62,
@@ -205,24 +199,6 @@ export const effects = {
       [chime([86, 93], 0.06, 0.2, 0.06), 0.42, 0.25],
     ),
   /** The captain: wood that cracks and a deep blow on the ground. */
-  'captain-attack': () =>
-    layers(
-      0.8,
-      [whoosh(0.26, { from: 300, to: 1500, seed: 34 }), 0, 0.8],
-      [thump(120, 34, 0.6, 0.16), 0.12, 1.3],
-      [crackle(0.3, 0.06, 700, 35), 0.12, 1.1],
-    ),
-  'captain-defeated': () =>
-    room(
-      layers(
-        1.8,
-        [crackle(0.6, 0.18, 900, 36), 0, 1],
-        [thump(150, 36, 0.9, 0.24), 0.1, 1],
-        [crackle(0.5, 0.14, 1600, 37), 0.4, 0.7],
-        [chime([69, 74, 78, 81], 0.1, 0.8, 0.2), 0.7, 0.4],
-      ),
-      { amount: 0.35 },
-    ),
   refused: () =>
     layers(
       0.2,

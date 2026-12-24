@@ -1,6 +1,6 @@
 # Art and sound sources
 
-Every picture and sound here is original to Astraria and made by code. The tools are only needed to
+Every picture and sound here is original to Aetheria and made by code. The tools are only needed to
 change something, not to run or build the game. No paid generator was used.
 
 | Folder or file                         | Makes                                              | Command            |

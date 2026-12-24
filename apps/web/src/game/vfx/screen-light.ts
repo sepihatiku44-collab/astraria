@@ -1,4 +1,4 @@
-import { approach } from '@astraria/game-rules';
+import { approach } from '@aetheria/game-rules';
 import type Phaser from 'phaser';
 import { DEPTH } from '../depth';
 

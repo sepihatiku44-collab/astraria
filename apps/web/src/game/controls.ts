@@ -1,10 +1,9 @@
-import { QUICK_ITEMS } from '@astraria/content';
-import { NO_INPUT, type PlayerInput } from '@astraria/game-rules';
+import { limitToOne, NO_INPUT, type PlayerInput } from '@aetheria/game-rules';
 import { ACTIONS, type Action, type Settings } from '../settings/settings';
 
-/** What the player wants, for the rules and for the people and things of the map. */
+/** What the player wants, for the rules and for the people of the map. */
 export interface GameInput extends PlayerInput {
-  /** Talk to someone, open or wake something. */
+  /** Talk to someone. */
   interact: boolean;
 }
 export const NO_GAME_INPUT: Readonly<GameInput> = { ...NO_INPUT, interact: false };
@@ -14,11 +13,11 @@ export const NO_GAME_INPUT: Readonly<GameInput> = { ...NO_INPUT, interact: false
  * A quick tap is never lost, even if it starts and ends between two steps.
  */
 export class Controls {
-  /** Who holds each action down, for example the key "KeyA" and a finger on the joystick. */
+  /** Who holds each action down, for example the key "KeyA" and a finger on a button. */
   private readonly held = new Map<Action, Set<string>>();
   private readonly pressed = new Set<Action>();
+  private stick = { x: 0, y: 0 };
   private wantsRespawn = false;
-  private itemId: string | null = null;
 
   press(action: Action, source: string) {
     const sources = this.held.get(action) ?? new Set();
@@ -32,48 +31,40 @@ export class Controls {
     this.held.get(action)?.delete(source);
   }
 
+  /** The joystick, -1 to 1 in both ways. */
+  move(x: number, y: number) {
+    this.stick = { x, y };
+  }
+
   /** For a lost focus, a pause or a turned phone. Otherwise the player keeps running. */
   releaseAll() {
     this.held.clear();
     this.pressed.clear();
+    this.stick = { x: 0, y: 0 };
     this.wantsRespawn = false;
-    this.itemId = null;
   }
 
   respawn() {
     this.wantsRespawn = true;
   }
 
-  /** From the bag. The quick buttons are actions. */
-  useItem(itemId: string) {
-    this.itemId = itemId;
-  }
-
-  /** Input for the next step. Presses count once, held buttons count until they are released. */
+  /** Input for the next step. Presses count once, held keys to walk count until released. */
   take(): GameInput {
     const isHeld = (action: Action) => (this.held.get(action)?.size ?? 0) > 0;
-    const active = (action: Action) => isHeld(action) || this.pressed.has(action);
-    const moveX = Number(active('right')) - Number(active('left'));
-    const [first, second] = QUICK_ITEMS;
-    const quickItem = this.pressed.has('item-1')
-      ? first
-      : this.pressed.has('item-2')
-        ? second
-        : null;
+    const active = (action: Action) => Number(isHeld(action) || this.pressed.has(action));
+    const keys = { x: active('right') - active('left'), y: active('down') - active('up') };
+    const way = limitToOne({ x: keys.x + this.stick.x, y: keys.y + this.stick.y });
     const input: GameInput = {
-      moveX: moveX as PlayerInput['moveX'],
-      down: active('down'),
-      jumpHeld: isHeld('jump'),
-      jump: this.pressed.has('jump'),
-      attack: this.pressed.has('attack'),
-      skillSlot: this.pressed.has('skill-1') ? 1 : this.pressed.has('skill-2') ? 2 : null,
-      useItemId: quickItem ?? this.itemId,
+      moveX: way.x,
+      moveY: way.y,
+      // Holding the button goes on swinging
+      attack: active('attack') === 1,
+      skillSlot: this.pressed.has('skill-1') ? 1 : null,
       interact: this.pressed.has('interact'),
       respawn: this.wantsRespawn,
     };
     this.pressed.clear();
     this.wantsRespawn = false;
-    this.itemId = null;
     return input;
   }
 }

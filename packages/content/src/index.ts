@@ -1,15 +1,13 @@
-export * from './assets/actors';
-export * from './assets/effects';
-export * from './assets/heroes';
+import { squire } from './classes/squire';
+import { props } from './maps/props';
+import { sunhavenPort } from './maps/sunhaven-port';
+import { puddlePuff } from './monsters/puddle-puff';
+import { harborGuide } from './npcs/harbor-guide';
+
+export * from './assets/manifests';
 export * from './assets/sounds';
-export * from './assets/story';
-export * from './assets/sunleaf-meadow';
-export * from './classes/warrior';
-export * from './combat/hitboxes';
-export * from './enemies/mossling';
-export * from './enemies/thornling-captain';
-export * from './maps/sunleaf-meadow';
-export * from './skills/warrior';
-export * from './start';
-export * from './story';
-export * from './vfx';
+export { harborGuide, props, puddlePuff, squire, sunhavenPort };
+
+/** Everything the first world needs. */
+export const startContent = { map: sunhavenPort, props, hero: squire, monsters: [puddlePuff] };
+export const npcs = [harborGuide];

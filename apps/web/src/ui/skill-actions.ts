@@ -1,2 +1,2 @@
-/** Which actions belong to the skills of a class, in their order. */
-export const SKILL_ACTIONS = ['skill-1', 'skill-2'] as const;
+/** Which actions belong to the skills of the hero, in the order of the hotbar. */
+export const SKILL_ACTIONS = ['skill-1'] as const;

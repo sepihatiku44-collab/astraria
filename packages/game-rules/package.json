@@ -1,5 +1,5 @@
 {
-  "name": "@astraria/game-rules",
+  "name": "@aetheria/game-rules",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,6 +10,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@astraria/shared": "^0.0.0"
+    "@aetheria/shared": "^0.0.0"
   }
 }

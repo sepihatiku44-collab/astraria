@@ -7,10 +7,9 @@ export interface VfxQuality {
   /** Small lights at the same time, and the part of them that is really made. */
   maxMotes: number;
   moteShare: number;
-  maxGhosts: number;
-  /** Cues that are marked as decoration. */
+  /** Layers that only decorate. */
   extras: boolean;
-  /** Grass, crystals and butterflies move. */
+  /** Petals and lights in the air. */
   livingDecoration: boolean;
 }
 
@@ -21,7 +20,6 @@ export const VFX_QUALITY: Record<Level, VfxQuality> = {
     maxSprites: 24,
     maxMotes: 40,
     moteShare: 0.25,
-    maxGhosts: 0,
     extras: false,
     livingDecoration: false,
   },
@@ -29,7 +27,6 @@ export const VFX_QUALITY: Record<Level, VfxQuality> = {
     maxSprites: 48,
     maxMotes: 130,
     moteShare: 0.6,
-    maxGhosts: 5,
     extras: true,
     livingDecoration: true,
   },
@@ -37,7 +34,6 @@ export const VFX_QUALITY: Record<Level, VfxQuality> = {
     maxSprites: 80,
     maxMotes: 280,
     moteShare: 1,
-    maxGhosts: 10,
     extras: true,
     livingDecoration: true,
   },

@@ -1,258 +1,165 @@
-import { classes, progressContent, startContent, vfx } from '@astraria/content';
+import { npcs, startContent } from '@aetheria/content';
 import {
   createFixedStep,
   createWorld,
-  placeBox,
-  PLAYER_ID,
-  projectileBox,
+  directionOf,
+  directionTo,
+  feetOf,
+  npcInReach,
+  STEPS_PER_SECOND,
   stepWorld,
-  strikesBetween,
-  type Body,
-  type Enemy,
   type GameEvent,
-  type World,
-  type WorldContent,
-} from '@astraria/game-rules';
-import type { Appearance, ClassDefinition } from '@astraria/shared';
+  type Point,
+} from '@aetheria/game-rules';
 import Phaser from 'phaser';
 import type { AudioEngine } from '../audio/audio-engine';
-import type { Journey } from '../journey/journey';
 import type { SettingsStore } from '../settings/settings-store';
-import { createPoses, type Pose } from './actor-poses';
 import { ActorView } from './actor-view';
-import { NO_GAME_INPUT, type Controls } from './controls';
+import { AttackEffects } from './attack-effects';
+import { NO_GAME_INPUT, type Controls, type GameInput } from './controls';
 import { DEPTH } from './depth';
-import { createFollowCamera, stepFollowCamera, type FollowCamera } from './follow-camera';
-import { createHudStore, NO_EXTRAS, readHud, type HudNotice } from './hud-store';
-import { HeroLooks } from './looks';
+import { FightSigns } from './fight-signs';
+import { createHudStore, readHud, type HudDialogue } from './hud-store';
 import { MapView } from './map-view';
-import {
-  forgetOtherClasses,
-  frameOf,
-  gamePicture,
-  gameSprites,
-  loadClassAtlas,
-  loadFirstAtlases,
-} from './pictures';
-import { ProjectileViews } from './projectile-views';
-import { isFinalStrike, isHeavyHit, soundFor } from './sound-map';
-import { StoryView } from './story-view';
-import { describe, heroStateOf, Storyteller } from './storyteller';
-import { TitleParty } from './title-party';
+import { frameOf, gamePicture, loadPictures } from './pictures';
+import { leapHeight, MELT_MS, monsterPose, playerPose } from './poses';
 import { Effects } from './vfx/effects';
-import { AutoQuality, VFX_QUALITY } from './vfx/quality';
-import { SkillVfx } from './vfx/skill-vfx';
+import { AutoQuality, VFX_QUALITY, type VfxQuality } from './vfx/quality';
 
-const STEPS_PER_SECOND = 60;
-/** React hears about HUD changes at most ten times per second. */
-const HUD_INTERVAL_MS = 100;
-const NOTICE_MS = 900;
-/** News of the story stay long enough to be read in a fight. */
-const STORY_NOTICE_MS = 1900;
-/** The name of an ultimate stays on the screen for this long. */
-const ULTIMATE_MS = 1300;
-
-const TITLE_MUSIC = 'title-theme';
-
-const poses = createPoses(gameSprites);
-const { playerPose, enemyPose } = poses;
-
-export interface WorldSceneOptions {
-  settings: SettingsStore;
-  audio: AudioEngine;
-  controls: Controls;
-  content?: WorldContent;
-  onReady(): void;
-  /** The pictures could not be downloaded. */
-  onError(): void;
-}
+const MAX_STEPS = 6;
+/** The pictures stand still so long when a strong hit lands. The rules go on. */
+const HIT_STOP_MS = { 'crescent-strike': 90, other: 40 };
+const FLASH_MS = 70;
+/** How fast the camera follows: the part of the way that is left after a second. */
+const CAMERA_LEFT = 0.002;
+const LOOK_AHEAD = 22;
+/** The middle of the hero, not the feet, is the middle of the screen. */
+const CAMERA_UP = 18;
+/** Where the title looks. */
+const TITLE_VIEW = { x: 576, y: 520 };
+const STEP_SOUND_MS = 290;
 
 export interface GameStatus {
   x: number;
   y: number;
+  facing: string;
   state: string;
-  enemies: number;
-  /** The longest frame since the last question, in milliseconds. */
-  slowestFrameMs: number;
-  /** Animations and small lights on the screen, and which atlases of classes are loaded. */
+  monsters: number;
+  /** The way to the nearest monster that is alive. */
+  nearest: string;
+  /** How many effects are visible. */
   effects: string;
+  slowestFrameMs: number;
 }
 
-interface EnemyView {
-  view: ActorView;
-  marker: Phaser.GameObjects.Image;
+interface SceneOptions {
+  settings: SettingsStore;
+  controls: Controls;
+  audio: AudioEngine;
+  onReady(): void;
+  onError(): void;
 }
 
-/** Runs the simulation for offline play and shows it. All rules are in @astraria/game-rules. */
+/** Shows the world of the rules. It holds no rules of its own. */
 export class WorldScene extends Phaser.Scene {
-  readonly hud;
-  readonly heroes: readonly ClassDefinition[] = classes;
-  private content: WorldContent;
-  private world: World;
-  private playing = false;
+  private world = createWorld(startContent, 1);
+  private readonly fixedStep = createFixedStep(STEPS_PER_SECOND, MAX_STEPS);
+  readonly hud = createHudStore(readHud(this.world, { talkTo: null, dialogue: null, defeated: 0 }));
+  private mode: 'title' | 'playing' = 'title';
   private paused = false;
-  private failed = false;
   private debug = false;
-  private readonly clock = createFixedStep(STEPS_PER_SECOND, 6);
-  private follow: FollowCamera = { x: 0, y: 0, lookAhead: 0 };
-  private clockMs = 0;
-  private landedAtMs = -Infinity;
-  private airJumpedAtMs = -Infinity;
-  private lastRunFrame = -1;
-  private defeatedEnemies = 0;
-  private hudWaitMs = 0;
-  /** The first one is on the screen, the others wait. */
-  private notices: (HudNotice & { ms: number })[] = [];
-  private readonly autoQuality = new AutoQuality();
-  private ultimate: string | null = null;
-  private ultimateMs = 0;
-  private shakeMs = 0;
-  private shakeSize = 0;
+  private dialogue: HudDialogue | null = null;
+  private defeated = 0;
+  private hitStopMs = 0;
+  private timeMs = 0;
+  private stepSoundMs = 0;
   private slowestFrameMs = 0;
-  private mapView!: MapView;
-  private effects!: Effects;
-  private skillVfx!: SkillVfx;
-  private projectiles!: ProjectileViews;
-  private titleParty!: TitleParty;
-  private storyView!: StoryView;
-  private story!: Storyteller;
-  private looks!: HeroLooks;
-  private playerView!: ActorView;
-  private bars!: Phaser.GameObjects.Graphics;
-  private debugBoxes!: Phaser.GameObjects.Graphics;
-  private readonly enemyViews = new Map<string, EnemyView>();
+  private shakeMs = 0;
+  private shakePixels = 0;
+  private readonly camera = { x: TITLE_VIEW.x, y: TITLE_VIEW.y };
+  private readonly auto = new AutoQuality();
+  /** Places of the last step, to draw smoothly between two steps. */
+  private before: { player: Point; monsters: Point[] } = { player: { x: 0, y: 0 }, monsters: [] };
+  /** Follows the drawn hero, for effects that move with them. */
+  private readonly heroAnchor: Point = { x: 0, y: 0 };
 
-  constructor(private readonly options: WorldSceneOptions) {
+  private effects!: Effects;
+  private attacks!: AttackEffects;
+  private mapView!: MapView;
+  private signs!: FightSigns;
+  private heroView!: ActorView;
+  private monsterViews: ActorView[] = [];
+  private npcViews = new Map<string, ActorView>();
+  private talkSign!: Phaser.GameObjects.Image;
+  private debugLines!: Phaser.GameObjects.Graphics;
+
+  constructor(private readonly options: SceneOptions) {
     super('world');
-    this.content = options.content ?? startContent;
-    this.useClass(options.settings.get().classId);
-    this.world = createWorld(this.content);
-    this.hud = createHudStore(readHud(this.world, NO_EXTRAS));
   }
 
   preload() {
-    const onError = () => {
-      this.failed = true;
-      this.options.onError();
-    };
-    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
-    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
-      this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
-    });
-    loadFirstAtlases(this.load);
+    this.load.once(Phaser.Loader.Events.FILE_LOAD_ERROR, () => this.options.onError());
+    loadPictures(this.load);
   }
 
   create() {
-    if (this.failed) return;
-    this.mapView = new MapView(this, this.content.map);
-    const { settings } = this.options;
-    const quality = () => {
-      const { effects } = settings.get();
-      return VFX_QUALITY[effects === 'auto' ? this.autoQuality.level : effects];
-    };
-    this.effects = new Effects(this, quality);
-    this.skillVfx = new SkillVfx(this.effects, {
-      terrain: this.content.map,
-      quality,
-      flashes: () => settings.get().flashes,
-      shake: (ms, size) => this.shake(ms, size),
-      playSound: (id, volume, x) => this.options.audio.play(id, { volume, pan: this.panAt(x) }),
-    });
-    this.projectiles = new ProjectileViews(this, this.effects.motes);
-    const { player } = this.world;
-    this.titleParty = new TitleParty(this, player.body.y, this.heroes, poses);
-    this.storyView = new StoryView(this, progressContent, poses);
-    this.story = new Storyteller({
-      audio: this.options.audio,
-      effects: this.effects,
-      placeOf: (target) => this.storyView.placeOf(target),
-      say: (text) => this.say(text, true),
-      refuse: (text) => this.say(text),
-    });
-    this.looks = new HeroLooks(this.textures);
-    const pose = this.playerPose();
-    this.playerView = new ActorView(this, player.body.x, player.body.y, pose, DEPTH.player);
-    this.bars = this.add.graphics().setDepth(DEPTH.marker);
-    this.debugBoxes = this.add.graphics().setDepth(DEPTH.debug);
-
-    const updateLiving = () => {
-      this.mapView.setLiving(quality().livingDecoration && !settings.get().reducedMotion);
-    };
-    updateLiving();
-    const stopListening = settings.subscribe(updateLiving);
-    this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      stopListening();
-      this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
-    });
-    this.layout();
-    this.updateLoops();
-    this.chooseClass(this.content.playerClass.id);
-    this.options.onReady();
+    const { settings, onReady, audio } = this.options;
+    this.effects = new Effects(
+      this,
+      () => this.quality(),
+      () => settings.get().effectOpacity / 100,
+    );
+    this.attacks = new AttackEffects(
+      this.effects,
+      () => settings.get(),
+      (ms, pixels) => {
+        if (!settings.get().shake) return;
+        this.shakeMs = ms;
+        this.shakePixels = pixels;
+      },
+    );
+    const { map } = this.world;
+    this.mapView = new MapView(this, map, this.effects);
+    this.signs = new FightSigns(this);
+    this.heroView = new ActorView(this, `${this.world.hero.id}-idle-s`);
+    this.monsterViews = this.world.monsters.map(
+      ({ definition }) => new ActorView(this, `${definition.id}-idle-s`),
+    );
+    for (const { npcId } of map.npcs) {
+      this.npcViews.set(npcId, new ActorView(this, `${npcId}-idle-s`));
+    }
+    const sign = gamePicture('icon-talk');
+    this.talkSign = this.add.image(0, 0, sign.texture, frameOf(sign)).setDepth(DEPTH.marker);
+    this.debugLines = this.add.graphics().setDepth(DEPTH.debug);
+    this.remember();
+    audio.setLoop('music', 'harbor-theme');
+    audio.setLoop('ambience', 'harbor-waves');
+    onReady();
   }
 
-  get classId() {
-    return this.content.playerClass.id;
+  canControl(): boolean {
+    return this.mode === 'playing' && !this.paused && this.dialogue === null;
   }
 
-  private useClass(classId: string) {
-    const playerClass = this.heroes.find(({ id }) => id === classId);
-    if (playerClass) this.content = { ...this.content, playerClass };
+  play() {
+    this.restart('playing');
+  }
+  showTitle() {
+    this.restart('title');
   }
 
-  /** Shows this hero in the golden circle, and gets the effects of the class ready. */
-  chooseClass(classId: string) {
-    this.useClass(classId);
-    this.titleParty.choose(this.content.playerClass.id);
-    this.looks.reset().catch(() => undefined);
-    // An error is reported when the player really starts
-    loadClassAtlas(this, this.content.playerClass.id).catch(() => undefined);
-  }
-
-  showHero(classId: string, look: Appearance) {
-    this.useClass(classId);
-    this.titleParty.choose(this.content.playerClass.id, true);
-    // Without its marks a hero keeps the old colours. That must not stop anyone from playing.
-    this.looks.wear(classId, look).catch((error: unknown) => console.warn(error));
-  }
-
-  /** Starts as soon as the effects of the class are there. */
-  async play(journey: Journey | null) {
-    if (journey) this.useClass(journey.save.classId);
-    const { id } = this.content.playerClass;
-    if (journey) this.showHero(id, journey.save.appearance);
-    await loadClassAtlas(this, id);
-    if (id !== this.content.playerClass.id) return; // another hero was chosen in the meantime
+  private restart(mode: 'title' | 'playing') {
+    this.mode = mode;
+    this.world = createWorld(startContent, Math.floor(Math.random() * 2 ** 31));
+    this.dialogue = null;
+    this.defeated = 0;
+    this.hitStopMs = 0;
+    this.setPaused(false);
     this.effects.clear();
-    forgetOtherClasses(this, id);
-    this.restart(true, journey);
-  }
-
-  /** A fresh world, with or without a player who can act. */
-  restart(playing: boolean, journey: Journey | null = null) {
-    const seed = Math.floor(Math.random() * 2 ** 32);
-    this.world = createWorld(this.content, seed, journey ? heroStateOf(journey.save) : undefined);
-    this.story.begin(this.world, journey);
-    this.playing = playing;
-    this.paused = false;
-    this.defeatedEnemies = 0;
-    this.notices = [];
-    this.ultimate = null;
-    this.effects.clear();
-    this.skillVfx.setAttacks(this.world.kit, vfx[this.world.kit.definition.id] ?? []);
-    this.projectiles.clear();
+    this.attacks.clear();
     this.options.controls.releaseAll();
-    for (const id of [...this.enemyViews.keys()]) this.removeEnemyView(id);
-    this.layout();
+    this.remember();
     this.updateHud();
-    this.updateLoops();
-    this.options.audio.setQuiet(false);
-  }
-
-  private updateLoops() {
-    const { map } = this.content;
-    this.options.audio.setLoop('music', this.playing ? map.musicCue : TITLE_MUSIC);
-    this.options.audio.setLoop('ambience', map.ambienceCue);
   }
 
   setPaused(paused: boolean) {
@@ -263,388 +170,275 @@ export class WorldScene extends Phaser.Scene {
 
   setDebug(debug: boolean) {
     this.debug = debug;
+    this.debugLines?.clear();
   }
 
-  canControl(): boolean {
-    return this.playing && !this.paused && !this.story.dialogue;
-  }
-
-  takeStatus(): GameStatus {
-    const { player, enemies } = this.world;
-    const slowestFrameMs = this.slowestFrameMs;
-    this.slowestFrameMs = 0;
-    return {
-      x: Math.round(player.body.x),
-      y: Math.round(player.body.y),
-      state: player.state,
-      enemies: enemies.length,
-      slowestFrameMs,
-      effects: [
-        this.effects.sprites.count,
-        this.effects.motes.count,
-        this.textures.getTextureKeys().filter((key) => /^vfx-(?!common)/.test(key)),
-      ].join(' '),
-    };
-  }
-
-  override update(_time: number, deltaMs: number) {
-    if (this.failed) return;
-    this.slowestFrameMs = Math.max(this.slowestFrameMs, deltaMs);
-    if (this.playing && !this.paused) this.autoQuality.addFrame(deltaMs);
-    if (this.paused) return; // the last picture stays, and Phaser still handles a new screen size
-
-    this.clockMs += deltaMs;
-    const alpha = this.clock.advance(deltaMs, (seconds) => {
-      const input = { ...(this.canControl() ? this.options.controls.take() : NO_GAME_INPUT) };
-      if (input.interact && this.story.interact()) this.talkBegins();
-      if (input.useItemId && !this.story.hasItem(input.useItemId)) input.useItemId = null;
-      for (const event of stepWorld(this.world, input, seconds)) this.show(event);
-    });
-    this.story.updateTarget();
-    this.updateActors(alpha, deltaMs);
-    this.effects.update(deltaMs);
-    this.updateCamera(deltaMs);
-    this.updateTitle(deltaMs);
-    this.storyView.update(this.story.save, this.playing, this.clockMs);
-    if (this.debug) this.drawDebugBoxes();
-    else this.debugBoxes.clear();
-
-    const [notice] = this.notices;
-    if (notice && (notice.ms -= deltaMs) <= 0) this.notices.shift();
-    this.ultimateMs -= deltaMs;
-    if (this.ultimateMs <= 0) this.ultimate = null;
-    this.hudWaitMs -= deltaMs;
-    if (this.hudWaitMs <= 0) this.updateHud();
-  }
-
-  /** The title shows the whole party, the game shows only the player. */
-  private updateTitle(deltaMs: number) {
-    const { width } = this.scale;
-    this.playerView.sprite.setVisible(this.playing && !this.skillVfx.hidesUser);
-    const middle = this.cameras.main.scrollX + width / 2;
-    this.titleParty.update(!this.playing, middle, width, this.clockMs, deltaMs);
-  }
-
-  private updateHud() {
-    this.hudWaitMs = HUD_INTERVAL_MS;
-    this.story.follow();
-    this.hud.set(this.readHud());
-  }
-
-  private readHud() {
-    const [notice] = this.notices;
-    const { target, dialogue } = this.story;
-    return readHud(this.world, {
-      defeatedEnemies: this.defeatedEnemies,
-      notice: notice ? { text: notice.text, story: notice.story } : null,
-      ultimate: this.ultimate,
-      target: target && describe(target),
-      dialogue,
-      goal: this.playing ? this.story.goalSide(this.scale.width * 0.3) : null,
-    });
-  }
-
-  private talkBegins() {
+  endDialogue() {
+    this.dialogue = null;
     this.options.controls.releaseAll();
     this.updateHud();
   }
 
-  /** The player has read everything. */
-  endDialogue() {
-    this.story.endDialogue();
+  takeStatus(): GameStatus {
+    const { player, monsters } = this.world;
+    const ways = monsters
+      .filter(({ state }) => state !== 'dead')
+      .map(({ position: { x, y } }) =>
+        [x - player.position.x, y - player.position.y].map(Math.round),
+      )
+      .sort(([ax = 0, ay = 0], [bx = 0, by = 0]) => Math.hypot(ax, ay) - Math.hypot(bx, by));
+    const status = {
+      x: Math.round(player.position.x),
+      y: Math.round(player.position.y),
+      facing: directionOf(player.facing),
+      state:
+        player.defeatedMs !== null
+          ? 'defeated'
+          : (player.attack?.skill.id ?? (player.walking ? 'walk' : 'idle')),
+      monsters: ways.length,
+      nearest: ways[0]?.join(' ') ?? '',
+      effects: this.effects ? `${this.effects.sprites.count}+${this.effects.motes.count}` : '0',
+      slowestFrameMs: this.slowestFrameMs,
+    };
+    this.slowestFrameMs = 0;
+    return status;
+  }
+
+  override update(_time: number, deltaMs: number) {
+    this.slowestFrameMs = Math.max(this.slowestFrameMs, deltaMs);
+    this.auto.addFrame(deltaMs);
+    if (this.paused) return;
+    this.timeMs += deltaMs;
+    const between = this.fixedStep.advance(deltaMs, (seconds) => {
+      this.remember();
+      const input = this.readInput();
+      stepWorld(this.world, input, seconds);
+      if (input.interact) this.talk();
+      for (const event of this.world.events) this.react(event);
+    });
+    this.attacks.update(deltaMs);
+    this.effects.update(deltaMs);
+    this.draw(between, deltaMs);
     this.updateHud();
   }
 
-  /** Refused buttons show at once. News of the story wait for each other. */
-  private say(text: string, story = false) {
-    const notice = { text, story, ms: story ? STORY_NOTICE_MS : NOTICE_MS };
-    if (story) this.notices.push(notice);
-    else this.notices = [notice, ...this.notices.filter((entry) => entry.story)];
-    this.updateHud();
+  private readInput(): GameInput {
+    const input = this.options.controls.take();
+    return this.canControl() ? input : NO_GAME_INPUT;
   }
 
-  /** Turns events of the simulation into pictures and sounds. */
-  private show(event: GameEvent) {
-    const { player, kit } = this.world;
-    const sound = soundFor(event, kit, this.enemyOf(event)?.definition.id);
-    if (sound) this.options.audio.play(sound, { pan: this.panOf(event) });
+  private quality(): VfxQuality {
+    const { effects } = this.options.settings.get();
+    return VFX_QUALITY[effects === 'auto' ? this.auto.level : effects];
+  }
+
+  private remember() {
+    const { player, monsters } = this.world;
+    this.before = {
+      player: { ...player.position },
+      monsters: monsters.map(({ position }) => ({ ...position })),
+    };
+  }
+
+  private talk() {
+    const { map, player } = this.world;
+    const near = player.defeatedMs === null ? npcInReach(map, player.position) : null;
+    const npc = near && npcs.find(({ id }) => id === near.npcId);
+    if (!npc || !near) return;
+    player.facing = directionTo(player.position, near);
+    player.walking = false;
+    this.dialogue = { npcId: npc.id, speaker: npc.name, role: npc.role, lines: npc.greeting };
+    this.options.controls.releaseAll();
+    this.options.audio.play('talk');
+  }
+
+  /** Turns what happened into light, sound and shaking. */
+  private react(event: GameEvent) {
+    const { world, attacks } = this;
     switch (event.type) {
-      case 'hit': {
-        const finisher = isFinalStrike(event, kit);
-        const heavy = isHeavyHit(event, kit);
-        const hurtsPlayer = event.targetId === PLAYER_ID;
-        const target = hurtsPlayer ? this.playerView : this.enemyViews.get(event.targetId)?.view;
-        const attacker = hurtsPlayer
-          ? this.enemyViews.get(event.attackerId)?.view
-          : this.playerView;
-        const stopMs = finisher ? 110 : heavy ? 75 : event.strike > 0 ? 25 : 45;
-        target?.freeze(stopMs);
-        if (!finisher) attacker?.freeze(stopMs); // the last blow must show the sword coming down
-        target?.flash(70);
-        if (hurtsPlayer) this.effects.burst('impact-hurt', event.x, event.y);
-        else this.skillVfx.hit(event.attackId, event.x, event.y, player.facing);
-        const style = hurtsPlayer ? 'digit-hurt' : event.critical ? 'digit-critical' : 'digit';
-        // The numbers of a skill with many strikes climb like stairs instead of covering each other
-        const stairs = finisher ? 0 : (event.strike % 5) * 9;
-        const above = finisher ? 58 : 18 + stairs;
-        const size = finisher && this.isUltimate(event.attackId) ? 2 : 1;
-        this.effects.numbers.add(event.damage, event.x + stairs, event.y - above, style, size);
-        if (heavy || hurtsPlayer) this.shake(130, 2);
-        if (hurtsPlayer) this.updateHud();
-        break;
-      }
       case 'attack-started': {
-        if (event.actorId !== PLAYER_ID || !this.isUltimate(event.attackId)) break;
-        this.ultimate = event.attackId;
-        this.ultimateMs = ULTIMATE_MS;
-        this.updateHud();
-        break;
+        const skill = [world.hero.basicAttack, ...world.hero.skills].find(
+          ({ id }) => id === event.skillId,
+        );
+        if (!skill) return;
+        attacks.started(skill.id, this.heroAnchor, skill.startupMs);
+        const swings = ['slash-1', 'slash-2', 'slash-3'];
+        const swing = swings[Math.floor(Math.random() * swings.length)] ?? 'slash-1';
+        this.playAt(skill.id === world.hero.basicAttack.id ? swing : skill.sfxId, event.at);
+        return;
       }
-      case 'healed':
-        this.effects.numbers.add(event.amount, event.x, event.y - 64, 'digit-heal');
-        this.updateHud();
-        break;
-      case 'jumped':
-        if (event.inAir) this.showAirJump();
-        else this.effects.burst('dust', player.body.x, player.body.y, false);
-        break;
-      case 'landed':
-        this.effects.burst('dust', player.body.x, player.body.y, false);
-        this.landedAtMs = this.clockMs;
-        this.airJumpedAtMs = -Infinity;
-        break;
-      case 'enemy-defeated':
-        this.defeatedEnemies++;
-        this.story.report({ kind: 'defeat', groupId: event.groupId });
-        break;
-      case 'item-used':
-        this.story.report({ kind: 'use-item', itemId: event.itemId });
-        break;
-      case 'item-refused': {
-        const item = progressContent.items.find(({ id }) => id === event.itemId);
-        const full = item && item.restores.hp > 0 ? 'HP is full' : 'MP is full';
-        this.say(event.reason === 'full' ? full : 'Not ready yet');
-        break;
+      case 'attack-struck':
+        attacks.struck(event.skillId, event.at, event.facing);
+        return;
+      case 'monster-hit': {
+        const strong = event.skillId === 'crescent-strike';
+        attacks.monsterHit(event.skillId, event.at, event.damage, event.critical);
+        if (this.options.settings.get().flashes)
+          this.monsterViews[event.monsterId - 1]?.flash(FLASH_MS);
+        this.hitStopMs = strong ? HIT_STOP_MS['crescent-strike'] : HIT_STOP_MS.other;
+        this.playAt(strong || event.critical ? 'hit-heavy' : 'hit', event.at);
+        return;
       }
-      case 'skill-refused':
-        if (event.reason === 'locked') this.say('Finish the quest of Warden Mira to unlock this');
-        else this.say(event.reason === 'mp' ? 'Not enough MP' : 'Not ready yet');
-        break;
+      case 'monster-defeated':
+        this.defeated++;
+        attacks.monsterDefeated(event.at);
+        this.playAt('splash', event.at);
+        return;
+      case 'monster-alerted':
+        this.playAt('notice', event.at);
+        return;
+      case 'monster-leaped':
+        this.playAt('jump', event.at);
+        return;
+      case 'monster-landed':
+        attacks.landed(event.at);
+        this.playAt('enemy-attack', event.at);
+        return;
+      case 'monster-returned':
+        attacks.appeared(event.at);
+        return;
+      case 'player-hit':
+        attacks.playerHit(event.at, event.damage);
+        this.playAt('hurt', event.at);
+        return;
+      case 'player-defeated':
+        this.playAt('player-defeated', event.at);
+        return;
       case 'player-respawned':
-        this.placeCamera();
-        this.updateHud();
-        break;
-      default:
+        this.remember();
+        attacks.appeared(event.at);
+        this.playAt('respawn', event.at);
+        return;
+      case 'refused':
+        this.playAt('refused', world.player.position);
     }
   }
 
-  /** Left or right in the ears, like on the screen. */
-  private panOf(event: GameEvent): number {
-    const { body } = this.enemyOf(event) ?? this.world.player;
-    return this.panAt('x' in event ? event.x : body.x);
+  private playAt(id: string, at: Point) {
+    const half = this.scale.width / 2;
+    const [dx, dy] = [at.x - this.camera.x, at.y - this.camera.y];
+    const far = Math.hypot(dx, dy) / half;
+    if (far > 2 || this.mode === 'title') return;
+    this.options.audio.play(id, { pan: dx / half, volume: far < 1 ? 1 : 2 - far });
   }
 
-  private enemyOf(event: GameEvent): Enemy | undefined {
-    const enemyId = 'enemyId' in event ? event.enemyId : 'actorId' in event ? event.actorId : null;
-    return this.world.enemies.find(({ id }) => id === enemyId);
-  }
+  private draw(between: number, deltaMs: number) {
+    const { world, before } = this;
+    const { player, monsters } = world;
+    const mix = (from: Point, to: Point): Point =>
+      // Somebody who is suddenly far away was put there: no sliding over the map
+      Math.hypot(to.x - from.x, to.y - from.y) > 40
+        ? to
+        : { x: from.x + (to.x - from.x) * between, y: from.y + (to.y - from.y) * between };
+    const hero = mix(before.player, player.position);
+    Object.assign(this.heroAnchor, hero);
+    const stopped = this.hitStopMs > 0;
+    this.hitStopMs = Math.max(0, this.hitStopMs - deltaMs);
 
-  private panAt(x: number): number {
-    const { width } = this.scale;
-    return (x - this.cameras.main.scrollX - width / 2) / (width / 2);
-  }
-
-  /** A ring of light under the feet, and sparks that fall from it. */
-  private showAirJump() {
-    this.airJumpedAtMs = this.clockMs;
-    const { x, y } = this.world.player.body;
-    this.effects.burst('air-ring', x, y);
-    for (let i = 0; i < 12; i++) {
-      this.effects.motes.add({
-        spriteId: i % 3 === 0 ? 'mote-gold' : 'mote-storm',
-        x: x + (Math.random() - 0.5) * 22,
-        y,
-        vx: (Math.random() - 0.5) * 130,
-        vy: 20 + Math.random() * 90,
-        gravity: 160,
-        lifeMs: 260 + Math.random() * 220,
-        sway: 0,
+    if (!stopped) {
+      // Blinks while nothing can hit the hero. Calmer without flashes
+      const { flashes } = this.options.settings.get();
+      const safe = player.safeMs > 0 && player.defeatedMs === null && player.hurtMs === 0;
+      const alpha = safe ? (flashes && Math.floor(this.timeMs / 80) % 2 ? 0.45 : 0.8) : 1;
+      this.heroView.show(playerPose(player, world.hero.id), hero.x, hero.y, deltaMs, 0, alpha);
+      monsters.forEach((monster, index) => {
+        const { x, y } = mix(before.monsters[index] ?? monster.position, monster.position);
+        const gone = monster.state === 'dead' && monster.stateMs > MELT_MS;
+        const pose = monsterPose(monster);
+        this.monsterViews[index]?.show(pose, x, y, deltaMs, leapHeight(monster), gone ? 0 : 1);
       });
     }
+    this.signs.draw(world);
+    this.drawPeople(hero, deltaMs);
+    this.mapView.update(deltaMs, hero, this.quality(), this.options.settings.get().reducedMotion);
+    this.moveCamera(hero, deltaMs);
+    this.soundOfSteps(deltaMs);
+    if (this.debug) this.drawDebug();
   }
 
-  private isUltimate(attackId: string): boolean {
-    const { skills } = this.world.kit;
-    return skills.some(({ definition: { id, ultimate } }) => id === attackId && ultimate);
-  }
-
-  private playerPose(): Pose {
-    return playerPose(this.world.player, this.content.playerClass.id, this.clockMs, {
-      sinceLandingMs: this.clockMs - this.landedAtMs,
-      sinceAirJumpMs: this.clockMs - this.airJumpedAtMs,
-    });
-  }
-
-  /** One step sound each time a foot comes down: twice in every round of the run. */
-  private updateSteps({ spriteId, frame }: Pose) {
-    const { frames, id } = gamePicture(spriteId);
-    const running = id.endsWith('-run');
-    if (running && frame !== this.lastRunFrame && frame % (frames.length / 2) === 0) {
-      this.options.audio.play('step', { volume: 0.7 + Math.random() * 0.3 });
+  private drawPeople(hero: Point, deltaMs: number) {
+    const { map } = this.world;
+    const near = this.mode === 'playing' && !this.dialogue ? npcInReach(map, hero) : null;
+    for (const { npcId, x, y } of map.npcs) {
+      const talking = this.dialogue?.npcId === npcId;
+      const greets = talking || near?.npcId === npcId;
+      const direction = greets ? directionOf(directionTo({ x, y }, hero)) : 's';
+      const clip =
+        talking || (near?.npcId === npcId && this.timeMs % 4000 < 1000) ? 'talk' : 'idle';
+      this.npcViews
+        .get(npcId)
+        ?.show({ pictureId: `${npcId}-${clip}-${direction}`, frame: null }, x, y, deltaMs);
     }
-    this.lastRunFrame = running ? frame : -1;
+    this.talkSign.setVisible(near !== null);
+    if (near)
+      this.talkSign.setPosition(near.x, Math.round(near.y - 58 + Math.sin(this.timeMs / 260) * 2));
   }
 
-  private shake(ms: number, size: number) {
-    if (!this.options.settings.get().shake || (this.shakeMs > 0 && size < this.shakeSize)) return;
-    this.shakeMs = ms;
-    this.shakeSize = size;
-  }
-
-  private updateActors(alpha: number, deltaMs: number) {
-    const at = (body: Body): [number, number] => [
-      body.previousX + (body.x - body.previousX) * alpha,
-      body.previousY + (body.y - body.previousY) * alpha,
-    ];
-
-    const { player, enemies } = this.world;
-    const pose = this.playerPose();
-    if (this.playing) this.updateSteps(pose);
-    this.playerView.update(...at(player.body), player.facing, pose, deltaMs);
-    // Protected after a hit or a respawn. Without blinking when motion is reduced.
-    const isProtected = player.invulnerableMs > 0 && player.state !== 'defeated';
-    const blink =
-      this.options.settings.get().reducedMotion || Math.floor(this.clockMs / 70) % 2 === 0;
-    this.playerView.sprite.setAlpha(isProtected && blink ? 0.55 : 1);
-    this.skillVfx.update(player.attack, this.playerView.sprite, player.facing, deltaMs);
-    this.projectiles.update(this.world.projectiles, alpha, this.clockMs, (attackId) =>
-      this.skillVfx.definitionOf(attackId),
-    );
-
-    this.bars.clear();
-    const alive = new Set<string>();
-    for (const enemy of enemies) {
-      alive.add(enemy.id);
-      const { view, marker } = this.enemyViews.get(enemy.id) ?? this.addEnemyView(enemy);
-      view.update(...at(enemy.body), enemy.facing, enemyPose(enemy, this.clockMs), deltaMs);
-      const top = Math.round(view.y) - enemy.body.height - 18;
-      this.updateMarker(marker, enemy, Math.round(view.x), top);
-      if (enemy.hp < enemy.definition.stats.maxHp && enemy.state !== 'defeated') {
-        this.drawHealthBar(enemy, Math.round(view.x), top);
-      }
+  private moveCamera(hero: Point, deltaMs: number) {
+    const { reducedMotion } = this.options.settings.get();
+    const { player, obstacles } = this.world;
+    let goal: Point;
+    if (this.mode === 'title') {
+      const turn = reducedMotion ? 0 : this.timeMs / 9000;
+      goal = { x: TITLE_VIEW.x + Math.sin(turn) * 70, y: TITLE_VIEW.y + Math.sin(turn * 0.7) * 26 };
+    } else {
+      const ahead = reducedMotion || !player.walking ? 0 : LOOK_AHEAD;
+      goal = {
+        x: hero.x + player.facing.x * ahead,
+        y: hero.y - CAMERA_UP + player.facing.y * ahead,
+      };
     }
-    for (const id of [...this.enemyViews.keys()]) if (!alive.has(id)) this.removeEnemyView(id);
-  }
-
-  private addEnemyView(enemy: Enemy): EnemyView {
-    const { x, y } = enemy.body;
-    const marker = gamePicture('notice');
-    const entry = {
-      view: new ActorView(this, x, y, enemyPose(enemy, 0), DEPTH.enemy),
-      marker: this.add
-        .image(x, y, marker.texture, frameOf(marker))
-        .setOrigin(0.5, 1)
-        .setDepth(DEPTH.marker)
-        .setVisible(false),
-    };
-    this.enemyViews.set(enemy.id, entry);
-    return entry;
-  }
-
-  private removeEnemyView(id: string) {
-    const entry = this.enemyViews.get(id);
-    entry?.view.destroy();
-    entry?.marker.destroy();
-    this.enemyViews.delete(id);
-  }
-
-  /** "!" = it saw the player. A red triangle = it is about to attack. */
-  private updateMarker(marker: Phaser.GameObjects.Image, enemy: Enemy, x: number, top: number) {
-    const spriteId =
-      enemy.state === 'detect' ? 'notice' : enemy.state === 'windup' ? 'danger' : null;
-    marker.setVisible(spriteId !== null);
-    if (spriteId) marker.setFrame(frameOf(gamePicture(spriteId))).setPosition(x, top - 4);
-  }
-
-  private drawHealthBar(enemy: Enemy, x: number, top: number) {
-    const width = 26;
-    const left = x - width / 2;
-    const filled = Math.max(1, Math.round((enemy.hp / enemy.definition.stats.maxHp) * width));
-    this.bars.fillStyle(0x1d1b3a).fillRect(left - 1, top - 1, width + 2, 5);
-    this.bars.fillStyle(0x5c1f45).fillRect(left, top, width, 3);
-    this.bars.fillStyle(0xf07c74).fillRect(left, top, filled, 3);
-  }
-
-  private view() {
-    return { width: this.scale.width, height: this.scale.height };
-  }
-
-  private target() {
-    const { player } = this.world;
-    return { x: player.body.x, y: player.body.y, facing: player.facing };
-  }
-
-  private placeCamera() {
-    this.follow = createFollowCamera(this.target(), this.view(), this.content.map);
-  }
-
-  private layout() {
-    this.mapView.layout(this.scale.width);
-    this.placeCamera();
-    this.updateCamera(0);
-  }
-
-  private updateCamera(deltaMs: number) {
-    const { map } = this.content;
-    const { x, y } = this.playerView;
-    const target = { x, y, facing: this.world.player.facing };
-    const lookAhead = this.playing && !this.options.settings.get().reducedMotion;
-    if (deltaMs > 0) {
-      stepFollowCamera(this.follow, target, this.view(), map, deltaMs / 1000, lookAhead);
-    }
+    const share = 1 - CAMERA_LEFT ** (deltaMs / 1000);
+    this.camera.x += (goal.x - this.camera.x) * share;
+    this.camera.y += (goal.y - this.camera.y) * share;
+    const { width, height } = this.scale;
+    // Never shows anything outside of the map. A map that is smaller than the screen is centered
+    const keep = (middle: number, view: number, size: number) =>
+      view >= size ? size / 2 : Math.min(size - view / 2, Math.max(view / 2, middle));
+    this.camera.x = keep(this.camera.x, width, obstacles.width);
+    this.camera.y = keep(this.camera.y, height, obstacles.height);
     this.shakeMs = Math.max(0, this.shakeMs - deltaMs);
-    const size = Math.min(this.shakeSize, Math.ceil(this.shakeMs / 40));
-    const shake = Math.floor(this.shakeMs / 30) % 2 === 0 ? size : -size;
-
-    // Rounded together with the player. Rounding both on their own makes the player tremble.
-    const camera = this.cameras.main;
-    const limitX = Math.max(0, map.width - this.scale.width);
-    const scrollX = Math.round(x) - Math.round(x - this.follow.x);
-    camera.scrollX = Phaser.Math.Clamp(scrollX, 0, limitX);
-    // Never below the map: there is nothing to see
-    const limitY = map.height - this.scale.height;
-    camera.scrollY = Math.min(Math.round(this.follow.y) + shake, limitY);
-    this.mapView.scrollTo(camera.scrollX);
+    const power = this.shakeMs > 0 ? this.shakePixels * Math.min(1, this.shakeMs / 120) : 0;
+    const wobble = () => Math.round((Math.random() * 2 - 1) * power);
+    this.cameras.main.setScroll(
+      Math.round(this.camera.x - width / 2) + wobble(),
+      Math.round(this.camera.y - height / 2) + wobble(),
+    );
   }
 
-  /** Bodies are blue, active attacks are red. */
-  private drawDebugBoxes() {
-    const { player, enemies } = this.world;
-    this.debugBoxes.clear().lineStyle(1, 0x58ccff);
-    for (const { body } of [player, ...enemies]) {
-      this.debugBoxes.strokeRect(
-        body.x - body.width / 2,
-        body.y - body.height,
-        body.width,
-        body.height,
-      );
+  private soundOfSteps(deltaMs: number) {
+    const { player } = this.world;
+    if (!player.walking) {
+      this.stepSoundMs = 0;
+      return;
     }
-    this.debugBoxes.lineStyle(1, 0xff4060);
-    const { attack } = player;
-    if (attack) {
-      for (const strike of strikesBetween(attack.spec, attack.elapsedMs - 1, attack.elapsedMs)) {
-        const box = placeBox(strike.hitbox, player.body, player.facing);
-        this.debugBoxes.strokeRect(box.x, box.y, box.width, box.height);
-      }
+    this.stepSoundMs += deltaMs;
+    if (this.stepSoundMs < STEP_SOUND_MS) return;
+    this.stepSoundMs = 0;
+    this.playAt('step', player.position);
+  }
+
+  /** Shows what the rules see: solids, feet and the arc of an attack. */
+  private drawDebug() {
+    const { obstacles, player, monsters, hero } = this.world;
+    const lines = this.debugLines.clear();
+    lines.lineStyle(1, 0xff40a0, 0.6);
+    for (const box of new Set(obstacles.byTile.flat())) {
+      lines.strokeRect(box.x, box.y, box.width, box.height);
     }
-    for (const projectile of this.world.projectiles) {
-      const box = projectileBox(projectile);
-      this.debugBoxes.strokeRect(box.x, box.y, box.width, box.height);
-    }
-    for (const enemy of enemies) {
-      if (enemy.state !== 'attack') continue;
-      const box = placeBox(enemy.hitbox, enemy.body, enemy.facing);
-      this.debugBoxes.strokeRect(box.x, box.y, box.width, box.height);
-    }
+    lines.lineStyle(1, 0x40ff90, 1);
+    const bodies = [
+      feetOf(player.position, hero.radius),
+      ...monsters.map(({ position, definition }) => feetOf(position, definition.radius)),
+    ];
+    for (const { x, y, width, height } of bodies) lines.strokeRect(x, y, width, height);
+  }
+
+  private updateHud() {
+    const { map, player } = this.world;
+    const near =
+      this.dialogue || player.defeatedMs !== null ? null : npcInReach(map, player.position);
+    const talkTo = near ? (npcs.find(({ id }) => id === near.npcId)?.name ?? null) : null;
+    this.hud.set(readHud(this.world, { talkTo, dialogue: this.dialogue, defeated: this.defeated }));
   }
 }

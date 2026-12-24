@@ -3,123 +3,83 @@ import { contentIdSchema } from './ids';
 
 const ms = z.int().min(0);
 const speed = z.number().min(0);
+/** Logical pixels on the ground. */
+const distance = z.number().min(0);
 
 /**
- * Where an attack hits, for how long, and what the hit does to its target.
- * The box is measured from the feet of an attacker who faces right: x goes forward, y goes DOWN,
- * so a box in front of the chest has a negative y. Quality settings never change it.
+ * One attack. It hits everything inside an arc in front of the attacker, once, startupMs after it
+ * began. Pictures and effects never decide who is hit.
  */
-export const hitboxDefinitionSchema = z.strictObject({
+export const skillDefinitionSchema = z.strictObject({
   id: contentIdSchema,
-  x: z.int(),
-  y: z.int(),
-  width: z.int().positive(),
-  height: z.int().positive(),
-  activeMs: z.int().positive(),
-  /** How long a target that loses its balance cannot act. */
-  staggerMs: ms,
-  /** Taken from the target's poise. See EnemyDefinition.poise. */
-  poiseDamage: z.int().min(0),
-  /** Logical pixels per second, away from the attacker and up. */
-  knockback: z.strictObject({ x: speed, up: speed }),
-  /** The box flies forward on its own, like an arrow. null = it stays with the attacker. */
-  flight: z.strictObject({ speed: z.number().positive(), lifeMs: z.int().positive() }).nullable(),
-});
-
-/** One hit of a normal attack chain. */
-export const comboHitSchema = z.strictObject({
-  id: contentIdSchema,
+  name: z.string().min(1).max(40),
+  description: z.string().min(1).max(160),
   startupMs: ms,
   recoveryMs: ms,
-  /** From this moment the next hit, a jump or a skill may replace the rest of the attack. */
-  cancelFromMs: ms,
-  hitboxId: contentIdSchema,
-  damageCoefficient: z.number().min(0),
+  cooldownMs: ms,
+  reach: z.number().positive(),
+  /** How wide the arc is, in degrees. 360 = all around. */
+  arc: z.number().min(1).max(360),
+  coefficient: z.number().min(0),
   maxTargets: z.int().min(1),
-  /** Forward speed until the hit has ended. */
-  lungeSpeed: speed,
-  animationId: contentIdSchema,
-  vfxId: contentIdSchema,
+  /** How far targets are pushed away. */
+  knockback: distance,
+  /** How far the attacker steps forward. */
+  lunge: distance,
   sfxId: contentIdSchema,
 });
+export type SkillDefinition = z.infer<typeof skillDefinitionSchema>;
 
-const bodySchema = z.strictObject({ width: z.int().positive(), height: z.int().positive() });
-
-export const movementDefinitionSchema = z.strictObject({
-  runSpeed: speed,
-  acceleration: speed,
-  friction: speed,
-  airAcceleration: speed,
-  jumpSpeed: speed,
-  /** How many more jumps are possible in the air. 1 = double jump. */
-  airJumps: z.int().min(0).max(3),
-  airJumpSpeed: speed,
-});
-
-/** A playable class. stats are those of level 1, and growth is added with every level. */
 export const classDefinitionSchema = z.strictObject({
   id: contentIdSchema,
-  name: z.string().min(1),
-  /** One short sentence for the class selection. */
-  summary: z.string().min(1).max(80),
-  body: bodySchema,
+  name: z.string().min(1).max(40),
+  summary: z.string().min(1).max(120),
+  /** Half the width of the feet, for collisions. */
+  radius: z.number().positive(),
+  moveSpeed: speed,
   stats: z.strictObject({
     maxHp: z.int().positive(),
-    maxMp: z.int().min(0),
-    mpPerSecond: z.number().min(0),
-    attack: z.int().min(0),
+    power: z.int().min(0),
     defense: z.int().min(0),
     criticalChance: z.number().min(0).max(1),
   }),
-  growth: z.strictObject({
-    maxHp: z.number().min(0),
-    maxMp: z.number().min(0),
-    attack: z.number().min(0),
-    defense: z.number().min(0),
-  }),
-  movement: movementDefinitionSchema,
-  combo: z.array(comboHitSchema).min(1),
-  skillIds: z.array(contentIdSchema).max(6),
+  basicAttack: skillDefinitionSchema,
+  /** In the order of the hotbar. */
+  skills: z.array(skillDefinitionSchema).max(8),
 });
+export type ClassDefinition = z.infer<typeof classDefinitionSchema>;
 
-export const enemyDefinitionSchema = z.strictObject({
+/** A species. Where it lives is in the map. */
+export const monsterDefinitionSchema = z.strictObject({
   id: contentIdSchema,
-  name: z.string().min(1),
-  body: bodySchema,
-  /** At level 1. Groups of a map may have a higher level. */
+  name: z.string().min(1).max(40),
+  radius: z.number().positive(),
   stats: z.strictObject({
     maxHp: z.int().positive(),
-    attack: z.int().min(0),
+    power: z.int().min(0),
     defense: z.int().min(0),
   }),
-  /** Experience for a defeat, at level 1. */
-  xp: z.int().min(0),
-  /**
-   * Hits stagger the enemy until its poise is used up. Then it cannot be staggered for
-   * poiseRecoveryMs, so nobody can lock it in place for ever.
-   */
-  poise: z.int().positive(),
-  poiseRecoveryMs: ms,
   patrolSpeed: speed,
   chaseSpeed: speed,
-  detectRange: z.strictObject({ x: z.int().positive(), y: z.int().positive() }),
-  /** How far it follows a player outside its own area. */
-  leashRange: z.int().min(0),
-  /** The short "I see you" pause before it chases. */
-  detectMs: ms,
+  patrolRadius: distance,
+  aggroRange: distance,
+  /** How far from its home it follows someone. */
+  leashRange: distance,
+  /** "I see you": the pause before it chases. */
+  alertMs: ms,
+  /** How long a hit stops it. */
+  hitStunMs: ms,
+  respawnMs: ms,
   attack: z.strictObject({
-    id: contentIdSchema,
-    range: z.int().positive(),
-    windupMs: ms,
+    /** It begins the attack when the player is this near. */
+    range: distance,
+    /** The warning on the ground shows this long. */
+    windupMs: z.int().min(200),
+    leapMs: z.int().positive(),
     recoverMs: ms,
-    hitboxId: contentIdSchema,
-    damageCoefficient: z.number().min(0),
-    lungeSpeed: speed,
+    /** The circle on the ground that is hit. */
+    impactRadius: z.number().positive(),
+    coefficient: z.number().min(0),
   }),
 });
-
-export type HitboxDefinition = z.infer<typeof hitboxDefinitionSchema>;
-export type ComboHit = z.infer<typeof comboHitSchema>;
-export type MovementDefinition = z.infer<typeof movementDefinitionSchema>;
-export type ClassDefinition = z.infer<typeof classDefinitionSchema>;
-export type EnemyDefinition = z.infer<typeof enemyDefinitionSchema>;
+export type MonsterDefinition = z.infer<typeof monsterDefinitionSchema>;

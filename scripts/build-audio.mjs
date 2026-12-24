@@ -1,8 +1,8 @@
 // Builds the sound files: npm run audio. Needs ffmpeg with MP3 support. See assets-source/README.md
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { effects } from '../assets-source/audio/effects.mjs';
-import { extend, fieldTheme, meadowAmbience, titleTheme } from '../assets-source/audio/music.mjs';
+import { extend, harborTheme, harborWaves } from '../assets-source/audio/music.mjs';
 import { level, RATE } from '../assets-source/audio/synth.mjs';
 
 const folder = 'apps/web/src/assets/sounds';
@@ -26,10 +26,12 @@ function save(id, channels, kilobits) {
 }
 
 const only = process.argv.slice(2); // names of effects, to build just these
+/** Effects that the game does not use yet are skipped, so nobody downloads them. */
+const manifest = readFileSync('packages/content/src/assets/sounds.ts', 'utf8');
 for (const [id, build] of Object.entries(effects)) {
+  if (!manifest.includes(`'${id}'`)) continue;
   if (only.length === 0 || only.includes(id)) save(id, level([build()], 0.9), 96);
 }
 if (only.length > 0) process.exit();
-save('title-theme', extend(titleTheme()), 96);
-save('sunleaf-meadow-theme', extend(fieldTheme()), 96);
-save('meadow-ambience', extend(meadowAmbience()), 64);
+save('harbor-theme', extend(level(harborTheme(), 0.8)), 96);
+save('harbor-waves', extend(level(harborWaves(), 0.7)), 64);

@@ -1,6 +1,6 @@
 import { matchMaker, Server } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
-import { PROTOCOL_VERSION } from '@astraria/shared';
+import { PROTOCOL_VERSION } from '@aetheria/shared';
 import type { AddressInfo } from 'node:net';
 import type { ServerConfig } from './config';
 import { createOriginPolicy } from './security/origins';

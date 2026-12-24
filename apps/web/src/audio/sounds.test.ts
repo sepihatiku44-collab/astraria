@@ -1,26 +1,29 @@
-import { classes, sounds, startContent } from '@astraria/content';
-import { createWorld, PLAYER_ID, type GameEvent } from '@astraria/game-rules';
-import { soundManifestSchema } from '@astraria/shared';
+import { sounds, startContent } from '@aetheria/content';
+import { soundManifestSchema } from '@aetheria/shared';
 import { expect, it } from 'vitest';
-import { soundFor } from '../game/sound-map';
 import { volumeToGain } from './audio-engine';
 import { soundUrls } from './sound-files';
 
-const ids = sounds.sounds.map(({ id }) => id);
+const ids: string[] = sounds.sounds.map(({ id }) => id);
 
 it('the sound list is valid and has a file for every sound, and no file is unused', () => {
   expect(soundManifestSchema.safeParse(sounds).error).toBeUndefined();
   expect([...soundUrls.keys()].sort()).toEqual([...ids].sort());
 });
 
-it.each(classes)('every action of the $name and the map has a sound that exists', (playerClass) => {
-  const { kit, map } = createWorld({ ...startContent, playerClass });
-  const attacks = [...kit.definition.combo, ...kit.skills.map(({ definition }) => definition)];
-  const used = attacks.map(({ id }) =>
-    soundFor({ type: 'attack-started', actorId: PLAYER_ID, attackId: id } as GameEvent, kit),
+it('every skill and every sound that the game asks for exists', () => {
+  const files = import.meta.glob<string>('../game/*.ts', {
+    ...{ query: '?raw', import: 'default', eager: true },
+  });
+  const code = Object.values(files).join('\n');
+  const asked = [...code.matchAll(/(?:this\.playAt|audio\.play)\('([a-z-]+)'/g)].map(
+    ([, id]) => id,
   );
-  expect(used).not.toContain(null);
-  for (const id of [...used, map.musicCue, map.ambienceCue]) expect(ids).toContain(id);
+  const loops = [...code.matchAll(/setLoop\('\w+', '([a-z-]+)'/g)].map(([, id]) => id);
+  expect(asked.length).toBeGreaterThan(8);
+  expect(loops).toHaveLength(2);
+  const skills = startContent.hero.skills.map(({ sfxId }) => sfxId);
+  for (const id of [...asked, ...loops, ...skills]) expect(ids).toContain(id);
 });
 
 it('volume goes from silent to full', () => {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Stable content ID, for example "sunleaf-meadow". IDs are saved to databases: never rename one. */
+/** Stable content ID, for example "sunhaven-port". IDs are saved to databases: never rename one. */
 export const contentIdSchema = z
   .string()
   .max(64)

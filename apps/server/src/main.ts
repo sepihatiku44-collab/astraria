@@ -10,7 +10,7 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 try {
   const config = readConfig(process.env);
   const { port } = await startServer(config);
-  console.log(`Astraria server ready: http://localhost:${port}/health (${config.NODE_ENV})`);
+  console.log(`Aetheria server ready: http://localhost:${port}/health (${config.NODE_ENV})`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);

@@ -4,60 +4,51 @@ import { Controls, NO_GAME_INPUT as NO_INPUT } from './controls';
 describe('Controls', () => {
   it('reports nothing at the start', () => expect(new Controls().take()).toEqual(NO_INPUT));
 
-  it('counts a press once and a hold until release', () => {
+  it('counts a skill once, and goes on attacking while the button is held', () => {
     const controls = new Controls();
-    controls.press('jump', 'Space');
-    expect(controls.take()).toMatchObject({ jump: true, jumpHeld: true });
-    expect(controls.take()).toMatchObject({ jump: false, jumpHeld: true });
-    controls.press('jump', 'Space'); // key repeat
-    expect(controls.take()).toMatchObject({ jump: false, jumpHeld: true });
-    controls.release('jump', 'Space');
+    controls.press('skill-1', 'Digit1');
+    controls.press('attack', 'Space');
+    expect(controls.take()).toMatchObject({ skillSlot: 1, attack: true });
+    controls.press('skill-1', 'Digit1'); // key repeat
+    expect(controls.take()).toMatchObject({ skillSlot: null, attack: true });
+    controls.release('attack', 'Space');
     expect(controls.take()).toEqual(NO_INPUT);
   });
 
   it('does not lose a tap that is shorter than one step', () => {
     const controls = new Controls();
-    for (const action of ['attack', 'skill-1', 'right'] as const) {
+    for (const action of ['attack', 'interact', 'right'] as const) {
       controls.press(action, 'touch');
       controls.release(action, 'touch');
     }
-    expect(controls.take()).toMatchObject({ attack: true, skillSlot: 1, moveX: 1 });
+    expect(controls.take()).toMatchObject({ attack: true, interact: true, moveX: 1 });
     expect(controls.take()).toEqual(NO_INPUT);
   });
 
-  it('tells the two skills apart', () => {
+  it('is not faster diagonally', () => {
     const controls = new Controls();
-    controls.press('skill-2', 'Digit2');
-    expect(controls.take().skillSlot).toBe(2);
-    expect(controls.take().skillSlot).toBeNull();
-    controls.press('skill-1', 'Digit1');
-    expect(controls.take().skillSlot).toBe(1);
+    controls.press('up', 'KeyW');
+    controls.press('right', 'KeyD');
+    const { moveX, moveY } = controls.take();
+    expect(Math.hypot(moveX, moveY)).toBeCloseTo(1);
+    expect(moveX).toBeCloseTo(-moveY);
   });
 
-  it('knows the quick potions, a potion from the bag, and the key to talk', () => {
+  it('walks slowly with a joystick that is only half pushed', () => {
     const controls = new Controls();
-    controls.press('item-2', 'Digit4');
-    controls.press('interact', 'KeyE');
-    expect(controls.take()).toMatchObject({ useItemId: 'moondew-potion', interact: true });
-    controls.useItem('sunpetal-potion');
-    expect(controls.take()).toMatchObject({ useItemId: 'sunpetal-potion', interact: false });
-    controls.release('item-2', 'Digit4');
-    controls.release('interact', 'KeyE');
+    controls.move(0.3, -0.4);
+    expect(controls.take()).toMatchObject({ moveX: 0.3, moveY: -0.4 });
+    controls.move(0, 0);
     expect(controls.take()).toEqual(NO_INPUT);
   });
 
-  it('keeps moving when one of two sources lets go', () => {
+  it('keeps moving when one of two sources lets go, and stands still between left and right', () => {
     const controls = new Controls();
     controls.press('left', 'KeyA');
-    controls.press('left', 'stick');
-    controls.release('left', 'stick');
+    controls.press('left', 'ArrowLeft');
+    controls.release('left', 'ArrowLeft');
     controls.take();
     expect(controls.take().moveX).toBe(-1);
-  });
-
-  it('stands still when left and right are both held', () => {
-    const controls = new Controls();
-    controls.press('left', 'KeyA');
     controls.press('right', 'KeyD');
     expect(controls.take().moveX).toBe(0);
   });
@@ -65,7 +56,7 @@ describe('Controls', () => {
   it('forgets everything on releaseAll', () => {
     const controls = new Controls();
     controls.press('left', 'KeyA');
-    controls.press('attack', 'KeyJ');
+    controls.move(1, 0);
     controls.respawn();
     controls.releaseAll();
     expect(controls.take()).toEqual(NO_INPUT);
