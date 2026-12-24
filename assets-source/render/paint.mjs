@@ -19,6 +19,10 @@ const HALF = [LIGHT[0], LIGHT[1], LIGHT[2] + 1].map((v, _, all) => v / length3(.
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
+/** The colour of the line around a part whose darkest colour is this. */
+export const outlineOf = (colour, darkness = 0.42) =>
+  [12, 10, 24].map((dark, i) => colour[i] * darkness + dark * (1 - darkness));
+
 export class Painter {
   constructor(width, height, originX, originY) {
     this.picture = new Picture(width, height);
@@ -27,6 +31,8 @@ export class Painter {
     /** Which part covers each pixel. 0 = nothing. */
     this.parts = new Uint16Array(width * height);
     this.ramps = [null];
+    /** The first mark of each part, 0 if its colour stays. */
+    this.firstMarks = [0];
   }
 
   /**
@@ -36,6 +42,8 @@ export class Painter {
   part(box, mat, surface, { shadow = true } = {}) {
     const { width, height } = this.picture;
     const id = this.ramps.push(mat.ramp) - 1;
+    const firstMark = mat.firstMark ?? 0;
+    this.firstMarks.push(firstMark);
     const left = Math.max(0, Math.floor(box[0] + this.originX) - 1);
     const right = Math.min(width - 1, Math.ceil(box[2] + this.originX) + 1);
     const top = Math.max(0, Math.floor(box[1] + this.originY) - 1);
@@ -54,7 +62,7 @@ export class Painter {
         light += 0.14 * Math.max(0, (nx * 0.8 + ny * 0.25) / long - 0.45);
         light += mat.shine * Math.max(0, gloss) ** 14 * 0.6;
         const tone = clamp(Math.floor(light * mat.ramp.length), 0, mat.ramp.length - 1);
-        this.picture.set(x, y, mat.ramp[tone]);
+        this.picture.set(x, y, mat.ramp[tone], 255, firstMark && firstMark + tone);
         painted.push(y * width + x);
       }
     }
@@ -221,8 +229,10 @@ export class Painter {
         if (onlyOver !== undefined && !onlyOver.includes(this.parts[at])) return;
         const colour = key[char];
         if (!colour) throw new Error(`No colour for "${char}"`);
-        this.picture.set(px, py, colour);
-        if (!this.parts[at]) this.parts[at] = this.ramps.push([colour]) - 1;
+        this.picture.set(px, py, colour, 255, colour.mark);
+        if (this.parts[at]) return;
+        this.parts[at] = this.ramps.push([colour]) - 1;
+        this.firstMarks.push(0);
       }),
     );
   }
@@ -270,12 +280,13 @@ export class Painter {
         ].find((next) => next !== false && this.parts[next]);
         if (near === undefined) continue;
         const ramp = this.ramps[this.parts[near]];
-        found.push([at, ramp[0]]);
+        const firstMark = this.firstMarks[this.parts[near]];
+        found.push([at, ramp[0], firstMark && firstMark + ramp.length]);
       }
     }
-    for (const [at, [r, g, b]] of found) {
-      const mix = (value, dark) => value * darkness + dark * (1 - darkness);
-      data.set([mix(r, 12), mix(g, 10), mix(b, 24), 255], at * 4);
+    for (const [at, colour, mark] of found) {
+      data.set([...outlineOf(colour, darkness), 255], at * 4);
+      this.picture.marks[at] = mark;
     }
     return this.picture;
   }

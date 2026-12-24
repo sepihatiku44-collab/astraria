@@ -6,6 +6,8 @@ export class Picture {
     this.width = width;
     this.height = height;
     this.data = new Uint8ClampedArray(width * height * 4);
+    /** Which colour that players may change each pixel is. 0 = none. See materials.mjs. */
+    this.marks = new Uint8Array(width * height);
   }
 
   alpha(x, y) {
@@ -13,8 +15,9 @@ export class Picture {
     return this.data[(y * this.width + x) * 4 + 3];
   }
 
-  set(x, y, [r, g, b], a = 255) {
+  set(x, y, [r, g, b], a = 255, mark = 0) {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+    this.marks[y * this.width + x] = mark;
     this.data.set([r, g, b, a], (y * this.width + x) * 4);
   }
 
@@ -35,9 +38,10 @@ export class Picture {
 
   copy(from, box, toX, toY) {
     for (let y = 0; y < box.h; y++) {
-      const start = ((box.y + y) * from.width + box.x) * 4;
-      const row = from.data.subarray(start, start + box.w * 4);
-      this.data.set(row, ((toY + y) * this.width + toX) * 4);
+      const start = (box.y + y) * from.width + box.x;
+      const to = (toY + y) * this.width + toX;
+      this.data.set(from.data.subarray(start * 4, (start + box.w) * 4), to * 4);
+      this.marks.set(from.marks.subarray(start, start + box.w), to);
     }
   }
 }

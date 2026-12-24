@@ -1,13 +1,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { encodePng, packAtlas } from '../assets-source/render/picture.mjs';
+import { encodePng, packAtlas, Picture } from '../assets-source/render/picture.mjs';
 
 /**
  * Writes one atlas: the picture and the places of its frames for the game, and the manifest for the
  * content package.
  */
-export function saveAtlas({ id, source, frames, sprites, width }) {
+export function saveAtlas({ id, source, frames, sprites, width, marks = false }) {
   const { atlas, data } = packAtlas(frames, width);
   const file = encodePng(atlas);
+  if (marks) saveMarks(id, atlas);
   const pictures = 'apps/web/src/assets/atlases';
   const manifests = 'packages/content/src/assets/atlases';
   for (const folder of [pictures, manifests]) mkdirSync(folder, { recursive: true });
@@ -37,4 +38,12 @@ export function saveAtlas({ id, source, frames, sprites, width }) {
   writeFileSync(`${manifests}/${id}.json`, `${JSON.stringify(manifest, null, 1)}\n`);
   const size = `${atlas.width}×${atlas.height}, ${Math.round(file.length / 1024)} KB`;
   console.log(`${id}: ${frames.length} frames, ${size}`);
+}
+
+/** A second picture of the same size. The red value of a pixel says which changeable colour it is. */
+function saveMarks(id, { width, height, marks }) {
+  const picture = new Picture(width, height);
+  marks.forEach((mark, at) => picture.data.set([mark, 0, 0, 255], at * 4));
+  mkdirSync('apps/web/src/assets/marks', { recursive: true });
+  writeFileSync(`apps/web/src/assets/marks/${id}.png`, encodePng(picture));
 }

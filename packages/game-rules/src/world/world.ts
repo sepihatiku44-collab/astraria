@@ -2,10 +2,12 @@ import type {
   ClassDefinition,
   EnemyDefinition,
   HitboxDefinition,
+  ItemDefinition,
   MapDefinition,
   SkillDefinition,
 } from '@astraria/shared';
 import { rollDamage } from '../damage';
+import { enemyStatsAt, statsAt } from '../progress/level';
 import { createRandom, nextRandom, type Random } from '../random';
 import { specFromComboHit, specFromSkill, type Strike } from './attack';
 import { bodyBox } from './body';
@@ -17,6 +19,7 @@ import {
   canBeHit,
   canRespawn,
   createPlayer,
+  drinkPotion,
   healPlayer,
   hurtPlayer,
   PLAYER_ID,
@@ -37,6 +40,19 @@ export interface WorldContent {
   skills: readonly SkillDefinition[];
   hitboxes: readonly HitboxDefinition[];
   enemies: readonly EnemyDefinition[];
+  /** Potions that the player may drink. */
+  items: readonly ItemDefinition[];
+}
+
+/** What a saved character brings along. */
+export interface HeroState {
+  level: number;
+  /** Where the player begins and comes back after a defeat. */
+  spawnId: string;
+  /** Skills of the class that still have to be unlocked. */
+  lockedSkillIds: readonly string[];
+  /** The enemy that a quest asks for. Groups that only come on demand appear for it. */
+  wantedEnemyId: string | null;
 }
 
 type MapGroup = MapDefinition['enemySpawnGroups'][number];
@@ -45,6 +61,8 @@ interface SpawnGroup {
   place: MapGroup;
   definition: EnemyDefinition;
   hitbox: HitboxDefinition;
+  /** False for a group on demand that no quest asks for. */
+  wanted: boolean;
   /** One waiting time for each enemy that still has to come back. */
   waitingMs: number[];
   spawned: number;
@@ -56,7 +74,10 @@ interface SpawnGroup {
  */
 export interface World {
   readonly map: MapDefinition;
-  readonly kit: PlayerKit;
+  readonly items: readonly ItemDefinition[];
+  readonly playerClass: ClassDefinition;
+  kit: PlayerKit;
+  spawnId: string | null;
   readonly random: Random;
   readonly groups: SpawnGroup[];
   player: Player;
@@ -73,31 +94,39 @@ function find<T extends { id: string }>(list: readonly T[], id: string, kind: st
   return item;
 }
 
-export function createWorld(content: WorldContent, seed = 1): World {
-  const { map, playerClass, hitboxes } = content;
+export function createWorld(content: WorldContent, seed = 1, hero?: HeroState): World {
+  const { map, playerClass, hitboxes, items } = content;
   const kit: PlayerKit = {
-    definition: playerClass,
+    definition: { ...playerClass, stats: statsAt(playerClass, hero?.level ?? 1) },
     combo: playerClass.combo.map((hit) => specFromComboHit(hit, hitboxes)),
     skills: playerClass.skillIds.map((id) => {
       const definition = find(content.skills, id, 'skill');
-      return { definition, spec: specFromSkill(definition, hitboxes) };
+      const locked = hero?.lockedSkillIds.includes(id) ?? false;
+      return { definition, spec: specFromSkill(definition, hitboxes), locked };
     }),
   };
+  const spawnId = hero?.spawnId ?? null;
   const world: World = {
     map,
+    items,
+    playerClass,
     kit,
+    spawnId,
     random: createRandom(seed),
     groups: map.enemySpawnGroups.map((place) => {
-      const definition = find(content.enemies, place.enemyId, 'enemy');
+      const base = find(content.enemies, place.enemyId, 'enemy');
+      const { xp, ...stats } = enemyStatsAt(base, place.level);
+      const definition = { ...base, stats, xp };
       return {
         place,
         definition,
         hitbox: find(hitboxes, definition.attack.hitboxId, 'hitbox'),
+        wanted: !place.onDemand || place.enemyId === hero?.wantedEnemyId,
         waitingMs: [],
         spawned: 0,
       };
     }),
-    player: createPlayer(kit, spawnPoint(map)),
+    player: createPlayer(kit, spawnPoint(map, spawnId)),
     enemies: [],
     projectiles: [],
     tick: 0,
@@ -105,6 +134,7 @@ export function createWorld(content: WorldContent, seed = 1): World {
     nextProjectileId: 1,
   };
   for (const group of world.groups) {
+    if (!group.wanted) continue;
     for (let i = 0; i < group.place.maxAlive; i++) {
       const x = group.place.x + (group.place.width * (i + 0.5)) / group.place.maxAlive;
       world.enemies.push(spawnEnemy(world, group, x));
@@ -113,8 +143,36 @@ export function createWorld(content: WorldContent, seed = 1): World {
   return world;
 }
 
-function spawnPoint(map: MapDefinition): { x: number; y: number } {
-  const spawn = map.spawnPoints[0];
+/** The player became stronger. A new level also fills HP and MP. */
+export function setLevel(world: World, level: number) {
+  const { kit, playerClass, player } = world;
+  const stats = statsAt(playerClass, level);
+  world.kit = { ...kit, definition: { ...playerClass, stats } };
+  if (player.state === 'defeated') return;
+  player.hp = stats.maxHp;
+  player.mp = stats.maxMp;
+}
+
+export function unlockSkill(world: World, skillId: string) {
+  const skills = world.kit.skills.map((skill) =>
+    skill.definition.id === skillId ? { ...skill, locked: false } : skill,
+  );
+  world.kit = { ...world.kit, skills };
+}
+
+/** Lets the enemy of a quest appear, and does not bring it back when nobody asks for it any more. */
+export function setWantedEnemy(world: World, enemyId: string | null) {
+  for (const group of world.groups) {
+    if (!group.place.onDemand) continue;
+    const alive = world.enemies.filter(({ groupId }) => groupId === group.place.id).length;
+    group.wanted = group.place.enemyId === enemyId;
+    const missing = group.wanted ? group.place.maxAlive - alive : 0;
+    group.waitingMs = Array.from({ length: missing }, (_, i) => group.waitingMs[i] ?? 0);
+  }
+}
+
+function spawnPoint(map: MapDefinition, spawnId: string | null): { x: number; y: number } {
+  const spawn = map.spawnPoints.find(({ id }) => id === spawnId) ?? map.spawnPoints[0];
   if (!spawn) throw new Error(`Map "${map.mapId}" has no spawn point`);
   return spawn;
 }
@@ -143,11 +201,13 @@ export function stepWorld(world: World, input: PlayerInput, seconds: number): Ga
   world.tick++;
 
   if (input.respawn && canRespawn(world.player)) {
-    world.player = createPlayer(world.kit, spawnPoint(world.map));
+    world.player = createPlayer(world.kit, spawnPoint(world.map, world.spawnId));
     world.player.invulnerableMs = RESPAWN_INVULNERABLE_MS;
     emit({ type: 'player-respawned' });
   }
   const { player } = world;
+  const potion = world.items.find(({ id }) => id === input.useItemId);
+  if (potion) drinkPotion(player, world.kit, potion, emit);
   for (const strike of stepPlayer(player, world.kit, world.map, input, seconds, emit)) {
     playerStrikes(world, strike, emit);
   }
@@ -239,7 +299,7 @@ function beginStrike(world: World, strike: Strike, emit: Emit) {
   if (spec.healShare > 0 && strike.index === spec.strikes.length - 1) {
     const amount = healPlayer(player, kit.definition.stats.maxHp, spec.healShare);
     const { x, y } = player.body;
-    if (amount > 0) emit({ type: 'healed', actorId: player.id, amount, x, y });
+    if (amount > 0) emit({ type: 'healed', actorId: player.id, resource: 'hp', amount, x, y });
   }
 }
 
@@ -314,7 +374,8 @@ function hitEnemies(world: World, blow: Blow, emit: Emit) {
       knockback,
     });
     if (defeated) {
-      emit({ type: 'enemy-defeated', enemyId: enemy.id, x: enemy.body.x, y: enemy.body.y });
+      const { x, y } = enemy.body;
+      emit({ type: 'enemy-defeated', enemyId: enemy.id, groupId: enemy.groupId, x, y });
     }
   }
 }
@@ -356,7 +417,7 @@ function removeDefeated(world: World) {
     enemy.body.y > world.map.height + 40;
   for (const enemy of world.enemies.filter(gone)) {
     const group = world.groups.find(({ place }) => place.id === enemy.groupId);
-    group?.waitingMs.push(group.place.respawnMs);
+    if (group?.wanted) group.waitingMs.push(group.place.respawnMs);
   }
   world.enemies = world.enemies.filter((enemy) => !gone(enemy));
 }

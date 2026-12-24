@@ -18,6 +18,9 @@ const LEG = { upper: skin, lower: white, boot: white, top: 0.05, sizes: [3.6, 2.
 const ARM = { upper: skin, lower: skin, hand: skin, sizes: [2.2, 1.9, 1.6, 1.8] };
 const PINK_LINE = ['#f2aec2', '#d77f9f'].map(rgb);
 
+/** What the player may change. The names are those of materials.mjs. */
+export const changeable = { hair: 'roseHair', skin: 'skin', eyes: '#e0405a', outfit: 'pinkCloth' };
+
 export function createCloth() {
   const silk = { count: 5, length: 19, stiff: 0.14, gravity: 0.9 };
   return {

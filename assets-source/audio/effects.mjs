@@ -147,6 +147,82 @@ export const effects = {
     ),
   'player-defeated': () => room(chime([74, 70, 67, 62], 0.2, 0.8, 0.22), { amount: 0.4 }),
   respawn: () => room(chime([62, 69, 74, 78, 81], 0.08, 0.8, 0.2), { amount: 0.4 }),
+  /** A rising fanfare with a warm chord under it. */
+  'level-up': () =>
+    room(
+      layers(
+        2.4,
+        [thump(150, 60, 0.4, 0.12), 0, 0.5],
+        [chime([62, 66, 69, 74], 0.09, 0.6, 0.16), 0, 0.7],
+        [chime([74, 78, 81, 86, 90], 0.07, 1.4, 0.34), 0.34, 0.8],
+        [whoosh(0.5, { from: 500, to: 4200, seed: 31 }), 0.12, 0.35],
+        [chime([50, 57, 62], 0, 1.8, 0.6), 0.36, 0.5],
+      ),
+      { size: 1.4, amount: 0.4 },
+    ),
+  'quest-step': () => room(chime([69, 74, 81], 0.09, 0.7, 0.18), { amount: 0.35 }),
+  'quest-done': () =>
+    room(
+      layers(
+        3,
+        [chime([62, 69, 74, 78], 0.12, 0.8, 0.2), 0, 0.7],
+        [chime([67, 74, 79, 83], 0.12, 0.8, 0.2), 0.52, 0.7],
+        [chime([69, 74, 78, 81, 86, 93], 0.08, 1.6, 0.4), 1.04, 0.8],
+        [chime([50, 57], 0, 1.8, 0.7), 1.04, 0.5],
+      ),
+      { size: 1.6, amount: 0.4 },
+    ),
+  talk: () => chime([74, 78], 0.05, 0.16, 0.04),
+  /** The lid of a crate, then something shiny inside. */
+  crate: () =>
+    room(
+      layers(
+        1,
+        [thump(210, 90, 0.16, 0.04), 0, 0.9],
+        [crackle(0.14, 0.03, 1100, 32), 0.02, 0.8],
+        [chime([81, 86, 90], 0.06, 0.6, 0.14), 0.12, 0.5],
+      ),
+      { amount: 0.25 },
+    ),
+  waystone: () =>
+    room(
+      layers(
+        2.8,
+        [thump(90, 40, 0.8, 0.3), 0, 0.9],
+        [whoosh(1, { from: 300, to: 3200, seed: 33, peak: 0.7 }), 0, 0.5],
+        [chime([57, 64, 69, 76, 81, 88], 0.14, 1.6, 0.5), 0.3, 0.7],
+      ),
+      { size: 1.8, amount: 0.5 },
+    ),
+  /** A cork, then three gulps. */
+  drink: () =>
+    layers(
+      0.62,
+      [thump(620, 240, 0.06, 0.012), 0, 0.8],
+      [thump(300, 430, 0.09, 0.03), 0.14, 0.7],
+      [thump(320, 460, 0.09, 0.03), 0.27, 0.7],
+      [thump(340, 520, 0.1, 0.03), 0.4, 0.7],
+      [chime([86, 93], 0.06, 0.2, 0.06), 0.42, 0.25],
+    ),
+  /** The captain: wood that cracks and a deep blow on the ground. */
+  'captain-attack': () =>
+    layers(
+      0.8,
+      [whoosh(0.26, { from: 300, to: 1500, seed: 34 }), 0, 0.8],
+      [thump(120, 34, 0.6, 0.16), 0.12, 1.3],
+      [crackle(0.3, 0.06, 700, 35), 0.12, 1.1],
+    ),
+  'captain-defeated': () =>
+    room(
+      layers(
+        1.8,
+        [crackle(0.6, 0.18, 900, 36), 0, 1],
+        [thump(150, 36, 0.9, 0.24), 0.1, 1],
+        [crackle(0.5, 0.14, 1600, 37), 0.4, 0.7],
+        [chime([69, 74, 78, 81], 0.1, 0.8, 0.2), 0.7, 0.4],
+      ),
+      { amount: 0.35 },
+    ),
   refused: () =>
     layers(
       0.2,

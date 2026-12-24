@@ -23,6 +23,126 @@
    "hitboxes": {}
   },
   {
+   "id": "item-sunpetal-potion",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "item-sunpetal-potion"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "item-moondew-potion",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "item-moondew-potion"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "portrait-warden-mira",
+   "width": 36,
+   "height": 36,
+   "frames": [
+    "portrait-warden-mira"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-talk",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-talk"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-use",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-use"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-bag",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-bag"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-journal",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-journal"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "icon-lock",
+   "width": 32,
+   "height": 32,
+   "frames": [
+    "icon-lock"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
    "id": "portrait-warrior",
    "width": 36,
    "height": 36,

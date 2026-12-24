@@ -17,9 +17,10 @@ import {
   heroAssets,
   hitboxes,
   iconAssets,
-  mossling,
+  enemies,
   skills,
   sounds,
+  storyAssets,
   sunleafMeadow,
   sunleafMeadowAssets,
   vfx,
@@ -33,15 +34,15 @@ const ASSET_FOLDER = 'apps/web/src/assets';
 const maps = [sunleafMeadow];
 /** Drawn as pixels by "npm run art". */
 const drawn = [sunleafMeadowAssets, actorAssets];
-/** Made by "npm run heroes", "npm run vfx" and "npm run icons". */
+/** Made by "npm run heroes", "npm run vfx", "npm run story" and "npm run icons". */
 const generated = [
   ...Object.values(heroAssets),
   commonVfxAssets,
   ...Object.values(vfxAssets),
   iconAssets,
+  storyAssets,
 ];
 const manifests = [...drawn, ...generated];
-const enemies = [mossling];
 
 const ids = (list: readonly { id: string }[]) => list.map(({ id }) => id);
 const mapPictures = ids(sunleafMeadowAssets.sprites);

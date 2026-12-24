@@ -15,6 +15,7 @@ export const archer: ClassDefinition = {
     defense: 5,
     criticalChance: 0.16,
   },
+  growth: { maxHp: 10, maxMp: 4, attack: 1.9, defense: 0.6 },
   movement: heroMovement(140),
   combo: [
     comboHit('archer-shot-1', {

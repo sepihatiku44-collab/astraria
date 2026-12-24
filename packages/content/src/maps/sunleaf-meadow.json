@@ -12,7 +12,7 @@
   "tileheight": 16,
   "backgroundcolor": "#1f3f78",
   "nextlayerid": 14,
-  "nextobjectid": 84,
+  "nextobjectid": 92,
   "properties": [
     {
       "name": "mapId",
@@ -22,7 +22,7 @@
     {
       "name": "version",
       "type": "int",
-      "value": 2
+      "value": 3
     },
     {
       "name": "name",
@@ -1755,6 +1755,11 @@
               "value": "mossling"
             },
             {
+              "name": "level",
+              "type": "int",
+              "value": 1
+            },
+            {
               "name": "maxAlive",
               "type": "int",
               "value": 2
@@ -1781,6 +1786,11 @@
               "name": "enemyId",
               "type": "string",
               "value": "mossling"
+            },
+            {
+              "name": "level",
+              "type": "int",
+              "value": 2
             },
             {
               "name": "maxAlive",
@@ -1811,6 +1821,11 @@
               "value": "mossling"
             },
             {
+              "name": "level",
+              "type": "int",
+              "value": 3
+            },
+            {
               "name": "maxAlive",
               "type": "int",
               "value": 2
@@ -1839,6 +1854,11 @@
               "value": "mossling"
             },
             {
+              "name": "level",
+              "type": "int",
+              "value": 4
+            },
+            {
               "name": "maxAlive",
               "type": "int",
               "value": 3
@@ -1847,6 +1867,163 @@
               "name": "respawnMs",
               "type": "int",
               "value": 9000
+            }
+          ]
+        },
+        {
+          "id": 84,
+          "name": "waystone",
+          "type": "spawn",
+          "x": 2608,
+          "y": 400,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 85,
+          "name": "",
+          "type": "safe-zone",
+          "x": 2560,
+          "y": 200,
+          "width": 96,
+          "height": 210,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 86,
+          "name": "mira",
+          "type": "npc",
+          "x": 262,
+          "y": 448,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true,
+          "properties": [
+            {
+              "name": "npcId",
+              "type": "string",
+              "value": "warden-mira"
+            }
+          ]
+        },
+        {
+          "id": 87,
+          "name": "supplies-1",
+          "type": "interactable",
+          "x": 484,
+          "y": 316,
+          "width": 24,
+          "height": 20,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "supplies"
+            }
+          ]
+        },
+        {
+          "id": 88,
+          "name": "supplies-2",
+          "type": "interactable",
+          "x": 1780,
+          "y": 316,
+          "width": 24,
+          "height": 20,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "supplies"
+            }
+          ]
+        },
+        {
+          "id": 89,
+          "name": "supplies-3",
+          "type": "interactable",
+          "x": 2380,
+          "y": 268,
+          "width": 24,
+          "height": 20,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "supplies"
+            }
+          ]
+        },
+        {
+          "id": 90,
+          "name": "meadow-waystone",
+          "type": "interactable",
+          "x": 2592,
+          "y": 340,
+          "width": 32,
+          "height": 60,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "waystone"
+            },
+            {
+              "name": "spawnId",
+              "type": "string",
+              "value": "waystone"
+            }
+          ]
+        },
+        {
+          "id": 91,
+          "name": "thornling-lair",
+          "type": "enemies",
+          "x": 2920,
+          "y": 400,
+          "width": 200,
+          "height": 48,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "enemyId",
+              "type": "string",
+              "value": "thornling-captain"
+            },
+            {
+              "name": "level",
+              "type": "int",
+              "value": 5
+            },
+            {
+              "name": "maxAlive",
+              "type": "int",
+              "value": 1
+            },
+            {
+              "name": "respawnMs",
+              "type": "int",
+              "value": 20000
+            },
+            {
+              "name": "onDemand",
+              "type": "bool",
+              "value": true
             }
           ]
         }

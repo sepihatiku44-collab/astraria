@@ -14,13 +14,15 @@ type EventBody =
       y: number;
     }
   | { type: 'attack-started'; actorId: string; attackId: string }
-  | { type: 'healed'; actorId: string; amount: number; x: number; y: number }
-  | { type: 'skill-refused'; skillId: string; reason: 'cooldown' | 'mp' }
+  | { type: 'healed'; actorId: string; resource: 'hp' | 'mp'; amount: number; x: number; y: number }
+  | { type: 'item-used'; itemId: string }
+  | { type: 'item-refused'; itemId: string; reason: 'cooldown' | 'full' }
+  | { type: 'skill-refused'; skillId: string; reason: 'cooldown' | 'mp' | 'locked' }
   | { type: 'jumped'; actorId: string; inAir: boolean }
   | { type: 'landed'; actorId: string }
   | { type: 'enemy-noticed'; enemyId: string }
   | { type: 'enemy-spawned'; enemyId: string }
-  | { type: 'enemy-defeated'; enemyId: string; x: number; y: number }
+  | { type: 'enemy-defeated'; enemyId: string; groupId: string; x: number; y: number }
   | { type: 'player-defeated' }
   | { type: 'player-respawned' };
 

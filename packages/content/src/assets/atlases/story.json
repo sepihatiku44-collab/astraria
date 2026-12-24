@@ -1,0 +1,282 @@
+{
+ "id": "story",
+ "version": 1,
+ "license": {
+  "status": "original",
+  "author": "Astraria project",
+  "source": "assets-source/story"
+ },
+ "sprites": [
+  {
+   "id": "warden-mira-idle",
+   "width": 200,
+   "height": 170,
+   "frames": [
+    "warden-mira-idle_0",
+    "warden-mira-idle_1",
+    "warden-mira-idle_2",
+    "warden-mira-idle_3",
+    "warden-mira-idle_4",
+    "warden-mira-idle_5",
+    "warden-mira-idle_6",
+    "warden-mira-idle_7",
+    "warden-mira-idle_8",
+    "warden-mira-idle_9",
+    "warden-mira-idle_10",
+    "warden-mira-idle_11"
+   ],
+   "frameRate": 7,
+   "pivot": {
+    "x": 0.45,
+    "y": 0.8235294117647058
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "thornling-captain-idle",
+   "width": 180,
+   "height": 130,
+   "frames": [
+    "thornling-captain-idle_0",
+    "thornling-captain-idle_1",
+    "thornling-captain-idle_2",
+    "thornling-captain-idle_3",
+    "thornling-captain-idle_4",
+    "thornling-captain-idle_5",
+    "thornling-captain-idle_6",
+    "thornling-captain-idle_7"
+   ],
+   "frameRate": 7,
+   "pivot": {
+    "x": 0.4444444444444444,
+    "y": 0.8615384615384616
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "thornling-captain-walk",
+   "width": 180,
+   "height": 130,
+   "frames": [
+    "thornling-captain-walk_0",
+    "thornling-captain-walk_1",
+    "thornling-captain-walk_2",
+    "thornling-captain-walk_3",
+    "thornling-captain-walk_4",
+    "thornling-captain-walk_5",
+    "thornling-captain-walk_6",
+    "thornling-captain-walk_7"
+   ],
+   "frameRate": 9,
+   "pivot": {
+    "x": 0.4444444444444444,
+    "y": 0.8615384615384616
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "thornling-captain-detect",
+   "width": 180,
+   "height": 130,
+   "frames": [
+    "thornling-captain-detect_0",
+    "thornling-captain-detect_1",
+    "thornling-captain-detect_2"
+   ],
+   "frameRate": 8,
+   "pivot": {
+    "x": 0.4444444444444444,
+    "y": 0.8615384615384616
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "thornling-captain-windup",
+   "width": 180,
+   "height": 130,
+   "frames": [
+    "thornling-captain-windup_0",
+    "thornling-captain-windup_1",
+    "thornling-captain-windup_2",
+    "thornling-captain-windup_3"
+   ],
+   "frameRate": 8,
+   "pivot": {
+    "x": 0.4444444444444444,
+    "y": 0.8615384615384616
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "thornling-captain-attack",
+   "width": 180,
+   "height": 130,
+   "frames": [
+    "thornling-captain-attack_0",
+    "thornling-captain-attack_1",
+    "thornling-captain-attack_2"
+   ],
+   "frameRate": 14,
+   "pivot": {
+    "x": 0.4444444444444444,
+    "y": 0.8615384615384616
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "thornling-captain-recover",
+   "width": 180,
+   "height": 130,
+   "frames": [
+    "thornling-captain-recover_0",
+    "thornling-captain-recover_1",
+    "thornling-captain-recover_2"
+   ],
+   "frameRate": 4,
+   "pivot": {
+    "x": 0.4444444444444444,
+    "y": 0.8615384615384616
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "thornling-captain-hurt",
+   "width": 180,
+   "height": 130,
+   "frames": [
+    "thornling-captain-hurt_0",
+    "thornling-captain-hurt_1"
+   ],
+   "frameRate": 8,
+   "pivot": {
+    "x": 0.4444444444444444,
+    "y": 0.8615384615384616
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "thornling-captain-defeated",
+   "width": 180,
+   "height": 130,
+   "frames": [
+    "thornling-captain-defeated_0",
+    "thornling-captain-defeated_1",
+    "thornling-captain-defeated_2",
+    "thornling-captain-defeated_3",
+    "thornling-captain-defeated_4",
+    "thornling-captain-defeated_5",
+    "thornling-captain-defeated_6"
+   ],
+   "frameRate": 8,
+   "pivot": {
+    "x": 0.4444444444444444,
+    "y": 0.8615384615384616
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "supplies",
+   "width": 40,
+   "height": 40,
+   "frames": [
+    "supplies_0",
+    "supplies_1",
+    "supplies_2",
+    "supplies_3",
+    "supplies_4",
+    "supplies_5",
+    "supplies_6",
+    "supplies_7",
+    "supplies_8",
+    "supplies_9",
+    "supplies_10",
+    "supplies_11",
+    "supplies_12",
+    "supplies_13"
+   ],
+   "frameRate": 10,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "waystone-asleep",
+   "width": 72,
+   "height": 100,
+   "frames": [
+    "waystone-asleep_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.94
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "waystone-awake",
+   "width": 72,
+   "height": 100,
+   "frames": [
+    "waystone-awake_0",
+    "waystone-awake_1",
+    "waystone-awake_2",
+    "waystone-awake_3",
+    "waystone-awake_4",
+    "waystone-awake_5",
+    "waystone-awake_6",
+    "waystone-awake_7"
+   ],
+   "frameRate": 8,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.94
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "quest-new",
+   "width": 14,
+   "height": 20,
+   "frames": [
+    "quest-new_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9
+   },
+   "phases": null,
+   "hitboxes": {}
+  },
+  {
+   "id": "quest-answer",
+   "width": 14,
+   "height": 20,
+   "frames": [
+    "quest-answer_0"
+   ],
+   "frameRate": null,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9
+   },
+   "phases": null,
+   "hitboxes": {}
+  }
+ ]
+}

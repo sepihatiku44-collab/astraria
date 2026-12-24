@@ -27,7 +27,7 @@ const content: WorldContent = startContent;
 const GROUND = 448;
 
 const dummies = {
-  ...{ id: 'dummy', enemyId: 'mossling', maxAlive: 1, respawnMs: 3000 },
+  ...{ id: 'dummy', enemyId: 'mossling', maxAlive: 1, respawnMs: 3000, level: 1, onDemand: false },
   ...{ x: 210, y: 400, width: 100, height: 48 },
 };
 
@@ -236,7 +236,14 @@ describe('combat', () => {
       {
         enemySpawnGroups: [
           {
-            ...{ id: 'pack', enemyId: 'mossling', maxAlive: 3, respawnMs: 3000 },
+            ...{
+              id: 'pack',
+              enemyId: 'mossling',
+              maxAlive: 3,
+              respawnMs: 3000,
+              level: 1,
+              onDemand: false,
+            },
             ...{ x: 205, y: 400, width: 60, height: 48 },
           },
         ],
@@ -351,7 +358,14 @@ describe('combat', () => {
         ...arena().map,
         enemySpawnGroups: [
           {
-            ...{ id: 'mob', enemyId: 'mossling', maxAlive: 6, respawnMs: 3000 },
+            ...{
+              id: 'mob',
+              enemyId: 'mossling',
+              maxAlive: 6,
+              respawnMs: 3000,
+              level: 1,
+              onDemand: false,
+            },
             ...{ x: 150, y: 400, width: 100, height: 48 },
           },
         ],
@@ -543,7 +557,7 @@ describe('Sunleaf Meadow', () => {
   });
 
   it('can be crossed from one end to the other and back', () => {
-    const world = createWorld({ ...content, enemies: [{ ...mossling, attack: tame }] });
+    const world = createWorld({ ...content, enemies: tameEnemies });
     const runner =
       (moveX: -1 | 1): Bot =>
       ({ player }) => ({
@@ -558,7 +572,7 @@ describe('Sunleaf Meadow', () => {
   });
 
   it('needs only quick taps on the jump button to get over every step', () => {
-    const calm = { ...content, enemies: [{ ...mossling, attack: tame }] };
+    const calm = { ...content, enemies: tameEnemies };
     for (const airJumps of [0, 1]) {
       const movement = { ...warrior.movement, airJumps };
       const world = createWorld({ ...calm, playerClass: { ...warrior, movement } });
@@ -596,6 +610,7 @@ describe('Sunleaf Meadow', () => {
 });
 
 const tame = { ...mossling.attack, damageCoefficient: 0, range: 1 };
+const tameEnemies = content.enemies.map((enemy) => ({ ...enemy, attack: tame }));
 
 describe('stability', () => {
   const chaos =

@@ -22,6 +22,14 @@ const ARM = {
   sizes: [2.9, 2.8, 2.6, 2],
 };
 
+/** What the player may change. The names are those of materials.mjs. */
+export const changeable = {
+  hair: 'silverHair',
+  skin: 'skin',
+  eyes: '#b46cff',
+  outfit: 'purpleCloth',
+};
+
 export function createCloth() {
   const coat = { count: 6, length: 25, stiff: 0.12 };
   return {

@@ -67,7 +67,8 @@ function mirror(picture) {
       const from = 2 * FOOT_X - 1 - x;
       if (from < 0 || from >= picture.width) continue;
       const at = (y * picture.width + from) * 4;
-      out.set(x, y, picture.data.subarray(at, at + 3), picture.data[at + 3]);
+      const mark = picture.marks[at / 4];
+      out.set(x, y, picture.data.subarray(at, at + 3), picture.data[at + 3], mark);
     }
   }
   return out;

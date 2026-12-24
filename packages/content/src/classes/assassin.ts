@@ -15,6 +15,7 @@ export const assassin: ClassDefinition = {
     defense: 5,
     criticalChance: 0.22,
   },
+  growth: { maxHp: 11, maxMp: 4, attack: 1.9, defense: 0.6 },
   movement: heroMovement(150),
   combo: [
     comboHit('assassin-fang-1', {

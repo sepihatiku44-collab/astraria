@@ -3,6 +3,9 @@ import { drawClip, FOOT_X, FOOT_Y, HEROES, loadHero } from '../assets-source/her
 import { ELEMENTS, Energy } from '../assets-source/render/energy.mjs';
 import { Picture } from '../assets-source/render/picture.mjs';
 import { VFX } from '../assets-source/vfx/index.mjs';
+import { potion } from '../assets-source/story/objects.mjs';
+import { symbol, SYMBOLS } from '../assets-source/story/symbols.mjs';
+import * as mira from '../assets-source/story/warden-mira.mjs';
 import { saveAtlas } from './save-atlas.mjs';
 
 const ICON = 32;
@@ -127,7 +130,7 @@ function crop(picture, x, y, width, height, background) {
     for (let u = 0; u < width; u++) {
       if (!picture.alpha(x + u, y + v)) continue;
       const at = ((y + v) * picture.width + x + u) * 4;
-      out.set(u, v, picture.data.subarray(at, at + 3));
+      out.set(u, v, picture.data.subarray(at, at + 3), 255, picture.marks[at / 4]);
     }
   }
   return out;
@@ -143,7 +146,13 @@ function portrait(frame, element) {
   return crop(frame, FOOT_X - 16, y, PORTRAIT, PORTRAIT, plate(PORTRAIT, ELEMENTS[element]));
 }
 
-const pictures = [['icon-jump', jumpIcon()]];
+const pictures = [
+  ['icon-jump', jumpIcon()],
+  ['item-sunpetal-potion', potion('sunpetal', ICON)],
+  ['item-moondew-potion', potion('moondew', ICON)],
+  ['portrait-warden-mira', portrait(drawClip(mira, mira.clip)[0], 'wind')],
+  ...Object.keys(SYMBOLS).map((id) => [`icon-${id}`, symbol(id, ICON)]),
+];
 for (const classId of Object.keys(HEROES)) {
   const { element, cutIn, icons } = PICTURES[classId];
   const { figure, clips } = await loadHero(classId);
@@ -171,4 +180,5 @@ saveAtlas({
     ...{ pivot: { x: 0.5, y: 0.5 }, phases: null, hitboxes: {} },
   })),
   width: 512,
+  marks: true,
 });

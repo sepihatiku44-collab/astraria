@@ -1,6 +1,7 @@
 import type { HitboxDefinition } from '@astraria/shared';
 import { actorAssets } from '../assets/actors';
 import { heroAssets } from '../assets/heroes';
+import { storyAssets } from '../assets/story';
 
 type HitRules = Omit<HitboxDefinition, 'x' | 'y' | 'width' | 'height'>;
 
@@ -56,10 +57,11 @@ const rules: readonly HitRules[] = [
   rule('priest-lotus-bloom', 180, 900, 60, [180, 300]),
 
   rule('mossling-headbutt', 220, 260, 0, [120, 120]),
+  rule('thornling-slam', 200, 420, 0, [230, 190]),
 ];
 
 const boxes = new Map(
-  [actorAssets, ...Object.values(heroAssets)].flatMap(({ sprites }) =>
+  [actorAssets, storyAssets, ...Object.values(heroAssets)].flatMap(({ sprites }) =>
     sprites.flatMap(({ hitboxes: places }) => Object.entries(places)),
   ),
 );

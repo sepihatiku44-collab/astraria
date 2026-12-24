@@ -56,7 +56,7 @@ export const movementDefinitionSchema = z.strictObject({
   airJumpSpeed: speed,
 });
 
-/** A playable class at level 1. Growth per level arrives with characters in Phase 3. */
+/** A playable class. stats are those of level 1, and growth is added with every level. */
 export const classDefinitionSchema = z.strictObject({
   id: contentIdSchema,
   name: z.string().min(1),
@@ -71,6 +71,12 @@ export const classDefinitionSchema = z.strictObject({
     defense: z.int().min(0),
     criticalChance: z.number().min(0).max(1),
   }),
+  growth: z.strictObject({
+    maxHp: z.number().min(0),
+    maxMp: z.number().min(0),
+    attack: z.number().min(0),
+    defense: z.number().min(0),
+  }),
   movement: movementDefinitionSchema,
   combo: z.array(comboHitSchema).min(1),
   skillIds: z.array(contentIdSchema).max(6),
@@ -80,11 +86,14 @@ export const enemyDefinitionSchema = z.strictObject({
   id: contentIdSchema,
   name: z.string().min(1),
   body: bodySchema,
+  /** At level 1. Groups of a map may have a higher level. */
   stats: z.strictObject({
     maxHp: z.int().positive(),
     attack: z.int().min(0),
     defense: z.int().min(0),
   }),
+  /** Experience for a defeat, at level 1. */
+  xp: z.int().min(0),
   /**
    * Hits stagger the enemy until its poise is used up. Then it cannot be staggered for
    * poiseRecoveryMs, so nobody can lock it in place for ever.

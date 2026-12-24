@@ -15,6 +15,7 @@ export const priest: ClassDefinition = {
     defense: 6,
     criticalChance: 0.08,
   },
+  growth: { maxHp: 12, maxMp: 5, attack: 1.7, defense: 0.7 },
   movement: heroMovement(126),
   combo: [
     comboHit('priest-spark-1', {

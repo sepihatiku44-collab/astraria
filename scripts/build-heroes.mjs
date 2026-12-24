@@ -8,6 +8,8 @@ import {
   loadHero,
   WIDTH,
 } from '../assets-source/heroes/draw.mjs';
+import { writeFileSync } from 'node:fs';
+import { paints } from '../assets-source/heroes/materials.mjs';
 import { saveAtlas } from './save-atlas.mjs';
 
 /** Frames per second of the clips that repeat. Everything else is stretched to its action. */
@@ -40,5 +42,19 @@ for (const classId of Object.keys(HEROES)) {
     frames,
     sprites,
     width: 1024,
+    marks: true,
   });
 }
+
+// For the game: which marks belong to the hair, skin, eyes and outfit of each hero
+const heroes = {};
+for (const classId of Object.keys(HEROES))
+  heroes[classId] = (await loadHero(classId)).figure.changeable;
+const rounded = Object.entries(paints).map(([name, { first, colours }]) => [
+  name,
+  { first, colours: colours.map((colour) => colour.map(Math.round)) },
+]);
+writeFileSync(
+  'apps/web/src/assets/marks/paints.json',
+  `${JSON.stringify({ paints: Object.fromEntries(rounded), heroes })}\n`,
+);

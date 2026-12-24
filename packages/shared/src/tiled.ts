@@ -194,6 +194,8 @@ export function importTiledMap(mapJson: unknown, tilesetJson: unknown): MapDefin
       enemySpawnGroups: all('enemies').map((object) => ({
         ...area(object),
         enemyId: object.properties.get('enemyId'),
+        level: object.properties.get('level') ?? 1,
+        onDemand: object.properties.get('onDemand') ?? false,
         maxAlive: object.properties.get('maxAlive'),
         respawnMs: object.properties.get('respawnMs'),
       })),
@@ -209,6 +211,7 @@ export function importTiledMap(mapJson: unknown, tilesetJson: unknown): MapDefin
       interactables: all('interactable').map((object) => ({
         ...area(object),
         kind: object.properties.get('kind'),
+        spawnId: object.properties.get('spawnId') ?? null,
       })),
     },
     'Tiled map',

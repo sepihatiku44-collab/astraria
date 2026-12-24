@@ -6,6 +6,7 @@ export const mossling: EnemyDefinition = {
   name: 'Mossling',
   body: { width: 24, height: 24 },
   stats: { maxHp: 70, attack: 16, defense: 4 },
+  xp: 10,
   poise: 40,
   poiseRecoveryMs: 1300,
   patrolSpeed: 28,

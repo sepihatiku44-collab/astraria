@@ -1,6 +1,6 @@
 import { rgb } from '../render/paint.mjs';
 import { local } from '../render/skeleton.mjs';
-import { skin } from './materials.mjs';
+import { eyePaint, skin } from './materials.mjs';
 
 const FACES = {
   // near eye, nose, far eye. Looks to the right and a little to us
@@ -22,13 +22,13 @@ export function drawFace(painter, bones, { eyes, brow, expression = 'fierce' }) 
     skin,
     { bevel: 2.4, shadow: false, light: (x) => (x < bones.head[0] - 1 ? -0.14 : 0.03) },
   );
-  const [r, g, b] = rgb(eyes);
+  const [iris, light] = eyePaint(eyes);
   const key = {
     b: rgb(brow),
     l: rgb('#23131f'),
     w: rgb('#fffaf6'),
-    i: [r * 0.55, g * 0.55, b * 0.62],
-    I: [r, g, b],
+    i: iris,
+    I: light,
     m: rgb('#8e4038'),
     M: rgb('#5b1c28'),
   };

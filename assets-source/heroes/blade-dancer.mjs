@@ -25,6 +25,14 @@ const LEG = {
 };
 const ARM = { upper: skin, lower: darkCloth, hand: skin, sizes: [2.2, 1.9, 1.6, 1.8] };
 
+/** What the player may change. The names are those of materials.mjs. */
+export const changeable = {
+  hair: 'lilacHair',
+  skin: 'skin',
+  eyes: '#a35cf0',
+  outfit: 'purpleCloth',
+};
+
 export function createCloth() {
   const silk = { count: 6, length: 23, stiff: 0.09, gravity: 0.85 };
   return {

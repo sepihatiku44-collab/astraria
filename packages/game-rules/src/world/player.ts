@@ -1,4 +1,4 @@
-import type { ClassDefinition, SkillDefinition } from '@astraria/shared';
+import type { ClassDefinition, ItemDefinition, SkillDefinition } from '@astraria/shared';
 import { approach } from '../math';
 import {
   advanceAttack,
@@ -22,6 +22,8 @@ const COMBO_GRACE_MS = 260; // the chain continues this long after an attack has
 const SHORT_JUMP_FACTOR = 0.72;
 
 export const HURT_INVULNERABLE_MS = 900;
+/** Potions help in a hard fight, but cannot win it alone. */
+export const POTION_COOLDOWN_MS = 4000;
 export const RESPAWN_INVULNERABLE_MS = 1500;
 /** The player sees what happened before respawning. */
 export const RESPAWN_DELAY_MS = 900;
@@ -38,6 +40,8 @@ export interface PlayerInput {
   attack: boolean;
   /** Skill slot pressed since the last step, counted from 1. */
   skillSlot: number | null;
+  /** Potion to drink in this step. Whoever sends it makes sure that the player has one. */
+  useItemId: string | null;
   respawn: boolean;
 }
 
@@ -48,6 +52,7 @@ export const NO_INPUT: Readonly<PlayerInput> = {
   jump: false,
   attack: false,
   skillSlot: null,
+  useItemId: null,
   respawn: false,
 };
 
@@ -78,13 +83,15 @@ export interface Player {
   invulnerableMs: number;
   /** Milliseconds left for each skill ID. */
   cooldowns: Record<string, number>;
+  /** Milliseconds until the next potion. */
+  potionMs: number;
 }
 
 export interface PlayerKit {
   definition: ClassDefinition;
   combo: readonly AttackSpec[];
   /** Same order as the skill slots. */
-  skills: readonly { definition: SkillDefinition; spec: AttackSpec }[];
+  skills: readonly { definition: SkillDefinition; spec: AttackSpec; locked: boolean }[];
 }
 
 export function createPlayer(kit: PlayerKit, spawn: { x: number; y: number }): Player {
@@ -109,6 +116,7 @@ export function createPlayer(kit: PlayerKit, spawn: { x: number; y: number }): P
     hurtMs: 0,
     invulnerableMs: 0,
     cooldowns: {},
+    potionMs: 0,
   };
 }
 
@@ -175,6 +183,7 @@ function tickTimers(player: Player, stepMs: number) {
   player.jumpBufferMs = left(player.jumpBufferMs);
   player.coyoteMs = left(player.coyoteMs);
   player.invulnerableMs = left(player.invulnerableMs);
+  player.potionMs = left(player.potionMs);
   for (const [id, value] of Object.entries(player.cooldowns)) player.cooldowns[id] = left(value);
 }
 
@@ -222,10 +231,11 @@ function startAttack(player: Player, spec: AttackSpec, input: PlayerInput, emit:
 }
 
 function isSkillReady(player: Player, kit: PlayerKit, slot: number, emit: Emit): boolean {
-  const skill = kit.skills[slot - 1]?.definition;
-  if (!skill) return false;
-  const reason =
-    (player.cooldowns[skill.id] ?? 0) > 0 ? 'cooldown' : player.mp < skill.mpCost ? 'mp' : null;
+  const entry = kit.skills[slot - 1];
+  if (!entry) return false;
+  const { definition: skill, locked } = entry;
+  const cooling = (player.cooldowns[skill.id] ?? 0) > 0;
+  const reason = locked ? 'locked' : cooling ? 'cooldown' : player.mp < skill.mpCost ? 'mp' : null;
   if (reason) emit({ type: 'skill-refused', skillId: skill.id, reason });
   return reason === null;
 }
@@ -299,6 +309,33 @@ function endAttack(player: Player) {
 /** Restarts the chain when the player waited too long. */
 export function updateCombo(player: Player) {
   if (!player.attack && player.comboGraceMs === 0) player.comboStep = 0;
+}
+
+/** Drinks a potion. Its share counts from the full HP and MP. */
+export function drinkPotion(
+  player: Player,
+  { definition: { stats } }: PlayerKit,
+  { id: itemId, restores }: ItemDefinition,
+  emit: Emit,
+) {
+  if (player.state === 'defeated') return;
+  const helps =
+    (restores.hp > 0 && player.hp < stats.maxHp) ||
+    (restores.mp > 0 && player.mp <= stats.maxMp - 1);
+  if (player.potionMs > 0 || !helps) {
+    emit({ type: 'item-refused', itemId, reason: helps ? 'cooldown' : 'full' });
+    return;
+  }
+  player.potionMs = POTION_COOLDOWN_MS;
+  emit({ type: 'item-used', itemId });
+  const { x, y } = player.body;
+  const hp = healPlayer(player, stats.maxHp, restores.hp);
+  if (hp > 0) emit({ type: 'healed', actorId: player.id, resource: 'hp', amount: hp, x, y });
+  const mp = Math.min(stats.maxMp - player.mp, stats.maxMp * restores.mp);
+  player.mp += mp;
+  if (mp >= 1) {
+    emit({ type: 'healed', actorId: player.id, resource: 'mp', amount: Math.round(mp), x, y });
+  }
 }
 
 /** Gives HP back. Returns how much it really was. */

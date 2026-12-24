@@ -101,7 +101,7 @@ describe('importTiledMap', () => {
       safeZones: [],
       enemySpawnGroups: [
         {
-          ...{ id: 'field', x: 32, y: 16, width: 48, height: 32 },
+          ...{ id: 'field', level: 1, onDemand: false, x: 32, y: 16, width: 48, height: 32 },
           ...{ enemyId: 'mossling', maxAlive: 2, respawnMs: 5000 },
         },
       ],

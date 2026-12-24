@@ -15,6 +15,7 @@ export const mage: ClassDefinition = {
     defense: 4,
     criticalChance: 0.1,
   },
+  growth: { maxHp: 9, maxMp: 6, attack: 2.1, defense: 0.5 },
   movement: heroMovement(124),
   combo: [
     comboHit('mage-bolt-1', {

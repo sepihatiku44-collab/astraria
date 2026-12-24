@@ -15,6 +15,7 @@ export const warrior: ClassDefinition = {
     defense: 8,
     criticalChance: 0.08,
   },
+  growth: { maxHp: 15, maxMp: 3, attack: 1.7, defense: 1.0 },
   movement: heroMovement(132),
   combo: [
     comboHit('warrior-slash-1', {

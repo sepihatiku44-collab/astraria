@@ -18,6 +18,14 @@ import {
 const LEG = { upper: darkCloth, lower: darkCloth, boot: leather, top: 0.25 };
 const ARM = { upper: white, lower: leather, hand: leather, sizes: [2.8, 2.4, 2.1, 1.9] };
 
+/** What the player may change. The names are those of materials.mjs. */
+export const changeable = {
+  hair: 'silverHair',
+  skin: 'skin',
+  eyes: '#6fe06a',
+  outfit: 'greenCloth',
+};
+
 export function createCloth() {
   const cape = { count: 6, length: 24, stiff: 0.1 };
   return {

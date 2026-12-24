@@ -52,12 +52,22 @@ export const mapDefinitionSchema = z
       rectSchema.extend({
         id: contentIdSchema,
         enemyId: contentIdSchema,
+        level: z.int().min(1).max(200),
+        /** Comes only while a quest asks for this enemy. */
+        onDemand: z.boolean(),
         maxAlive: z.int().min(1),
         respawnMs: z.int().min(0),
       }),
     ),
     npcs: z.array(pointSchema.extend({ id: contentIdSchema, npcId: contentIdSchema })),
-    interactables: z.array(rectSchema.extend({ id: contentIdSchema, kind: contentIdSchema })),
+    interactables: z.array(
+      rectSchema.extend({
+        id: contentIdSchema,
+        kind: contentIdSchema,
+        /** A waystone: whoever used it comes back at this spawn point. */
+        spawnId: contentIdSchema.nullable(),
+      }),
+    ),
   })
   .superRefine((map, context) => {
     const fail = (path: (string | number)[], message: string) =>
@@ -83,6 +93,12 @@ export const mapDefinitionSchema = z
         if (point.x > map.width || point.y > map.height) fail([key, index], 'is outside the map');
       });
     }
+
+    map.interactables.forEach(({ spawnId }, index) => {
+      if (spawnId && !map.spawnPoints.some(({ id }) => id === spawnId)) {
+        fail(['interactables', index], `unknown spawn point "${spawnId}"`);
+      }
+    });
 
     const seen = new Set<string>();
     for (const list of [

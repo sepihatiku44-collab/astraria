@@ -1,5 +1,5 @@
 // Colours follow the reference sheets of the heroes. Dark colours lean to blue, light ones to yellow.
-import { material, rgb } from '../render/paint.mjs';
+import { material, outlineOf, rgb } from '../render/paint.mjs';
 
 export const skin = material('6b2f33 a35645 d08a68 efb890 fcd9b6 fff0dc', { ambient: 0.42 });
 export const steel = material('171a30 2c3352 4a5577 71809f 9dabc2 c9d4e0 f4f9fc', {
@@ -40,3 +40,35 @@ export const wood = material('2a160f 4d2c18 7b4a26 a8713a d39f5c', { shine: 0.3 
 export const GOLD_LINE = ['#fff0a8', '#f0c84e', '#c98e2c'].map(rgb);
 export const GOLD_DARK = ['#dcab3e', '#9a6420'].map(rgb);
 export const SILVER_LINE = ['#ffffff', '#c0cbd9', '#8f9cb4'].map(rgb);
+
+/** Colours that players may change get marks: one for each tone, and one for the line around it. */
+const changeable = {
+  ...{ skin, brownHair, silverHair, lilacHair, roseHair },
+  ...{ blueCloth, purpleCloth, greenCloth, pinkCloth },
+};
+/** The brightest colour of the eyes of each hero. */
+const EYES = ['#4fb4ff', '#b46cff', '#a35cf0', '#6fe06a', '#e0405a'];
+const irisOf = ([r, g, b]) => [r * 0.55, g * 0.55, b * 0.62];
+
+let nextMark = 1;
+/** For the game: where the marks of each material begin, and the colours they stand for. */
+export const paints = {};
+for (const [name, mat] of Object.entries(changeable)) {
+  mat.firstMark = nextMark;
+  paints[name] = { first: nextMark, colours: [...mat.ramp, outlineOf(mat.ramp[0])] };
+  nextMark += mat.ramp.length + 1;
+}
+for (const eyes of EYES) {
+  const light = rgb(eyes);
+  paints[eyes] = { first: nextMark, colours: [irisOf(light), light] };
+  nextMark += 2;
+}
+
+/** The dark and the bright colour of an eye, with their marks if players may change them. */
+export function eyePaint(eyes) {
+  const light = rgb(eyes);
+  const first = paints[eyes]?.first;
+  return [irisOf(light), light].map((colour, i) =>
+    Object.assign([...colour], { mark: first ? first + i : 0 }),
+  );
+}

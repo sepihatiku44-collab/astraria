@@ -15,6 +15,9 @@ import {
   steel,
 } from './materials.mjs';
 
+/** What the player may change. The names are those of materials.mjs. */
+export const changeable = { hair: 'brownHair', skin: 'skin', eyes: '#4fb4ff', outfit: 'blueCloth' };
+
 export function createCloth() {
   const cape = { count: 7, length: 31, stiff: 0.1, gravity: 0.9 };
   return {
