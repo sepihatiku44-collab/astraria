@@ -304,7 +304,7 @@ describe('combat', () => {
     play(world, 1, () => ({ moveX: 1 }));
     const x = world.player.body.x;
     expect(play(world, 0.1, () => ({ respawn: true }))).toEqual([]);
-    expect(world.player.body.x).toBeCloseTo(x, -1);
+    expect(world.player.body.x).toBeGreaterThanOrEqual(x); // slides to a stop, does not go back
   });
 
   it('gives short protection after a hit', () => {
