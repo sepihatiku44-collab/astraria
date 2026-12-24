@@ -6,6 +6,7 @@ change something, not to run or build the game. No paid generator was used.
 | Folder or file                         | Makes                                              | Command            |
 | -------------------------------------- | -------------------------------------------------- | ------------------ |
 | `heroes/`                              | The five heroes, every frame                       | `npm run heroes`   |
+| `story/`                               | Mira, crates, waystone, captain, items, menu icons | `npm run story`    |
 | `vfx/`                                 | Lightning, fire, ice, petals, wind, light, circles | `npm run vfx`      |
 | `audio/`                               | Music, ambience, sounds                            | `npm run audio`    |
 | `sunleaf-meadow.px.js`, `actors.px.js` | Scenery and tiles, Mossling, small combat effects  | `npm run art -- …` |

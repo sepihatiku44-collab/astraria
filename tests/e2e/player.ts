@@ -42,6 +42,32 @@ export class TestPlayer {
     return new TestPlayer(page, touch, await page.context().newCDPSession(page));
   }
 
+  /** Goes on with the character that is chosen in the list. */
+  static async enter(page: Page, touch: boolean, fromTitle = true): Promise<TestPlayer> {
+    if (fromTitle) {
+      await page.goto('/#debug');
+      await page.reload(); // only another # does not load the page again
+      await page.getByRole('button', { name: 'Play' }).click();
+    }
+    await page.getByRole('button', { name: 'Enter the world' }).click();
+    await expect(page.getByRole('meter', { name: 'XP' })).toBeVisible();
+    return new TestPlayer(page, touch, await page.context().newCDPSession(page));
+  }
+
+  /** Talks to someone, or takes something. */
+  async interact() {
+    if (this.touch) await this.page.locator('button.act.interact').tap();
+    else {
+      await expect(this.page.locator('.prompt')).toBeVisible();
+      await this.page.keyboard.press('e');
+    }
+  }
+
+  async drinkHp() {
+    if (this.touch) await this.page.locator('button.act.item-1').tap();
+    else await this.page.keyboard.press('3');
+  }
+
   async status() {
     const { x, y, state } = await this.page
       .getByTestId('debug')
@@ -49,7 +75,7 @@ export class TestPlayer {
     return { x: Number(x), y: Number(y), state };
   }
 
-  async meter(name: 'HP' | 'MP') {
+  async meter(name: 'HP' | 'MP' | 'XP') {
     return Number(await this.page.getByRole('meter', { name }).getAttribute('aria-valuenow'));
   }
 

@@ -18,6 +18,7 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist',
+      '**/dist-accounts',
       'legacy-roblox',
       'playwright-report',
       'test-results',

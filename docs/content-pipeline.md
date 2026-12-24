@@ -66,6 +66,14 @@ The tests fail if a fight gets too long, an attack loses its warning, a strike m
 platform cannot be reached. Then play it with `#debug` at the end of the address, which draws the hit
 areas.
 
+## Quests, people and items
+
+All in `packages/content/src/story`: `quests.ts`, `npcs.ts`, `items.ts`, `levels.ts`, `appearance.ts` and
+`blocked-names.ts`. In the map, a person is an object of the class `npc`, a thing to use is an `interactable`,
+and an enemy group with `onDemand` only appears while a quest asks for it. `npm test` finds names that do
+not exist, and crates that nobody can reach. A new item also needs a migration:
+[accounts-and-saving.md](accounts-and-saving.md#change-the-database).
+
 ## Skill effects
 
 An effect is a list of **cues** in `packages/content/src/vfx/<class>.ts`. A cue says _what_ happens and _on_

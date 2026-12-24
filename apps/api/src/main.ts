@@ -25,12 +25,16 @@ const supabase = { url: need('SUPABASE_URL'), secretKey: secretKey() };
 const database = createDatabase(supabase);
 const content = { ...progressContent, blockedNames, isKnownLook };
 
+// A real project answers no page until its address is listed
+const isLocal = !supabase.url.startsWith('https://');
+const listed = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 Deno.serve(
   createHandler({
-    allowedOrigins: (Deno.env.get('ALLOWED_ORIGINS') ?? '')
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean),
+    allowedOrigins: isLocal && listed.length === 0 ? 'all' : listed,
     accountOf: (token) => accountOf(token, supabase),
     answer: (accountId, body) => answer(accountId, body, { database, content }),
   }),

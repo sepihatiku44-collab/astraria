@@ -16,8 +16,8 @@ const STATUS: Record<GameError, number> = {
 };
 
 export interface HttpOptions {
-  /** Pages that may use the service. Empty = every page, for local development. */
-  allowedOrigins: readonly string[];
+  /** Pages that may use the service. "all" is only for the stack on your own computer. */
+  allowedOrigins: readonly string[] | 'all';
   accountOf(token: string): Promise<string | null>;
   answer(accountId: string, body: unknown): Promise<GameReply>;
 }
@@ -26,7 +26,7 @@ export interface HttpOptions {
 export function createHandler({ allowedOrigins, accountOf, answer }: HttpOptions) {
   return async (request: Request): Promise<Response> => {
     const origin = request.headers.get('origin');
-    const allowed = allowedOrigins.length === 0 || (origin && allowedOrigins.includes(origin));
+    const allowed = allowedOrigins === 'all' || (origin && allowedOrigins.includes(origin));
     const headers: Record<string, string> = {
       'content-type': 'application/json',
       'cache-control': 'no-store',

@@ -1,7 +1,11 @@
 # Supabase
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+Accounts and saved characters. Everything about it is in
+[docs/accounts-and-saving.md](../docs/accounts-and-saving.md).
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
-
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+| Folder or file    | What it is                                                        |
+| ----------------- | ----------------------------------------------------------------- |
+| `config.jsonc`    | The stack on your own computer (`npm run db:start`)               |
+| `migrations/`     | Changes of the database, in order                                 |
+| `rollbacks/`      | Takes back the migration with the same name. This can delete data |
+| `functions/game/` | The game service, written by `npm run build:api` from `apps/api`  |

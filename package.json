@@ -26,6 +26,7 @@
     "db:start": "npm run build:api && supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,postgres-meta,supavisor",
     "db:stop": "supabase stop",
     "test:db": "vitest run --config vitest.db.config.ts",
+    "test:accounts": "playwright test --config playwright.accounts.config.ts",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check": "npm run check:secrets && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
     "art": "node scripts/build-art.mjs",

@@ -8,11 +8,13 @@ Rules come from [GAME_DESIGN.md](../GAME_DESIGN.md). This page says how the code
 packages/shared      ids, network messages, content schemas (zod)       no dependencies on the rest
 packages/game-rules  the simulation: movement, combat, enemies, damage  no browser, no Node
 packages/content     maps, classes, skills, enemies, effects, manifests data only
+apps/api             the game service: who may change a character       no browser, no Node
 apps/web/src/game    Phaser: scene, camera, input, effects, drawing     no React, no network
-apps/web/src/ui      React: title, HUD, touch buttons, menus            no Phaser
-apps/web/src/network Colyseus client and prediction                     empty until Phase 4
+apps/web/src/journey the character that is played, and its saving       no React, no Phaser
+apps/web/src/network accounts and characters on the device              no React, no Phaser
+apps/web/src/ui      React: title, characters, HUD, menus               no Phaser
 apps/server          Node + Colyseus, the authority                     no React, no Phaser
-supabase/migrations  database changes                                   empty until Phase 3
+supabase             migrations, rollbacks, the local stack             see accounts-and-saving.md
 ```
 
 ESLint enforces the "no ..." column (`no-restricted-imports` in `eslint.config.js`), so breaking a
@@ -34,6 +36,18 @@ It returns events (`hit`, `jumped`, `enemy-defeated`, ...) with an ID and a tick
 `WorldScene` runs the steps and draws between the last two. `actor-poses.ts` picks the picture from the
 state of the simulation. Hit stop, shake, flashes, sparks and numbers only happen in the drawing, so
 they cannot change a fight. With "reduce motion" there is no shake, blinking, look-ahead or butterflies.
+
+## Characters and the story
+
+`Journey` holds the saved character. When something happens in the world, `Storyteller` tells it to the journey,
+`applyActions` decides what comes out, and the world follows: a new level, an unlocked skill, the next
+goal. The simulation knows nothing about quests or saving. Practice is a world without a journey.
+
+`applyActions` is the only place with rules for XP, items and quests. The page, the device and the server
+all use it: see [accounts-and-saving.md](accounts-and-saving.md).
+
+Players choose colours for hair, skin, eyes and outfit. `looks.ts` paints them once into the picture of the
+hero, so they cost nothing while playing.
 
 ## Skill effects
 
@@ -103,7 +117,7 @@ anything yet. Colyseus by default answers every website with "allowed, with cred
 that with the exact list in `ALLOWED_ORIGINS`, for HTTP and for WebSocket.
 
 An origin check stops other websites. It does not stop scripts, which can send any origin. Real
-protection is login (Phase 3) and server-side rules (Phase 4).
+protection is login, which the game service already has, and fights on the server (Phase 4).
 
 ## Decisions
 
@@ -114,5 +128,6 @@ protection is login (Phase 3) and server-side rules (Phase 4).
 | npm workspaces, no build tool | Few packages; they export TypeScript and Vite/esbuild compile them |
 | Own movement and hit code     | Phaser physics cannot run on the server with the same result       |
 | zod in `shared`               | One schema gives both the type and the check for untrusted data    |
+| Own game service, not SQL     | The rules exist once, in TypeScript, for the page and the server   |
 | Art and sound made by code    | Original, free, and a change needs no other program                |
 | Roblox version kept           | Moved unchanged to `legacy-roblox/`. Not used by the web game      |

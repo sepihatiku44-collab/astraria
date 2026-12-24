@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
-import { isSecretKey } from './src/network/cloud-config';
+import { isSecretKey } from './src/network/cloud-config.ts';
 
 const envDir = '../..';
 

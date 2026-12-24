@@ -1237,6 +1237,17 @@ button.cell[aria-pressed='true'] {
     font-size: 16px;
   }
   /* Below the button for talking, above the heroes */
+  .sign-in.panel {
+    gap: 4px;
+    padding-block: 8px;
+  }
+  .sign-in form {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 14px;
+  }
+  .sign-in form > :not(label) {
+    grid-column: 1 / -1;
+  }
   .notice[data-story='true'] {
     top: 37%;
     font-size: 19px;
