@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { TestPlayer, TO_GARDEN, TO_PELLA, watchForErrors } from './player';
+import {
+  GARDEN_TO_PELLA,
+  PELLA_TO_GARDEN,
+  TestPlayer,
+  TO_BOARS,
+  TO_GARDEN,
+  TO_PELLA,
+  watchForErrors,
+} from './player';
 
 test.setTimeout(90_000);
 
@@ -78,8 +86,11 @@ test('talks with Pella', async ({ page, hasTouch }) => {
   while (await box.getByRole('button', { name: 'Next' }).isVisible()) {
     await box.getByRole('button', { name: 'Next' }).click();
   }
-  await box.getByRole('button', { name: 'Goodbye' }).click();
+  // At the end she asks for help, and shows what she gives for it
+  await expect(box.getByRole('list', { name: 'Reward' })).toContainText('Clover Tea');
+  await box.getByRole('button', { name: 'Not now' }).click();
   await expect(box).toBeHidden();
+  await expect(page.locator('.quest')).toContainText('Talk to Pella');
 });
 
 test('changes gear: every layer goes on and off, and the world waits', async ({
@@ -150,6 +161,75 @@ test('Crescent Strike shows light, cools down, and cleans up', async ({ page, ha
   expect(await left()).toBeGreaterThan(40);
   await expect.poll(left, { timeout: 15_000 }).toBe(0);
   await expect.poll(async () => (await player.status()).sprites, { timeout: 15_000 }).toBe(0);
+});
+
+test('plays both quests, from the first puff to the Clover Charm', async ({ page, hasTouch }) => {
+  test.setTimeout(400_000);
+  const errors = watchForErrors(page);
+  const player = await TestPlayer.start(page, hasTouch);
+  const tracker = page.locator('.quest');
+  const map = async () => (await player.status()).map;
+  await player.walk(TO_PELLA);
+  await player.talk();
+  await player.read('Accept');
+  await expect(tracker).toContainText('A Field in Trouble');
+
+  // The gate is closed before the quest is done
+  await player.walk(PELLA_TO_GARDEN.slice(0, 3));
+  await player.walk([[1300, 455]]);
+  await player.lean(1, 0);
+  await expect(page.locator('.toasts')).toContainText('The gate is closed');
+  await player.lean(0, 0);
+  expect(await map()).toBe('sunhaven-port');
+
+  await player.walk([[1136, 345]]);
+  for (let i = 0; i < 3; i++) await player.fight(true);
+  await expect(tracker).toContainText('Go back to Pella');
+  // What they left goes into the bag by walking over it
+  await player.collect();
+  await player.walk(GARDEN_TO_PELLA);
+  await page.getByRole('button', { name: 'Bag' }).click();
+  const bag = page.getByRole('dialog', { name: 'Bag' });
+  await expect(bag.locator('.coins')).not.toHaveText('0');
+  await bag.getByRole('button', { name: 'Done' }).click();
+
+  await player.talk();
+  await player.read('Take reward');
+  await expect(page.locator('.vitals')).toContainText('Level 2');
+  await player.talk();
+  await player.read('Accept');
+  await expect(tracker).toContainText('The First Expedition');
+  await page.screenshot({ path: test.info().outputPath('quest.png') });
+
+  await player.walk(PELLA_TO_GARDEN.slice(0, 3));
+  await player.walk([[1330, 455]]);
+  await player.lean(1, 0);
+  await expect.poll(map, { timeout: 15_000 }).toBe('clovermeadow');
+  await player.lean(0, 0);
+  await expect(tracker).toContainText('1 / 1');
+  await player.walk(TO_BOARS);
+  const isDone = async () => (await tracker.innerText()).includes('Go back to Pella');
+  for (let i = 0; i < 12 && !(await isDone()); i++) {
+    await player.fight(true, 'mossback-boar');
+    await player.collect();
+    if ((await player.hp()) < 90) await player.drink();
+  }
+  await expect(tracker).toContainText('Go back to Pella');
+
+  // Back to Pella, who gives something that can be worn
+  await player.walk([...TO_BOARS].reverse());
+  await player.walk([[200, 500]]);
+  await player.lean(-1, 0);
+  await expect.poll(map, { timeout: 15_000 }).toBe('sunhaven-port');
+  await player.lean(0, 0);
+  await player.walk(GARDEN_TO_PELLA.slice(1));
+  await player.talk();
+  await player.read('Take reward');
+  await expect(tracker).toHaveCount(0);
+  await page.getByRole('button', { name: 'Gear' }).click();
+  await page.getByRole('button', { name: 'Clover Charm' }).click();
+  await expect.poll(async () => (await player.status()).layers).toContain('clover-charm');
+  expect(errors).toEqual([]);
 });
 
 test('has five skills, and a dash that breaks them off', async ({ page, hasTouch }) => {

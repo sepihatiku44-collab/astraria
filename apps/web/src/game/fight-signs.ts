@@ -1,8 +1,24 @@
-import { GROUND_SQUASH, type World } from '@aetheria/game-rules';
-import type Phaser from 'phaser';
+import { GROUND_SQUASH, type Point, type World } from '@aetheria/game-rules';
+import Phaser from 'phaser';
 import { DEPTH } from './depth';
 import { frameOf, gamePicture } from './pictures';
 import { MELT_MS } from './poses';
+
+const ROUND_STEPS = 8;
+
+/** Everything on the ground that is nearer to the line than radius. The ground is seen flat. */
+function laneAround(from: Point, to: Point, radius: number) {
+  const way = Math.atan2((to.y - from.y) / GROUND_SQUASH, to.x - from.x);
+  const end = ({ x, y }: Point, turn: number) =>
+    Array.from({ length: ROUND_STEPS + 1 }, (_, i) => {
+      const angle = way + turn + (i / ROUND_STEPS - 0.5) * Math.PI;
+      return new Phaser.Math.Vector2(
+        x + Math.cos(angle) * radius,
+        y + Math.sin(angle) * radius * GROUND_SQUASH,
+      );
+    });
+  return [...end(to, 0), ...end(from, Math.PI)];
+}
 
 /** Shorter stuns come from every hit and need no sign. */
 const STARS_FROM_MS = 600;
@@ -30,17 +46,13 @@ export class FightSigns {
     this.edge.clear();
     this.bars.clear();
     monsters.forEach((monster, index) => {
-      const { state, stateMs, definition, goal, position, hp } = monster;
+      const { state, stateMs, definition, goal, strikeFrom, position, hp } = monster;
       const { windupMs, impactRadius } = definition.attack;
-      if (state === 'windup' || state === 'leap') {
-        const share = state === 'leap' ? 1 : stateMs / windupMs;
-        const [x, y] = [Math.round(goal.x), Math.round(goal.y)];
-        const size = impactRadius * 2;
-        const flat = GROUND_SQUASH;
-        this.area.fillStyle(0xe02848, 0.3).fillEllipse(x, y, size, size * flat, 28);
-        this.area.fillStyle(0xff5a4a, 0.5).fillEllipse(x, y, size * share, size * flat * share, 28);
-        this.edge.lineStyle(3, 0x5c0f2c, 0.8).strokeEllipse(x, y, size, size * flat, 28);
-        this.edge.lineStyle(1, 0xfff2c0, 1).strokeEllipse(x, y, size, size * flat, 28);
+      if (state === 'windup' || state === 'strike') {
+        const share = state === 'strike' ? 1 : stateMs / windupMs;
+        if (definition.attack.kind === 'charge') {
+          this.drawLane(state === 'strike' ? strikeFrom : position, goal, impactRadius, share);
+        } else this.drawCircle(goal, impactRadius, share);
       }
       const stars = this.signOf(this.stars, index, 'stun-stars');
       const picture = gamePicture('stun-stars');
@@ -62,6 +74,28 @@ export class FightSigns {
       this.bars.fillStyle(0xff6a78, 1).fillRect(x, y, left, BAR.height);
       this.bars.fillStyle(0xffc0b0, 1).fillRect(x, y, left, 1);
     });
+    // Signs that are left over from a map with more monsters
+    for (const list of [this.stars, this.alerts])
+      for (const image of list.slice(monsters.length)) image.setVisible(false);
+  }
+
+  private drawCircle(goal: Point, radius: number, share: number) {
+    const [x, y] = [Math.round(goal.x), Math.round(goal.y)];
+    const [size, flat] = [radius * 2, GROUND_SQUASH];
+    this.area.fillStyle(0xe02848, 0.3).fillEllipse(x, y, size, size * flat, 28);
+    this.area.fillStyle(0xff5a4a, 0.5).fillEllipse(x, y, size * share, size * flat * share, 28);
+    this.edge.lineStyle(3, 0x5c0f2c, 0.8).strokeEllipse(x, y, size, size * flat, 28);
+    this.edge.lineStyle(1, 0xfff2c0, 1).strokeEllipse(x, y, size, size * flat, 28);
+  }
+
+  /** A way with round ends that fills up in the direction of the charge. */
+  private drawLane(from: Point, goal: Point, radius: number, share: number) {
+    const until = { x: from.x + (goal.x - from.x) * share, y: from.y + (goal.y - from.y) * share };
+    const all = laneAround(from, goal, radius);
+    this.area.fillStyle(0xe02848, 0.3).fillPoints(all, true);
+    this.area.fillStyle(0xff5a4a, 0.5).fillPoints(laneAround(from, until, radius), true);
+    this.edge.lineStyle(3, 0x5c0f2c, 0.8).strokePoints(all, true);
+    this.edge.lineStyle(1, 0xfff2c0, 1).strokePoints(all, true);
   }
 
   private signOf(list: Phaser.GameObjects.Image[], index: number, id: string) {

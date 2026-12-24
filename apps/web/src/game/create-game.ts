@@ -14,8 +14,8 @@ export type { MirrorClip };
 export interface GameHandle {
   /** Starts a new visit to the town. */
   play(): void;
-  /** The player has read what someone said. */
-  endDialogue(): void;
+  /** The player has read what someone said. agreed = accepts the quest, or takes the reward. */
+  endDialogue(agreed?: boolean): void;
   /** Shows the town behind the title. */
   showTitle(): void;
   setPaused(paused: boolean): void;
@@ -27,6 +27,8 @@ export interface GameHandle {
   /** The joystick, -1 to 1 in both ways. */
   move(x: number, y: number): void;
   respawn(): void;
+  /** Uses up something from the bag. */
+  useItem(itemId: string): void;
   /** The wardrobe: the world waits, and the hero stands in front of the camera. */
   setMirror(open: boolean): void;
   /** Turns the hero there, in steps of an eighth. */
@@ -103,7 +105,7 @@ export function createGame(parent: HTMLElement, options: GameOptions): GameHandl
 
   return {
     play: () => scene.play(),
-    endDialogue: () => scene.endDialogue(),
+    endDialogue: (agreed) => scene.endDialogue(agreed),
     showTitle: () => scene.showTitle(),
     setPaused: (paused) => scene.setPaused(paused),
     playSound: (id) => audio.play(id),
@@ -115,6 +117,9 @@ export function createGame(parent: HTMLElement, options: GameOptions): GameHandl
       if (scene.canControl()) controls.move(x, y);
     },
     respawn: () => controls.respawn(),
+    useItem: (itemId) => {
+      if (scene.canControl()) controls.useItem(itemId);
+    },
     setMirror: (open) => scene.setMirror(open),
     turnMirror: (steps) => scene.turnMirror(steps),
     showInMirror: (clip) => scene.showInMirror(clip),

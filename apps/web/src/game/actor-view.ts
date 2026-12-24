@@ -37,6 +37,11 @@ export class ActorView {
     this.image = scene.add.image(0, 0, texture).setOrigin(pivot.x, pivot.y);
   }
 
+  destroy() {
+    this.image.destroy();
+    this.shadow.destroy();
+  }
+
   /** Turns white for a moment. */
   flash(ms: number) {
     this.flashMs = ms;

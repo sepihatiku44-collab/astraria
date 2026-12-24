@@ -636,7 +636,144 @@ const well = () =>
     }
   });
 
-/** The way to the fields. Closed in this build. */
+const hay = material('7a4a20 b07a2c dcae48 f6d878 fff2b0', { ambient: 0.42 });
+const clover = material('1c5c3c 2f8446 58b450 98dc6c dcf8a4', { ambient: 0.4 });
+
+/** The mill of Clovermeadow. Its sails turn slowly. */
+const windmill = () =>
+  cycle(8, 8, 150, 172, 75, 160, (p, _turn, i) => {
+    p.shape(
+      [
+        [-32, 0],
+        [-22, -84],
+        [22, -84],
+        [32, 0],
+      ],
+      plaster,
+      {
+        bevel: 9,
+        light: (x, y) => (clouds(x * 0.1, y * 0.1, 6) - 0.5) * 0.16 - (y < -76 ? 0.2 : 0),
+      },
+    );
+    p.shape(
+      [
+        [-34, 2],
+        [-31.4, -13],
+        [31.4, -13],
+        [34, 2],
+      ],
+      stone,
+      { bevel: 3, light: (x) => (noise(Math.floor(x / 8), 3) - 0.5) * 0.3 },
+    );
+    p.oval([0, -24], 11, 11, 0, timber);
+    p.shape(rect(-11, -24, 11, 1), timber, {
+      bevel: 1.4,
+      shadow: false,
+      light: (x) => (Math.abs(x % 5) < 0.8 ? -0.2 : 0),
+    });
+    p.oval([6, -13], 1.4, 1.4, 0, gold);
+    p.oval([0, -53], 6.4, 7, 0, timber);
+    p.oval([0, -53], 4.4, 5, 0, warm);
+    p.shape(
+      [
+        [-28, -80],
+        [-17, -100],
+        [0, -113],
+        [17, -100],
+        [28, -80],
+      ],
+      coralRoof,
+      { bevel: 6, light: (_, y) => (Math.abs(y % 7) < 1 ? -0.2 : 0) },
+    );
+    p.oval([0, -115], 3, 3, 0, gold);
+    // Four sails: after a quarter turn they look the same again
+    const hub = [0, -88];
+    for (let n = 0; n < 4; n++) {
+      const a = ((n + i / 8) / 4) * TAU + 0.3;
+      const [ux, uy] = [Math.cos(a), Math.sin(a)];
+      const at = (far, side) => [hub[0] + ux * far - uy * side, hub[1] + uy * far + ux * side];
+      p.shape([at(15, 1), at(62, 1), at(62, 14), at(15, 11)], n % 2 ? sail : red, {
+        bevel: 1.6,
+        light: (x, y) =>
+          Math.abs(((x - hub[0]) * ux + (y - hub[1]) * uy) % 12) < 1.4 ? -0.24 : 0.06,
+      });
+      p.limb(hub, at(65, 0), 1.9, 1.4, timber);
+    }
+    p.oval(hub, 5, 5, 0, timber);
+    p.oval(hub, 2.6, 2.6, 0, gold);
+  });
+
+const hayBale = () =>
+  still(48, 38, 24, 33, (p) => {
+    p.limb([-9, -13], [9, -13], 12.4, 12.4, hay, {
+      light: (_, x, y) => (noise(x * 0.4, y * 1.6, 2) - 0.5) * 0.4,
+    });
+    p.oval([12, -13], 8, 12, 0, hay, {
+      light: (u, v) => Math.sin(Math.hypot(u, v) * 13) * 0.16,
+    });
+    for (const x of [-10, -1])
+      p.line(
+        [
+          [x, -25],
+          [x - 1.6, -13],
+          [x, -2],
+        ],
+        ['#8f5a38', '#63382c'].map(rgb),
+      );
+  });
+
+/** A stone of the old people, with a sign that still glows. */
+const oldStone = () =>
+  still(40, 70, 20, 63, (p) => {
+    p.shape(
+      [
+        [-13, 0],
+        [-11, -40],
+        [-3, -54],
+        [8, -50],
+        [12, -34],
+        [13, 0],
+      ],
+      stone,
+      { bevel: 6, light: (x, y) => (clouds(x * 0.16, y * 0.16, 9) - 0.5) * 0.5 },
+    );
+    p.oval([-6, -3], 9, 4, 0, clover);
+    p.oval([8, -2], 7, 3.4, 0, clover);
+    p.oval([-4, -51], 6, 2.6, -40, clover, { shadow: false });
+    p.oval([0, -28], 5, 5, 0, lumen, { cut: (u, v) => Math.hypot(u, v) < 0.56, shadow: false });
+    p.limb([0, -21], [0, -13], 1, 1, lumen, { shadow: false });
+    p.limb([-4, -16], [4, -16], 1, 1, lumen, { shadow: false });
+  });
+
+const cloverPatch = () =>
+  still(
+    34,
+    22,
+    17,
+    18,
+    (p) => {
+      for (const [n, x, y] of [
+        [0, -9, -3],
+        [1, 2, -7],
+        [2, 9, -2],
+        [3, -2, -1],
+        [4, -8, -10],
+        [5, 11, -10],
+      ]) {
+        const leavesOf = n === 1 ? 4 : 3;
+        for (let k = 0; k < leavesOf; k++) {
+          const a = (k / leavesOf) * TAU + n;
+          p.oval([x + Math.cos(a) * 2.5, y + Math.sin(a) * 2], 2.4, 2, 0, clover, {
+            shadow: false,
+          });
+        }
+        p.oval([x, y], 0.8, 0.8, 0, white, { shadow: false });
+      }
+    },
+    0.7,
+  );
+
+/** The way between the town and the fields. */
 const gate = () =>
   still(60, 128, 30, 118, (p) => {
     p.shape(rect(-9, -100, 9, -58), stone, {
@@ -685,6 +822,10 @@ export const PROPS = {
   boat: boat(),
   bollard: bollard(),
   'garden-gate': gate(),
+  windmill: windmill(),
+  'hay-bale': hayBale(),
+  'old-stone': oldStone(),
+  'clover-patch': cloverPatch(),
   'flowers-sun': flowers(gold, 1),
   'flowers-sea': flowers(seaFlowers, 5),
   'grass-tuft': tuft(),

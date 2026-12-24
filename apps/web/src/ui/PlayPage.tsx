@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { GameHandle } from '../game/create-game';
 import type { SettingsStore } from '../settings/settings-store';
+import { BagPanel } from './BagPanel';
 import { DialogueBox } from './DialogueBox';
 import { GearPanel } from './GearPanel';
 import { Hud } from './Hud';
@@ -19,8 +20,10 @@ export function PlayPage({ game, settings, settingsOpen, onSettings, onLeave }: 
   const hud = useSyncExternalStore(game.hud.subscribe, game.hud.getSnapshot);
   const [paused, setPaused] = useState(false);
   const [dressing, setDressing] = useState(false);
-  const { dialogue, status, worn } = hud;
+  const [bagWanted, setBagWanted] = useState(false);
+  const { dialogue, status, worn, earned } = hud;
   const canDress = !dialogue && status === 'alive' && !paused;
+  const bagOpen = bagWanted && canDress && !dressing;
 
   useEffect(() => game.setPaused(paused), [game, paused]);
 
@@ -31,15 +34,20 @@ export function PlayPage({ game, settings, settingsOpen, onSettings, onLeave }: 
         setDressing(!dressing);
         return;
       }
+      if (settings.get().keys.bag.includes(event.code) && canDress && !dressing) {
+        setBagWanted(!bagOpen);
+        return;
+      }
       if (event.code !== 'Escape') return;
       if (dressing) setDressing(false);
+      else if (bagOpen) setBagWanted(false);
       else if (settingsOpen) onSettings(false);
       else if (dialogue && !paused) game.endDialogue();
       else setPaused(!paused);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [game, settings, dialogue, settingsOpen, onSettings, paused, dressing, canDress]);
+  }, [game, settings, dialogue, settingsOpen, onSettings, paused, dressing, canDress, bagOpen]);
 
   useEffect(() => {
     // A call or another tab must not cost the player their HP
@@ -53,7 +61,8 @@ export function PlayPage({ game, settings, settingsOpen, onSettings, onLeave }: 
   const pause = useCallback(() => setPaused(true), []);
   const openGear = useCallback(() => setDressing(true), []);
   const closeGear = useCallback(() => setDressing(false), []);
-  const endDialogue = useCallback(() => game.endDialogue(), [game]);
+  const toggleBag = useCallback(() => setBagWanted((wanted) => !wanted), []);
+  const endDialogue = useCallback((agreed: boolean) => game.endDialogue(agreed), [game]);
   return (
     <>
       {!dressing && (
@@ -64,9 +73,14 @@ export function PlayPage({ game, settings, settingsOpen, onSettings, onLeave }: 
           stopped={paused}
           onPause={pause}
           onGear={openGear}
+          bagOpen={bagOpen}
+          onBag={toggleBag}
         />
       )}
-      {dressing && !paused && <GearPanel game={game} worn={worn} onClose={closeGear} />}
+      {bagOpen && <BagPanel game={game} hud={hud} onClose={toggleBag} />}
+      {dressing && !paused && (
+        <GearPanel game={game} worn={worn} earned={earned} onClose={closeGear} />
+      )}
       {dialogue && !paused && (
         <DialogueBox
           dialogue={dialogue}

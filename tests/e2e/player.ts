@@ -13,7 +13,7 @@ export function watchForErrors(page: Page): string[] {
 
 const KEYS = {
   ...({ attack: 'Space', dash: 'ShiftLeft', 'skill-1': '1', 'skill-2': '2' } as const),
-  ...({ 'skill-3': '3', 'skill-4': '4', 'skill-5': '5' } as const),
+  ...({ 'skill-3': '3', 'skill-4': '4', 'skill-5': '5', item: 'q' } as const),
 };
 type Button = keyof typeof KEYS;
 const WAY_KEYS = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD' } as const;
@@ -21,6 +21,24 @@ const NEAR = 18;
 
 /** Free ways over the map, checked by hand against the solids. */
 export const TO_PELLA = [[602, 566]] as const;
+export const PELLA_TO_GARDEN = [
+  [670, 560],
+  [700, 448],
+  [1060, 440],
+  [1136, 345],
+] as const;
+export const GARDEN_TO_PELLA = [
+  [1136, 345],
+  [1060, 440],
+  [700, 448],
+  [670, 560],
+  [602, 566],
+] as const;
+/** In the field: along the path, to the boars south of it. */
+export const TO_BOARS = [
+  [420, 590],
+  [560, 700],
+] as const;
 export const TO_GARDEN = [
   [590, 575],
   [670, 560],
@@ -47,16 +65,25 @@ export class TestPlayer {
     return new TestPlayer(page, touch, await page.context().newCDPSession(page));
   }
 
-  async status() {
+  /** kind = look only for this monster. */
+  async status(kind = '') {
     const data = await this.page
       .getByTestId('debug')
       .evaluate((element) => ({ ...(element as HTMLElement).dataset }));
-    const [dx = 999, dy = 999] = (data.nearest ?? '').split(' ').map(Number);
+    const [nearest = { dx: 999, dy: 999 }] = (data.nearest ?? '')
+      .split(',')
+      .filter((way) => way !== '' && way.startsWith(kind))
+      .map((way) => way.split(' '))
+      .map(([, dx, dy]) => ({ dx: Number(dx), dy: Number(dy) }))
+      .sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
+    const [dropX, dropY] = (data.drop ?? '').split(' ').map(Number);
+    const drop = data.drop && dropX !== undefined && dropY !== undefined;
     const [sprites = 0, motes = 0] = (data.effects ?? '').split('+').map(Number);
     return {
       ...{ x: Number(data.x), y: Number(data.y), facing: data.facing, state: data.state },
-      ...{ nearest: { dx, dy }, sprites, motes, sound: data.sound ?? '' },
-      ...{ layers: data.layers ?? '', auras: data.auras ?? '' },
+      ...{ nearest, sprites, motes, sound: data.sound ?? '' },
+      drop: drop ? ([dropX, dropY] as const) : null,
+      ...{ map: data.map ?? '', layers: data.layers ?? '', auras: data.auras ?? '' },
     };
   }
 
@@ -73,7 +100,7 @@ export class TestPlayer {
     const length = Math.hypot(dx, dy);
     const [x, y] = length === 0 ? [0, 0] : [dx / length, dy / length];
     if (this.touch) {
-      const area = await this.page.locator('.stick-area').boundingBox();
+      const area = await this.page.locator('.stick-area').boundingBox({ timeout: 5000 });
       if (!area) return;
       const start = { x: area.x + 80, y: area.y + area.height - 90, id: 1 };
       if (length === 0) {
@@ -139,7 +166,7 @@ export class TestPlayer {
 
   async press(button: Button) {
     if (!this.touch) return this.page.keyboard.down(KEYS[button]);
-    const box = await this.page.locator(`button.act.${button}`).boundingBox();
+    const box = await this.page.locator(`button.act.${button}`).boundingBox({ timeout: 5000 });
     if (!box) throw new Error(`No button "${button}"`);
     const id = Object.keys(KEYS).indexOf(button) + 2;
     this.fingers.set(button, { x: box.x + box.width / 2, y: box.y + box.height / 2, id });
@@ -157,6 +184,16 @@ export class TestPlayer {
     await this.release(button);
   }
 
+  /** Reads to the end and presses the last button. */
+  async read(answer: string) {
+    const box = this.page.locator('.dialogue');
+    await expect(box).toBeVisible();
+    const skip = box.getByRole('button', { name: 'Skip' });
+    if (await skip.isVisible()) await skip.click();
+    await box.getByRole('button', { name: answer }).click();
+    await expect(box).toBeHidden();
+  }
+
   async talk() {
     if (this.touch) await this.page.locator('button.act.interact').tap();
     else {
@@ -165,21 +202,50 @@ export class TestPlayer {
     }
   }
 
+  /** Drinks Clover Tea. */
+  async drink() {
+    const before = await this.hp();
+    await this.sip();
+    await expect.poll(() => this.hp()).toBeGreaterThan(before);
+  }
+
+  /** Reaches for the tea in a fight. It may be empty or not ready yet. */
+  private async sip() {
+    const cup = this.page.locator('button.act.item');
+    if (!this.touch || (await cup.isVisible())) await this.tap('item');
+  }
+
   /** Goes to the nearest monster and hits it until one is defeated. */
-  async fight(withSkill = false) {
+  async fight(withSkill = false, kind = '') {
     const before = await this.defeated();
     const end = Date.now() + 40_000;
     while ((await this.defeated()) === before) {
       if (Date.now() > end) throw new Error('No monster was defeated');
-      if ((await this.hp()) === 0) throw new Error('The hero was defeated');
-      const { nearest } = await this.status();
+      const hp = await this.hp();
+      if (hp === 0) throw new Error('The hero was defeated');
+      if (hp < 75) await this.sip();
+      const { nearest } = await this.status(kind);
       const far = Math.hypot(nearest.dx, nearest.dy);
       await this.lean(nearest.dx, nearest.dy);
-      if (withSkill && far < 75) await this.tap('skill-1');
+      if (withSkill && far < 75) {
+        await this.tap('skill-3'); // A shield, then the strongest that is ready
+        await this.tap('skill-5');
+        await this.tap('skill-1');
+      }
       if (far < 50) await this.tap('attack');
       await this.page.waitForTimeout(40);
     }
     await this.lean(0, 0);
+  }
+
+  /** Walks over what lies on the ground close by. The way back to safety is more important. */
+  async collect() {
+    for (let i = 0; i < 4; i++) {
+      const at = await this.status();
+      if (!at.drop || Math.hypot(...at.drop) > 110) return;
+      await this.walk([[at.x + at.drop[0], at.y + at.drop[1]]]);
+      await this.page.waitForTimeout(150);
+    }
   }
 
   /** The browser wants to know which finger goes up. The others stay down. */

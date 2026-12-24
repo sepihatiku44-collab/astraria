@@ -1,5 +1,7 @@
 import { gear, gearSets, heroRig, npcs, startContent } from '@aetheria/content';
 import {
+  acceptQuest,
+  completeQuest,
   completeSet,
   createFixedStep,
   createWorld,
@@ -8,6 +10,7 @@ import {
   directionTo,
   feetOf,
   npcInReach,
+  questOf,
   STEPS_PER_SECOND,
   stepWorld,
   takeOff,
@@ -25,8 +28,17 @@ import { NO_GAME_INPUT, type Controls, type GameInput } from './controls';
 import { DEPTH } from './depth';
 import { FightSigns } from './fight-signs';
 import { HeroView, type Auras } from './hero-view';
-import { createHudStore, readHud, type HudDialogue } from './hud-store';
+import {
+  createHudStore,
+  nameOfNpc,
+  quickItemOf,
+  readHud,
+  type HudDialogue,
+  type HudReward,
+  type HudToast,
+} from './hud-store';
 import { MapView } from './map-view';
+import { DropViews } from './drop-views';
 import { frameOf, gamePicture, loadGear, loadPictures, startGearIds } from './pictures';
 import { leapHeight, MELT_MS, monsterPose, playerPose } from './poses';
 import { Effects } from './vfx/effects';
@@ -60,13 +72,16 @@ const MIRROR_ZOOM = 2;
 const MIRROR_PLACE = { wide: { x: 0.2, y: 0.46 }, tall: { x: 0.5, y: 0.23 } };
 
 export interface GameStatus {
+  map: string;
   x: number;
   y: number;
   facing: string;
   state: string;
   monsters: number;
-  /** The way to the nearest monster that is alive. */
+  /** The way to the nearest living monster of each kind: "id x y,id x y". */
   nearest: string;
+  /** The way to the nearest thing on the ground. */
+  drop: string;
   /** How many effects are visible. */
   effects: string;
   slowestFrameMs: number;
@@ -84,18 +99,26 @@ interface SceneOptions {
   onError(): void;
 }
 
+const TOAST_MS = { small: 2600, warning: 2600, big: 2800 };
+const MOST_TOASTS = 4;
+const MAP_FADE_MS = 380;
+
 const aura = (id: string, strength: number) => ({ id, strength });
 
 /** Shows the world of the rules. It holds no rules of its own. */
 export class WorldScene extends Phaser.Scene {
   private world = createWorld(startContent, 1);
   private readonly fixedStep = createFixedStep(STEPS_PER_SECOND, MAX_STEPS);
-  readonly hud = createHudStore(readHud(this.world, { talkTo: null, dialogue: null, defeated: 0 }));
+  readonly hud = createHudStore(
+    readHud(this.world, { talkTo: null, dialogue: null, defeated: 0, toasts: [] }),
+  );
   private mode: 'title' | 'playing' = 'title';
   private paused = false;
   private debug = false;
   private dialogue: HudDialogue | null = null;
   private defeated = 0;
+  private toasts: (HudToast & { key: string; count: number; leftMs: number })[] = [];
+  private lastToastId = 0;
   private hitStopMs = 0;
   private timeMs = 0;
   private stepSoundMs = 0;
@@ -114,7 +137,8 @@ export class WorldScene extends Phaser.Scene {
 
   private effects!: Effects;
   private attacks!: AttackEffects;
-  private mapView!: MapView;
+  private mapView: MapView | null = null;
+  private drops!: DropViews;
   private signs!: FightSigns;
   private heroView!: HeroView;
   /** The wardrobe is open: the world waits, and the hero turns in front of the camera. */
@@ -122,6 +146,7 @@ export class WorldScene extends Phaser.Scene {
   private monsterViews: ActorView[] = [];
   private npcViews = new Map<string, ActorView>();
   private talkSign!: Phaser.GameObjects.Image;
+  private questSigns = new Map<string, Phaser.GameObjects.Image>();
   private debugLines!: Phaser.GameObjects.Graphics;
 
   constructor(private readonly options: SceneOptions) {
@@ -151,23 +176,41 @@ export class WorldScene extends Phaser.Scene {
         this.shakePixels = pixels;
       },
     );
-    const { map } = this.world;
-    this.mapView = new MapView(this, map, this.effects);
     this.signs = new FightSigns(this);
     this.heroView = new HeroView(this, this.world.hero.look);
-    this.monsterViews = this.world.monsters.map(
-      ({ definition }) => new ActorView(this, definition.id),
-    );
-    for (const { npcId } of map.npcs) {
-      this.npcViews.set(npcId, new ActorView(this, npcId));
-    }
+    this.drops = new DropViews(this);
     const sign = gamePicture('icon-talk');
     this.talkSign = this.add.image(0, 0, sign.texture, frameOf(sign)).setDepth(DEPTH.marker);
     this.debugLines = this.add.graphics().setDepth(DEPTH.debug);
-    this.remember();
     audio.setLoop('music', 'harbor-theme');
-    audio.setLoop('ambience', 'harbor-waves');
+    this.showMap();
     void loadGear(this, startGearIds).then(onReady);
+  }
+
+  /** Puts up the map that the world is on now, and everyone who lives there. */
+  private showMap() {
+    const { map, monsters } = this.world;
+    const people = [...this.monsterViews, ...this.npcViews.values(), ...this.questSigns.values()];
+    for (const old of people) old.destroy();
+    this.npcViews.clear();
+    this.questSigns.clear();
+    this.mapView?.destroy();
+    this.mapView = new MapView(this, map, this.effects, (portalId) => this.isOpen(portalId));
+    this.monsterViews = monsters.map(({ definition }) => new ActorView(this, definition.id));
+    for (const { npcId } of map.npcs) {
+      this.npcViews.set(npcId, new ActorView(this, npcId));
+      const sign = gamePicture('quest-new');
+      const image = this.add.image(0, 0, sign.texture, frameOf(sign)).setDepth(DEPTH.marker);
+      this.questSigns.set(npcId, image);
+    }
+    this.options.audio.setLoop('ambience', map.ambienceId);
+    this.remember();
+  }
+
+  private isOpen(portalId: string): boolean {
+    const { map, player } = this.world;
+    const quest = map.portals.find(({ id }) => id === portalId)?.afterQuest;
+    return quest === undefined || player.quests[quest]?.completed === true;
   }
 
   canControl(): boolean {
@@ -187,13 +230,14 @@ export class WorldScene extends Phaser.Scene {
     this.dialogue = null;
     this.mirror = null;
     this.defeated = 0;
+    this.toasts = [];
     this.hitStopMs = 0;
     this.setPaused(false);
     this.heroView?.ghosts.clear();
     this.effects.clear();
     this.attacks.clear();
     this.options.controls.releaseAll();
-    this.remember();
+    if (this.mapView) this.showMap();
     this.updateHud();
   }
 
@@ -208,8 +252,16 @@ export class WorldScene extends Phaser.Scene {
     this.debugLines?.clear();
   }
 
-  endDialogue() {
+  /** agreed: the player accepts the quest, or takes the reward. */
+  endDialogue(agreed = false) {
+    const quest = this.dialogue?.quest;
     this.dialogue = null;
+    if (quest && agreed) {
+      this.world.events = [];
+      if (quest.kind === 'offer') acceptQuest(this.world, quest.id);
+      else completeQuest(this.world, quest.id);
+      for (const event of this.world.events) this.react(event);
+    }
     this.options.controls.releaseAll();
     this.updateHud();
   }
@@ -244,13 +296,20 @@ export class WorldScene extends Phaser.Scene {
 
   takeStatus(): GameStatus {
     const { player, monsters } = this.world;
-    const ways = monsters
-      .filter(({ state }) => state !== 'dead')
-      .map(({ position: { x, y } }) =>
-        [x - player.position.x, y - player.position.y].map(Math.round),
-      )
-      .sort(([ax = 0, ay = 0], [bx = 0, by = 0]) => Math.hypot(ax, ay) - Math.hypot(bx, by));
+    const waysTo = (list: readonly { position: Point }[]) =>
+      list
+        .map(({ position: { x, y } }) =>
+          [x - player.position.x, y - player.position.y].map(Math.round),
+        )
+        .sort(([ax = 0, ay = 0], [bx = 0, by = 0]) => Math.hypot(ax, ay) - Math.hypot(bx, by));
+    const alive = monsters.filter(({ state }) => state !== 'dead');
+    const kinds = [...new Set(alive.map(({ definition }) => definition.id))];
+    const ways = kinds.map((id) => {
+      const [way = []] = waysTo(alive.filter(({ definition }) => definition.id === id));
+      return [id, ...way].join(' ');
+    });
     const status = {
+      map: this.world.map.id,
       x: Math.round(player.position.x),
       y: Math.round(player.position.y),
       facing: directionOf(player.facing),
@@ -260,8 +319,9 @@ export class WorldScene extends Phaser.Scene {
           : player.dash
             ? 'dash'
             : (player.attack?.skill.id ?? (player.walking ? 'walk' : 'idle')),
-      monsters: ways.length,
-      nearest: ways[0]?.join(' ') ?? '',
+      monsters: alive.length,
+      nearest: ways.join(','),
+      drop: waysTo(this.world.drops)[0]?.join(' ') ?? '',
       effects: this.effects ? `${this.effects.sprites.count}+${this.effects.motes.count}` : '0',
       slowestFrameMs: this.slowestFrameMs,
       auras: this.heroView?.auras.join(' ') ?? '',
@@ -284,6 +344,7 @@ export class WorldScene extends Phaser.Scene {
       if (input.interact) this.talk();
       for (const event of this.world.events) this.react(event);
     });
+    this.toasts = this.toasts.filter((toast) => (toast.leftMs -= deltaMs) > 0);
     this.attacks.update(deltaMs);
     this.effects.update(deltaMs);
     this.draw(between, deltaMs);
@@ -292,7 +353,9 @@ export class WorldScene extends Phaser.Scene {
 
   private readInput(): GameInput {
     const input = this.options.controls.take();
-    return this.canControl() ? input : NO_GAME_INPUT;
+    if (!this.canControl()) return NO_GAME_INPUT;
+    const quick = input.quickItem ? (quickItemOf(this.world)?.id ?? null) : null;
+    return { ...input, useItem: input.useItem ?? quick };
   }
 
   private quality(): VfxQuality {
@@ -315,9 +378,51 @@ export class WorldScene extends Phaser.Scene {
     if (!npc || !near) return;
     player.facing = directionTo(player.position, near);
     player.walking = false;
-    this.dialogue = { npcId: npc.id, speaker: npc.name, role: npc.role, lines: npc.greeting };
+    this.dialogue = {
+      ...{ npcId: npc.id, speaker: npc.name, role: npc.role },
+      ...this.whatToSay(npc.id, npc.greeting),
+    };
     this.options.controls.releaseAll();
     this.options.audio.play('talk');
+  }
+
+  private whatToSay(npcId: string, greeting: readonly string[]) {
+    const wish = questOf(this.world, npcId);
+    if (!wish) return { lines: greeting, quest: null };
+    const { state, quest } = wish;
+    if (state === 'accepted') return { lines: quest.reminder, quest: null };
+    const { experience, coins, items, gearIds } = quest.rewards;
+    const rewards: HudReward[] = [
+      { picture: null, text: `${experience} EXP` },
+      { picture: 'item-coin', text: `${coins}` },
+      ...items.map(({ itemId, count }) => ({
+        ...{ picture: `item-${itemId}`, text: `${count} ${this.nameOfItem(itemId)}` },
+      })),
+      ...gearIds.map((id) => ({
+        ...{ picture: `gear-${id}`, text: gear.find((item) => item.id === id)?.name ?? id },
+      })),
+    ];
+    const kind = state === 'ready' ? ('reward' as const) : ('offer' as const);
+    return {
+      lines: kind === 'reward' ? quest.done : quest.offer,
+      quest: { id: quest.id, kind, name: quest.name, rewards },
+    };
+  }
+
+  private nameOfItem = (itemId: string) =>
+    this.world.content.items.find(({ id }) => id === itemId)?.name ?? itemId;
+  private nameOfQuest = (questId: string) =>
+    this.world.content.quests.find(({ id }) => id === questId)?.name ?? questId;
+
+  /** The same kind of thing again counts up instead of a second line. */
+  private toast(kind: HudToast['kind'], text: string, count = 0) {
+    const same = this.toasts.find((toast) => toast.key === text);
+    const sum = count + (same?.count ?? 0);
+    const id = same?.id ?? ++this.lastToastId;
+    const shown = count > 0 ? `+${sum} ${text}` : text;
+    const next = { id, kind, text: shown, key: text, count: sum, leftMs: TOAST_MS[kind] };
+    const others = this.toasts.filter((toast) => toast !== same);
+    this.toasts = [...others, next].slice(-MOST_TOASTS);
   }
 
   /** Turns what happened into light, sound and shaking. */
@@ -355,17 +460,20 @@ export class WorldScene extends Phaser.Scene {
       }
       case 'monster-defeated':
         this.defeated++;
-        attacks.monsterDefeated(event.at);
-        this.playAt('splash', event.at);
+        attacks.monsterDefeated(this.kindOf(event.monsterId), event.at);
+        this.playAt(
+          this.kindOf(event.monsterId) === 'puddle-puff' ? 'splash' : 'enemy-defeated',
+          event.at,
+        );
         return;
       case 'monster-alerted':
         this.playAt('notice', event.at);
         return;
-      case 'monster-leaped':
-        this.playAt('jump', event.at);
+      case 'monster-struck':
+        this.playAt(this.kindOf(event.monsterId) === 'puddle-puff' ? 'jump' : 'snort', event.at);
         return;
       case 'monster-landed':
-        attacks.landed(event.at);
+        attacks.landed(this.kindOf(event.monsterId), event.at);
         this.playAt('enemy-attack', event.at);
         return;
       case 'monster-returned':
@@ -389,9 +497,70 @@ export class WorldScene extends Phaser.Scene {
         this.playAt('respawn', event.at);
         return;
       case 'refused':
+        if (event.reason === 'missing') this.toast('warning', 'You have none left');
         this.playAt('refused', world.player.position);
+        return;
+      case 'experience':
+        this.toast('small', 'EXP', event.amount);
+        return;
+      case 'level-up':
+        attacks.leveledUp(event.at);
+        this.toast('big', `Level ${event.level}!`);
+        this.playAt('level-up', event.at);
+        return;
+      case 'loot-taken': {
+        const name = event.itemId === null ? 'coins' : this.nameOfItem(event.itemId);
+        attacks.taken(event.at);
+        this.toast('small', name, event.count);
+        this.playAt('coin', event.at);
+        return;
+      }
+      case 'item-used': {
+        const use = world.content.items.find(({ id }) => id === event.itemId)?.use;
+        attacks.appeared(event.at);
+        if (use) this.playAt(use.sfxId, event.at);
+        return;
+      }
+      case 'quest-accepted':
+        this.toast('big', this.nameOfQuest(event.questId));
+        this.playAt('quest-step', world.player.position);
+        return;
+      case 'quest-progress':
+        return; // The list of quests shows it
+      case 'quest-ready':
+        this.toast('small', `${this.nameOfQuest(event.questId)}: ready!`);
+        this.playAt('quest-step', world.player.position);
+        return;
+      case 'quest-completed':
+        this.toast('big', 'Quest completed!');
+        this.playAt('quest-done', world.player.position);
+        return;
+      case 'portal-closed': {
+        const portal = world.map.portals.find(({ id }) => id === event.portalId);
+        const quest = world.content.quests.find(({ id }) => id === portal?.afterQuest);
+        const helper = quest ? nameOfNpc(quest.npcId) : 'Somebody';
+        this.toast('warning', `The gate is closed. ${helper} can open it.`);
+        this.playAt('refused', event.at);
+        return;
+      }
+      case 'map-entered':
+        this.arrive();
     }
   }
+
+  private arrive() {
+    const { map, player } = this.world;
+    this.attacks.clear();
+    this.effects.clear();
+    this.heroView.ghosts.clear();
+    this.showMap();
+    Object.assign(this.camera, player.position);
+    this.cameras.main.fadeIn(MAP_FADE_MS, 12, 16, 40);
+    this.toast('big', map.name);
+    this.playAt('respawn', player.position);
+  }
+
+  private kindOf = (monsterId: number) => this.world.monsters[monsterId - 1]?.definition.id ?? '';
 
   private playAt(id: string, at: Point) {
     const half = this.scale.width / 2;
@@ -432,8 +601,9 @@ export class WorldScene extends Phaser.Scene {
       });
     }
     this.signs.draw(world, this.timeMs);
+    this.drops.draw(world.drops, this.timeMs, this.options.settings.get().reducedMotion);
     this.drawPeople(hero, deltaMs);
-    this.mapView.update(deltaMs, hero, this.quality(), this.options.settings.get().reducedMotion);
+    this.mapView?.update(deltaMs, hero, this.quality(), this.options.settings.get().reducedMotion);
     this.moveCamera(hero, deltaMs);
     this.soundOfSteps(deltaMs);
     if (this.debug) this.drawDebug();
@@ -510,6 +680,14 @@ export class WorldScene extends Phaser.Scene {
       const clip =
         talking || (near?.npcId === npcId && this.timeMs % 4000 < 1000) ? 'talk' : 'idle';
       this.npcViews.get(npcId)?.show({ clip, direction, frame: null }, x, y, deltaMs);
+      const wish = questOf(this.world, npcId);
+      const sign = this.questSigns.get(npcId);
+      const shown = wish !== null && wish.state !== 'accepted' && !greets;
+      sign?.setVisible(shown && this.mode === 'playing');
+      if (sign && shown)
+        sign
+          .setFrame(frameOf(gamePicture(wish.state === 'ready' ? 'quest-ready' : 'quest-new')))
+          .setPosition(x, Math.round(y - 74 + Math.sin(this.timeMs / 260) * 2));
     }
     this.talkSign.setVisible(near !== null);
     if (near)
@@ -583,6 +761,8 @@ export class WorldScene extends Phaser.Scene {
     const near =
       this.dialogue || player.defeatedMs !== null ? null : npcInReach(map, player.position);
     const talkTo = near ? (npcs.find(({ id }) => id === near.npcId)?.name ?? null) : null;
-    this.hud.set(readHud(this.world, { talkTo, dialogue: this.dialogue, defeated: this.defeated }));
+    const { dialogue, defeated } = this;
+    const toasts = this.toasts.map(({ id, kind, text }) => ({ id, kind, text }));
+    this.hud.set(readHud(this.world, { talkTo, dialogue, defeated, toasts }));
   }
 }

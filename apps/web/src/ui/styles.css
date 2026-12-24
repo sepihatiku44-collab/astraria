@@ -188,10 +188,15 @@ button.square {
   text-align: center;
 }
 
-.vitals {
+.side {
   position: absolute;
   top: var(--safe-top);
   left: var(--safe-left);
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+}
+.vitals {
   display: flex;
   gap: 8px;
   padding: 4px 10px 4px 4px;
@@ -203,6 +208,32 @@ button.square {
   gap: 3px;
   width: clamp(120px, 20vw, 220px);
 }
+.vitals p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+.quest {
+  max-width: 250px;
+  padding: 3px 10px 5px;
+  border-left: 3px solid #ffe070;
+  background: var(--plate);
+  font-size: 14px;
+}
+.quest p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+}
+.quest p span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.quest p[data-done='true'] {
+  color: #b4f0a0;
+}
+
 .meter {
   position: relative;
   display: flex;
@@ -221,15 +252,19 @@ button.square {
   transform-origin: left;
   transition: transform 0.15s;
 }
+.meter.experience {
+  font-size: 11px;
+  line-height: 1.25;
+}
+.meter.experience i {
+  background: linear-gradient(#3c9c7c 55%, #26705c 55%);
+}
 .meter b,
 .meter span {
   position: relative;
 }
 
 .buffs {
-  position: absolute;
-  top: calc(var(--safe-top) + 66px);
-  left: var(--safe-left);
   display: grid;
   gap: 4px;
   margin: 0;
@@ -265,6 +300,137 @@ button.square {
   font-size: 16px;
 }
 
+/* What has just happened. New lines come in below */
+.toasts {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 70vw;
+  text-align: center;
+  transform: translateX(-50%);
+}
+.toasts p {
+  margin: 0;
+  padding: 1px 12px 3px;
+  background: var(--plate);
+  animation: arrive 0.18s ease-out;
+}
+.toasts .warning {
+  border-bottom: 2px solid #ff9080;
+  font-size: 16px;
+}
+.toasts .big {
+  order: -1;
+  padding: 2px 22px 6px;
+  border-block: 2px solid #ffe070;
+  color: #ffe070;
+  font-family: var(--pixel-font);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.bag {
+  position: absolute;
+  top: calc(var(--safe-top) + 58px);
+  right: var(--safe-right);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 296px;
+  max-height: calc(100% - var(--safe-top) - var(--safe-bottom) - 58px);
+  padding: 8px 10px 10px;
+  background: rgb(29 27 58 / 0.95);
+}
+.bag header,
+.coins,
+.about {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bag h2,
+.bag p,
+.bag ul {
+  margin: 0;
+}
+.bag h2 {
+  font-family: var(--pixel-font);
+  font-size: 26px;
+  line-height: 1;
+}
+.coins {
+  flex: 1;
+  gap: 5px;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.bag header button,
+.about button {
+  flex: none;
+  min-height: 44px;
+  padding: 4px 16px 6px;
+  font-size: 19px;
+}
+.bag ul {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  min-height: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  touch-action: pan-y;
+}
+.bag li {
+  height: 48px;
+  background: #0e0d20;
+}
+.bag li button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  background: #37346a;
+}
+.bag li button[aria-pressed='true'] {
+  border-color: #ffe070;
+}
+.bag li span:last-child {
+  position: absolute;
+  right: 3px;
+  bottom: 0;
+  font:
+    700 13px system-ui,
+    sans-serif;
+  text-shadow: 0 1px 0 #0e0d20;
+}
+.about {
+  justify-content: space-between;
+  min-height: 56px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.about b {
+  display: block;
+  font-size: 15px;
+}
+
 .prompt {
   position: absolute;
   bottom: calc(var(--safe-bottom) + 96px);
@@ -280,7 +446,7 @@ button.square {
 }
 .help {
   position: absolute;
-  top: calc(var(--safe-top) + 72px);
+  bottom: calc(var(--safe-bottom) + 146px);
   left: 50%;
   width: max-content;
   max-width: 90vw;
@@ -429,12 +595,31 @@ button.act.skill-5 {
   bottom: 175px;
   border-color: #c8fff0;
 }
+button.act.item {
+  right: 190px;
+  bottom: 14px;
+  width: 52px;
+  height: 52px;
+  min-height: 0;
+  border-color: #a8f07c;
+}
+button.act.item b {
+  position: absolute;
+  right: 6px;
+  bottom: 1px;
+  font:
+    700 15px system-ui,
+    sans-serif;
+  text-shadow:
+    0 0 3px #0e0d20,
+    0 1px 0 #0e0d20;
+}
 button.act .picture {
   border-radius: 50%;
 }
 /* Only there when someone is in reach */
 button.act.interact {
-  right: 244px;
+  right: 252px;
   bottom: 0;
   display: flex;
   gap: 8px;
@@ -562,8 +747,35 @@ button.act.interact .picture {
 .dialogue .row {
   flex: none;
 }
+.rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 5px 0 0;
+  padding: 0;
+  color: #ffe070;
+  font-size: 15px;
+  font-weight: 700;
+  list-style: none;
+}
+.rewards li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
 
 @media (max-height: 420px) {
+  .toasts {
+    top: calc(var(--safe-top) + 52px);
+    gap: 2px;
+  }
+  .toasts p {
+    font-size: 13px;
+  }
+  .toasts .big {
+    padding: 0 16px 3px;
+    font-size: 24px;
+  }
   .dialogue {
     min-height: 100px;
   }
@@ -697,12 +909,13 @@ button.act.interact .picture {
 
 .debug {
   position: absolute;
-  top: calc(var(--safe-top) + 64px);
-  left: var(--safe-left);
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
   margin: 0;
   padding: 4px 8px;
   background: rgb(14 13 32 / 0.8);
-  font-size: 12px;
+  font-size: 9px;
   pointer-events: none;
 }
 
@@ -844,6 +1057,9 @@ button.item small {
   .meter i {
     transition: none;
   }
+  .toasts p {
+    animation: none;
+  }
 }
 
 /* The same question as in the game: is the screen taller than wide? */
@@ -874,7 +1090,16 @@ button.item small {
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 6px;
-    width: 102px;
+    width: 156px;
+  }
+  .toasts {
+    top: 172px;
+    max-width: 94vw;
+  }
+  .toasts .big {
+    padding-inline: 12px;
+    font-size: 24px;
+    white-space: nowrap;
   }
   .place p {
     order: 1;
@@ -887,7 +1112,8 @@ button.item small {
     font-size: 14px;
   }
   .help {
-    top: calc(var(--safe-top) + 110px);
+    top: calc(var(--safe-top) + 164px);
+    bottom: auto;
     width: calc(100% - 32px);
     font-size: 14px;
   }

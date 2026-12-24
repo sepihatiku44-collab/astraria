@@ -1,7 +1,7 @@
 import type { MapDefinition } from '@aetheria/shared';
 import type Phaser from 'phaser';
 import { DEPTH, standingDepth } from './depth';
-import { frameOf, gamePicture, GROUND_KEY, WATER_KEY, type Picture } from './pictures';
+import { frameOf, gamePicture, groundKey, WATER_KEY, type Picture } from './pictures';
 import type { Effects } from './vfx/effects';
 import { moteFrom, type MoteShape } from './vfx/motes';
 import type { VfxQuality } from './vfx/quality';
@@ -13,9 +13,12 @@ interface PropView {
 }
 
 /** Tall things that would hide the hero. */
-const HIDING = /^(tree|palm|cottage|stall|garden-gate)/;
+const HIDING = /^(tree|palm|cottage|stall|garden-gate|windmill|old-stone)/;
 const SEE_THROUGH = 0.42;
 const FADE_PER_SECOND = 4;
+
+/** A circle of light that turns on the ground. */
+const PORTAL_ID = 'aura-dawnfeather-ground';
 
 const PETALS: MoteShape = {
   spriteIds: ['mote-petal'],
@@ -34,6 +37,8 @@ const WELL_LIGHTS: MoteShape = {
 
 /** The ground, the water and everything that stands on the map. */
 export class MapView {
+  private readonly ground: Phaser.GameObjects.Image;
+  private readonly portals: { id: string; sign: Phaser.GameObjects.Image }[];
   private readonly waters: Phaser.GameObjects.TileSprite[];
   private readonly props: PropView[];
   private readonly glows: Phaser.GameObjects.Image[] = [];
@@ -46,6 +51,8 @@ export class MapView {
     scene: Phaser.Scene,
     map: MapDefinition,
     private readonly effects: Effects,
+    /** Is the way through this portal open? */
+    private readonly isOpen: (portalId: string) => boolean,
   ) {
     const width = (map.ground[0]?.length ?? 0) * map.tileSize;
     const height = map.ground.length * map.tileSize;
@@ -57,7 +64,7 @@ export class MapView {
         .setAlpha(alpha);
     // Two layers that move against each other make waves that never repeat
     this.waters = [water(1), water(0.35).setBlendMode('ADD')];
-    scene.add.image(0, 0, GROUND_KEY).setOrigin(0).setDepth(DEPTH.ground);
+    this.ground = scene.add.image(0, 0, groundKey(map.id)).setOrigin(0).setDepth(DEPTH.ground);
     this.props = map.props.map(({ propId, x, y }) => {
       const picture = gamePicture(`prop-${propId}`);
       const image = scene.add
@@ -66,6 +73,11 @@ export class MapView {
         .setDepth(standingDepth(y));
       return { propId, picture, image };
     });
+    const sigil = gamePicture(PORTAL_ID);
+    this.portals = map.portals.map(({ id, x, y }) => ({
+      id,
+      sign: scene.add.image(x, y, sigil.texture, frameOf(sigil)).setDepth(DEPTH.groundLight),
+    }));
     const placesOf = (id: string) => map.props.filter(({ propId }) => propId === id);
     this.petalTrees = placesOf('tree-blossom');
     this.wells = placesOf('lumen-well');
@@ -81,6 +93,13 @@ export class MapView {
     };
     for (const { x, y } of placesOf('lamp')) glow('lamp-glow', x, y - 54, 0.8);
     for (const { x, y } of this.wells) glow('lumen-glow', x, y - 44, 1.7);
+  }
+
+  destroy() {
+    const signs = this.portals.map(({ sign }) => sign);
+    const images = this.props.map(({ image }) => image);
+    for (const thing of [this.ground, ...this.waters, ...this.glows, ...signs, ...images])
+      thing.destroy();
   }
 
   /** hero = the feet of the player, view = what the camera shows. */
@@ -107,6 +126,13 @@ export class MapView {
       const step = (FADE_PER_SECOND * deltaMs) / 1000;
       if (image.alpha < target) image.setAlpha(Math.min(target, image.alpha + step));
       else if (image.alpha > target) image.setAlpha(Math.max(target, image.alpha - step));
+    }
+    const sigil = gamePicture(PORTAL_ID);
+    const turn = calm ? 0 : Math.floor(seconds * (sigil.frameRate ?? 1)) % sigil.frames;
+    for (const { id, sign } of this.portals) {
+      const open = this.isOpen(id);
+      // Closed: a pale mark that does not move
+      sign.setFrame(frameOf(sigil, open ? turn : 0)).setAlpha(open ? 0.95 : 0.3);
     }
     const pulse = calm ? 0.8 : 0.8 + 0.12 * Math.sin(seconds * 2);
     for (const image of this.glows) image.setAlpha(pulse);

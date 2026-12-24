@@ -6,11 +6,13 @@ const map: MapDefinition = {
   id: 'test-map',
   version: 1,
   name: 'Test',
+  ambienceId: 'wind',
   tileSize: 32,
   ground: ['~~~', '.#.', 's,='],
   spawn: { x: 48, y: 48 },
   props: [],
   npcs: [],
+  portals: [],
   monsterGroups: [],
 };
 const messages = (value: unknown) =>

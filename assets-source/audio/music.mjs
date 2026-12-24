@@ -185,6 +185,39 @@ export function harborWaves() {
   });
 }
 
+/** Wind in the grass, and small birds that answer each other. 16 seconds. */
+export function meadowWind() {
+  const time = 16;
+  return [1, 2].map((seed) => {
+    const noise = noiseSource(seed * 13);
+    const TAU = Math.PI * 2;
+    const raw = make(time, () => noise());
+    const gust = (t) => 0.3 + 0.4 * Math.max(0, Math.sin((t / time) * TAU * 2 + seed * 0.7)) ** 2;
+    const wind = band(raw, (t) => 700 + 900 * gust(t), 0.6);
+    const out = wind.map((value, i) => value * gust(i / RATE) * 0.7);
+    const seam = seconds(0.4);
+    for (let i = 0; i < seam; i++) {
+      const t = i / seam;
+      out[out.length - seam + i] = out[out.length - seam + i] * (1 - t) + out[i] * t;
+    }
+    const birds = [
+      ...[1.4, 1.62, 1.84, 9.1, 9.32].map((at) => [at, 3100, 0.09, 0.03]),
+      ...[4.8, 5.15, 12.4, 12.7, 13].map((at) => [at, 2350, 0.16, 0.024]),
+    ];
+    for (const [at, high, long, loud] of birds) {
+      const chirp = tone(
+        long,
+        (t) => high * (1.16 - 0.4 * Math.abs(t / long - 0.4)),
+        [[1, 1]],
+        (t) => fade(t, long, 0.012, 0.05),
+      );
+      // One kind of bird sits on the left, the other on the right
+      mix(out, chirp, at, high > 3000 === (seed === 1) ? loud : loud * 0.4, true);
+    }
+    return out;
+  });
+}
+
 /** Half a second of the loop before its start and after its end: browsers cut MP3 files differently. */
 export function extend(channels) {
   const edge = seconds(0.5);

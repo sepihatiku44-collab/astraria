@@ -13,7 +13,11 @@ interface Props {
   size: number;
 }
 
-export function TouchControls({ game, hud: { attack, dash, skills, talkTo }, size }: Props) {
+export function TouchControls({
+  game,
+  hud: { attack, dash, skills, talkTo, quickItem },
+  size,
+}: Props) {
   return (
     <div className="touch">
       <Joystick game={game} />
@@ -33,6 +37,13 @@ export function TouchControls({ game, hud: { attack, dash, skills, talkTo }, siz
           <span className="shade" style={cooldownStyle(dash)} />
           <PixelPicture id={`icon-${dash.id}`} scale={2.1} />
         </TouchButton>
+        {quickItem && quickItem.count > 0 && (
+          <TouchButton game={game} action="item" label={`${quickItem.name}, ${quickItem.count}`}>
+            <span className="shade" style={cooldownStyle(quickItem)} />
+            <PixelPicture id={`icon-${quickItem.id}`} scale={1.6} />
+            <b>{quickItem.count}</b>
+          </TouchButton>
+        )}
         <TouchButton game={game} action="attack" label={attack.name}>
           <PixelPicture id={`icon-${attack.id}`} scale={3.1} />
         </TouchButton>

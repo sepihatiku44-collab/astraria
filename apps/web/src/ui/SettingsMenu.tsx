@@ -46,8 +46,10 @@ const ACTION_NAMES: Record<Action, string> = {
   'skill-3': 'Skill 3',
   'skill-4': 'Skill 4',
   'skill-5': 'Skill 5',
+  item: 'Clover Tea',
   interact: 'Talk',
   gear: 'Gear',
+  bag: 'Bag',
 };
 
 export function SettingsMenu({ settings, playSound, onClose }: Props) {

@@ -5,8 +5,8 @@ import { glow, gold } from '../assets-source/hero/materials.mjs';
 import { drawPella } from '../assets-source/hero/pella.mjs';
 import { drawLayer, FOOT_X, FOOT_Y, stack } from '../assets-source/hero/rig.mjs';
 import { Picture } from '../assets-source/render/picture.mjs';
-import { Painter, rgb } from '../assets-source/render/paint.mjs';
-import { alert, digits, shadow, talk } from '../assets-source/ui/symbols.mjs';
+import { material, Painter, rgb } from '../assets-source/render/paint.mjs';
+import { alert, digits, shadow, sign, talk } from '../assets-source/ui/symbols.mjs';
 import { saveAtlas } from './save-atlas.mjs';
 
 const PORTRAIT = 34;
@@ -191,6 +191,61 @@ function dashIcon() {
   return lay(plate(ICON, '#143c34', '#2c9470'), painter.outline(0.4), 0, 0);
 }
 
+/** Things for the bag. They also lie on the ground, so they have no plate. */
+const ITEM = 20;
+const item = (draw) => {
+  const painter = new Painter(ITEM, ITEM, ITEM / 2, ITEM / 2);
+  draw(painter);
+  return painter.outline(0.4);
+};
+const dew = material('1c4a8c 2470b4 38a0d8 66ccf0 a4ecfc e4fdff', { shine: 0.8, ambient: 0.35 });
+const green = material('17503a 2c7a40 50a448 86cc58 c4ec84', { ambient: 0.4 });
+const cup = material('8c5a68 c88c8c f0c8b4 fff0dc ffffff', { ambient: 0.5 });
+const items = {
+  coin: item((p) => {
+    p.oval([0, 0], 6.4, 7, 0, gold);
+    p.oval([0, 0], 4, 4.6, 0, gold, { light: () => -0.16 });
+    p.limb([0, -2], [0, 2], 0.9, 0.9, gold, { light: () => 0.4, shadow: false });
+  }),
+  'clover-tea': item((p) => {
+    p.oval([6.4, 2], 3, 3, 0, cup, { cut: (u, v) => Math.hypot(u, v) < 0.5 });
+    p.shape(
+      [
+        [-7, -2],
+        [6, -2],
+        [4, 7],
+        [-5, 7],
+      ],
+      cup,
+      { bevel: 3 },
+    );
+    p.oval([-0.5, -2.4], 6.8, 2.6, 0, cup);
+    p.oval([-0.5, -2.4], 5, 1.7, 0, green);
+    for (const [x, y] of [
+      [-2, -6.6],
+      [2, -6.6],
+      [0, -4],
+    ])
+      p.oval([x, y], 1.9, 1.7, 0, green);
+  }),
+  'puff-dew': item((p) => {
+    p.oval([0, 2], 6, 5.6, 0, dew, { light: (u, v) => 0.14 * v });
+    p.limb([0, -1], [0.6, -7], 3.6, 0.6, dew);
+  }),
+  'boar-moss': item((p) => {
+    for (const [x, y, r] of [
+      [-4, 2, 4.4],
+      [4, 2, 4.4],
+      [0, -1.4, 5],
+    ])
+      p.oval([x, y], r, r * 0.86, 0, green, {
+        light: (u, v) => Math.sin(u * 9 + x) * Math.cos(v * 8) * 0.16,
+      });
+    p.oval([1, -4], 2, 1.7, 0, cup);
+    p.oval([1, -4], 0.8, 0.7, 0, gold, { shadow: false });
+  }),
+};
+
 const pictures = [
   ['portrait-squire', portrait(squire(), ['#1c3f5c', '#5cc8c0'])],
   ['portrait-harbor-guide', portrait(drawPella('s', clips.talk.pose(1)), ['#5c3060', '#f0a08c'])],
@@ -212,6 +267,11 @@ const pictures = [
   ['icon-gale-step', dashIcon()],
   ['icon-sword-swing', swingIcon()],
   ['icon-talk', talk()],
+  ['quest-new', sign('new')],
+  ['quest-ready', sign('ready')],
+  ...Object.entries(items).map(([id, picture]) => [`item-${id}`, picture]),
+  // The aura of the tea has the same sign as the tea
+  ['icon-clover-tea', lay(plate(ICON, '#143c34', '#3c9450'), items['clover-tea'], -5, -5)],
   ['alert', alert()],
   ['shadow', shadow(26, 12)],
   ...digits(),

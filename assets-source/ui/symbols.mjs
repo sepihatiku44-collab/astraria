@@ -43,6 +43,12 @@ export const digits = () =>
 const ALERT = '.##.|####|####|####|.##.|.##.|....|.##.|.##.';
 const TALK =
   '..##########..|.############.|##############|###..#..#..###|###..#..#..###|##############|.############.|..##########..|......###.....|......##......';
+/** Over the head of someone who has a new quest, or a reward. */
+const SIGNS = {
+  new: '.###.|#####|#####|#####|.###.|.###.|.###.|..#..|.....|.###.|.###.',
+  ready: '.####.|######|##..##|....##|...###|..###.|..##..|..##..|......|..##..|..##..',
+};
+export const sign = (id) => outlined(SIGNS[id], ['#fff6a0', '#ffc038', '#5c2430']);
 export const alert = () => outlined(ALERT, ['#fff0a0', '#ff8038', '#5c1430']);
 export const talk = () => outlined(TALK, ['#ffffff', '#ffe9c8', '#3a2148']);
 

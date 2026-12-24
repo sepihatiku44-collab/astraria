@@ -7,8 +7,8 @@ the project owner calls it final.
 | Folder                    | Makes                                                             | Command                  |
 | ------------------------- | ----------------------------------------------------------------- | ------------------------ |
 | `assets-source/hero`      | The figure, its gear, and Pella                                   | `npm run art:characters` |
-| `assets-source/creatures` | Puddle Puff                                                       | `npm run art:characters` |
-| `assets-source/world`     | The ground of the map, water, props                               | `npm run art:world`      |
+| `assets-source/creatures` | Puddle Puff, Mossback Boar                                        | `npm run art:characters` |
+| `assets-source/world`     | The ground of each map, water, props                              | `npm run art:world`      |
 | `assets-source/vfx`       | Light, sparks, waves                                              | `npm run art:vfx`        |
 | `assets-source/ui`        | Numbers and signs. Icons and portraits are cut from the other art | `npm run art:ui`         |
 | `assets-source/audio`     | Music and sounds. Needs `ffmpeg` with MP3                         | `npm run audio`          |
@@ -47,6 +47,13 @@ the `back` layer. The shadow of the item on the body is kept as half-transparent
 4. `npm test`. It fails if a frame, the icon or the description is missing.
 
 No code of the game changes for new gear.
+
+## Adding a map
+
+1. Describe it in `packages/content/src/maps/<id>.json`: rows of ground letters, props, monsters, portals.
+2. Add it to `maps` in `packages/content/src/index.ts`, and its ground to `pictures.ts` of the game.
+3. `npm run art:world`, then `npm test`. The tests walk every map: each monster, person and portal must be
+   reachable, and the start must be safe.
 
 ## Adding an aura
 

@@ -24,10 +24,12 @@ interface Props {
   stopped: boolean;
   onPause(): void;
   onGear(): void;
+  bagOpen: boolean;
+  onBag(): void;
 }
 
 /** Changes only when something on it changes, never every frame. */
-export function Hud({ game, hud, settings, stopped, onPause, onGear }: Props) {
+export function Hud({ game, hud, settings, stopped, onPause, onGear, bagOpen, onBag }: Props) {
   const { keys, buttonSize } = useSyncExternalStore(settings.subscribe, settings.get);
   const touch = useMediaQuery('(pointer: coarse)');
   const alive = hud.status === 'alive';
@@ -35,25 +37,47 @@ export function Hud({ game, hud, settings, stopped, onPause, onGear }: Props) {
 
   return (
     <div className="hud" inert={stopped}>
-      <section className="vitals" aria-label={hud.heroName}>
-        <PixelPicture id={`portrait-${hud.heroId}`} scale={1.5} />
-        <div>
-          <b>{hud.heroName}</b>
-          <HpBar value={hud.hp} max={hud.maxHp} />
-        </div>
-      </section>
-      {hud.buffs.length > 0 && (
-        <ul className="buffs" aria-label="Active effects">
-          {hud.buffs.map(({ id, name, seconds }) => (
-            <li key={id}>
-              <PixelPicture id={`icon-${id}`} scale={1} />
-              <span>
-                {name} <b>{seconds} s</b>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="side">
+        <section className="vitals" aria-label={hud.heroName}>
+          <PixelPicture id={`portrait-${hud.heroId}`} scale={1.5} />
+          <div>
+            <p>
+              <b>{hud.heroName}</b> <span>Level {hud.level}</span>
+            </p>
+            <HpBar value={hud.hp} max={hud.maxHp} />
+            <ExperienceBar value={hud.experience} max={hud.toNext} />
+          </div>
+        </section>
+        {hud.quests.map((quest) => (
+          <section key={quest.id} className="quest" aria-label={quest.name}>
+            <b>{quest.name}</b>
+            {quest.next ? (
+              <p>{quest.next}</p>
+            ) : (
+              quest.objectives.map(({ text, now, goal }) => (
+                <p key={text} data-done={now >= goal}>
+                  {text}{' '}
+                  <span>
+                    {now} / {goal}
+                  </span>
+                </p>
+              ))
+            )}
+          </section>
+        ))}
+        {hud.buffs.length > 0 && (
+          <ul className="buffs" aria-label="Active effects">
+            {hud.buffs.map(({ id, name, seconds }) => (
+              <li key={id}>
+                <PixelPicture id={`icon-${id}`} scale={1} />
+                <span>
+                  {name} <b>{seconds} s</b>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <section className="place">
         <p>
@@ -73,6 +97,21 @@ export function Hud({ game, hud, settings, stopped, onPause, onGear }: Props) {
             <path fill="currentColor" d="M3 1h1v1h2V1h1l3 2v2H8v4H2V5H0V3z" />
           </svg>
         </button>
+        <button
+          type="button"
+          className="square"
+          aria-label="Bag"
+          aria-pressed={bagOpen}
+          disabled={!free}
+          onClick={onBag}
+        >
+          <svg viewBox="0 0 10 10" width="26" height="26" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M3 0h1v1h2V0h1v2H6v1h1v1h1v1h1v4H8v1H2V9H1V5h1V4h1V3h1V2H3z"
+            />
+          </svg>
+        </button>
         <button type="button" className="square" aria-label="Pause" onClick={onPause}>
           <svg viewBox="0 0 10 10" width="20" height="20" aria-hidden="true">
             <path fill="currentColor" d="M1 1h3v8H1zM6 1h3v8H6z" />
@@ -82,7 +121,10 @@ export function Hud({ game, hud, settings, stopped, onPause, onGear }: Props) {
 
       {free && !touch && (
         <>
-          <Help keys={keys} />
+          {/* Whoever has a level or a quest knows the keys */}
+          {hud.level === 1 && hud.quests.every(({ objectives }) => objectives.length === 0) && (
+            <Help keys={keys} />
+          )}
           {hud.talkTo && (
             <p className="prompt">
               <kbd>{keyName(keys.interact[0])}</kbd> Talk to {hud.talkTo}
@@ -109,10 +151,28 @@ export function Hud({ game, hud, settings, stopped, onPause, onGear }: Props) {
             >
               <PixelPicture id={`icon-${hud.dash.id}`} scale={1.5} />
             </Slot>
+            {hud.quickItem && (
+              <Slot
+                keyName={keyName(keys.item[0])}
+                label={`${hud.quickItem.name} ${hud.quickItem.count}`}
+                style={cooldownStyle(hud.quickItem)}
+              >
+                <PixelPicture id={`icon-${hud.quickItem.id}`} scale={1.5} />
+              </Slot>
+            )}
           </div>
         </>
       )}
-      {free && touch && !stopped && <TouchControls game={game} hud={hud} size={buttonSize} />}
+      {free && touch && !stopped && !bagOpen && (
+        <TouchControls game={game} hud={hud} size={buttonSize} />
+      )}
+      <div className="toasts" role="status">
+        {hud.toasts.map(({ id, kind, text }) => (
+          <p key={id} className={kind}>
+            {text}
+          </p>
+        ))}
+      </div>
       {!alive && (
         <div className="defeat" role="alertdialog" aria-labelledby="defeat-title">
           <h2 id="defeat-title">You were defeated</h2>
@@ -142,6 +202,25 @@ function HpBar({ value, max }: { value: number; max: number }) {
       <span>
         {value} / {max}
       </span>
+    </div>
+  );
+}
+
+function ExperienceBar({ value, max }: { value: number; max: number | null }) {
+  const text = max === null ? 'Highest level' : `${value} / ${max}`;
+  return (
+    <div
+      className="meter experience"
+      role="meter"
+      aria-label="EXP"
+      aria-valuenow={value}
+      aria-valuemin={0}
+      aria-valuemax={max ?? 0}
+      aria-valuetext={text}
+    >
+      <i style={{ transform: `scaleX(${max === null ? 1 : value / max})` }} />
+      <b>EXP</b>
+      <span>{text}</span>
     </div>
   );
 }
@@ -181,7 +260,7 @@ function Help({ keys }: { keys: Settings['keys'] }) {
         <kbd key={action}>{keyName(keys[action][0])}</kbd>
       ))}{' '}
       skills <kbd>{keyName(keys.dash[0])}</kbd> dash <kbd>{keyName(keys.interact[0])}</kbd> talk{' '}
-      <kbd>{keyName(keys.gear[0])}</kbd> gear
+      <kbd>{keyName(keys.gear[0])}</kbd> gear <kbd>{keyName(keys.bag[0])}</kbd> bag
     </p>
   );
 }

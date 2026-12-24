@@ -1,4 +1,7 @@
 import type { BuffDefinition, ClassDefinition, SkillDefinition, WornGear } from '@aetheria/shared';
+import type { Bag } from '../progress/bag';
+import { useItem } from '../progress/items';
+import type { QuestProgress } from '../progress/quests';
 import { limitToOne, type Point } from './geometry';
 import { moveBody } from './collision';
 import type { World } from './world';
@@ -11,6 +14,8 @@ export interface PlayerInput {
   /** Place on the hotbar, from 1. */
   skillSlot: number | null;
   dash: boolean;
+  /** Something from the bag. */
+  useItem: string | null;
   respawn: boolean;
 }
 export const NO_INPUT: Readonly<PlayerInput> = {
@@ -19,6 +24,7 @@ export const NO_INPUT: Readonly<PlayerInput> = {
   attack: false,
   skillSlot: null,
   dash: false,
+  useItem: null,
   respawn: false,
 };
 
@@ -29,7 +35,7 @@ export interface PlayerAttack {
 }
 
 export interface ActiveBuff {
-  /** The skill that it comes from. */
+  /** The skill or the item that it comes from. */
   id: string;
   definition: BuffDefinition;
   leftMs: number;
@@ -42,6 +48,14 @@ export interface Player {
   walking: boolean;
   hp: number;
   worn: WornGear;
+  level: number;
+  /** Base EXP since the last level. */
+  experience: number;
+  coins: number;
+  bag: Bag;
+  /** Gear that had to be earned. */
+  earned: readonly string[];
+  quests: Record<string, QuestProgress>;
   attack: PlayerAttack | null;
   /** A dash that is going on, and where it goes. */
   dash: { ageMs: number; way: Point } | null;
@@ -73,6 +87,7 @@ export function createPlayer(hero: ClassDefinition, spawn: Point, worn: WornGear
     walking: false,
     hp: hero.stats.maxHp,
     worn,
+    ...{ level: 1, experience: 0, coins: 0, bag: [], earned: [], quests: {} },
     attack: null,
     dash: null,
     waiting: null,
@@ -81,6 +96,18 @@ export function createPlayer(hero: ClassDefinition, spawn: Point, worn: WornGear
     safeMs: 0,
     hurtMs: 0,
     defeatedMs: null,
+  };
+}
+
+/** The numbers of the hero at their level. */
+export function heroStats({ hero, player, content }: World): ClassDefinition['stats'] {
+  const { growth } = content.levels;
+  const levels = player.level - 1;
+  return {
+    ...hero.stats,
+    maxHp: hero.stats.maxHp + growth.maxHp * levels,
+    power: hero.stats.power + growth.power * levels,
+    defense: hero.stats.defense + growth.defense * levels,
   };
 }
 
@@ -106,6 +133,7 @@ export function stepPlayer(world: World, input: PlayerInput, ms: number): SkillD
 
   stepBuffs(world, ms);
   readAttacks(world, input, ms);
+  if (input.useItem !== null) useItem(world, input.useItem);
   // Bad numbers from outside must never get into the position
   const wish = limitToOne({ x: finite(input.moveX), y: finite(input.moveY) });
   const wants = wish.x !== 0 || wish.y !== 0;
@@ -176,11 +204,13 @@ function stepDash(
 export const buffShare = ({ buffs }: Player, kind: 'damageTaken' | 'damageDealt') =>
   buffs.reduce((share, { definition }) => share * definition[kind], 1);
 
-function stepBuffs({ player, hero, events }: World, ms: number) {
+function stepBuffs(world: World, ms: number) {
+  const { player, events } = world;
   if (player.buffs.length === 0) return;
+  const { maxHp } = heroStats(world);
   for (const buff of player.buffs) {
     const healing = (buff.definition.healing * Math.min(ms, buff.leftMs)) / 1000;
-    player.hp = Math.min(hero.stats.maxHp, player.hp + healing);
+    player.hp = Math.min(maxHp, player.hp + healing);
     buff.leftMs -= ms;
     if (buff.leftMs > 0) continue;
     events.push({ type: 'buff-ended', buffId: buff.id, at: { ...player.position } });
@@ -188,7 +218,7 @@ function stepBuffs({ player, hero, events }: World, ms: number) {
   player.buffs = player.buffs.filter(({ leftMs }) => leftMs > 0);
 }
 
-function giveBuff({ player, events }: World, id: string, definition: BuffDefinition) {
+export function giveBuff({ player, events }: World, id: string, definition: BuffDefinition) {
   const others = player.buffs.filter((buff) => buff.id !== id);
   player.buffs = [...others, { id, definition, leftMs: definition.durationMs }];
   events.push({ type: 'buff-started', buffId: id, at: { ...player.position } });
@@ -259,8 +289,11 @@ export function hurtPlayer({ player, events }: World, fullDamage: number) {
 }
 
 function respawn(world: World) {
-  world.player = createPlayer(world.hero, world.map.spawn, world.player.worn);
-  world.player.safeMs = SAFE_AFTER_HIT_MS * 2;
+  const { player, map } = world;
+  Object.assign(player, {
+    ...{ position: { ...map.spawn }, facing: { x: 0, y: 1 }, hp: heroStats(world).maxHp },
+    ...{ defeatedMs: null, hurtMs: 0, safeMs: SAFE_AFTER_HIT_MS * 2, cooldowns: {} },
+  });
   world.events.push({ type: 'player-respawned', at: { ...world.map.spawn } });
 }
 

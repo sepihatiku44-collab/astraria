@@ -26,6 +26,8 @@ export const gearDefinitionSchema = z.strictObject({
   hides: z.array(gearSlotSchema).default([]),
   /** A hat presses the hair down, so its tips do not stick through. */
   pressesHair: z.boolean().default(false),
+  /** It must be earned first. Everything else is free to try. */
+  earned: z.boolean().default(false),
 });
 export type GearDefinition = z.infer<typeof gearDefinitionSchema>;
 

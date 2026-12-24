@@ -1,9 +1,12 @@
 import type { MonsterDefinition } from '@aetheria/shared';
+import { giveExperience } from '../progress/experience';
+import { dropLoot } from '../progress/loot';
+import { noteDefeat } from '../progress/quests';
 import { rollDamage } from '../damage';
 import { nextRandom } from '../random';
 import { isBlocked, moveBody } from './collision';
 import { directionTo, distanceBetween, groundDistance, type Point } from './geometry';
-import { hurtPlayer } from './player';
+import { heroStats, hurtPlayer } from './player';
 import type { World } from './world';
 
 /** GAME_DESIGN.md section 8: Idle, Patrol, Alert, Chase, Attack, Recover, Return, Dead. */
@@ -12,9 +15,10 @@ export type MonsterState =
   | 'patrol'
   | 'alert'
   | 'chase'
-  /** The warning before the leap. The place that will be hit does not change any more. */
+  /** The warning before the attack. The place that will be hit does not change any more. */
   | 'windup'
-  | 'leap'
+  /** It leaps or charges. */
+  | 'strike'
   | 'recover'
   | 'stunned'
   | 'return'
@@ -31,7 +35,8 @@ export interface Monster {
   stateMs: number;
   /** Where it walks to, or where it lands. */
   goal: Point;
-  leapFrom: Point;
+  /** Where its attack began. */
+  strikeFrom: Point;
   /** How long the next rest is. */
   restMs: number;
   /** How long it has been stuck behind something. */
@@ -63,7 +68,7 @@ export function createMonster(
     state: 'idle',
     stateMs: 0,
     goal: { ...home },
-    leapFrom: { ...home },
+    strikeFrom: { ...home },
     restMs,
     stuckMs: 0,
     stunMs: 0,
@@ -107,8 +112,13 @@ export function stepMonster(world: World, monster: Monster, ms: number) {
       const far = distanceBetween(position, target);
       if (far > definition.aggroRange * 1.8) return goHome();
       if (far <= definition.attack.range) {
-        monster.goal = { ...target };
         look(monster, target);
+        // A charge does not stop where the target stood
+        const { overrun } = definition.attack;
+        monster.goal = {
+          x: target.x + monster.facing.x * overrun,
+          y: target.y + monster.facing.y * overrun,
+        };
         enter(monster, 'windup');
         return;
       }
@@ -118,12 +128,12 @@ export function stepMonster(world: World, monster: Monster, ms: number) {
     }
     case 'windup':
       if (monster.stateMs < definition.attack.windupMs) return;
-      monster.leapFrom = { ...position };
-      enter(monster, 'leap');
-      world.events.push({ type: 'monster-leaped', monsterId: monster.id, at: { ...position } });
+      monster.strikeFrom = { ...position };
+      enter(monster, 'strike');
+      world.events.push({ type: 'monster-struck', monsterId: monster.id, at: { ...position } });
       return;
-    case 'leap':
-      leap(world, monster);
+    case 'strike':
+      strike(world, monster, ms);
       return;
     case 'recover':
       if (monster.stateMs >= definition.attack.recoverMs) enter(monster, 'chase');
@@ -207,33 +217,36 @@ function walk(world: World, monster: Monster, speed: number, ms: number) {
   monster.stuckMs += ms;
 }
 
-function leap(world: World, monster: Monster) {
-  const { definition, leapFrom, goal, position } = monster;
-  const { leapMs, impactRadius, coefficient } = definition.attack;
-  const share = Math.min(1, monster.stateMs / leapMs);
-  const wanted = {
-    x: leapFrom.x + (goal.x - leapFrom.x) * share,
-    y: leapFrom.y + (goal.y - leapFrom.y) * share,
-  };
-  const [dx, dy] = [wanted.x - position.x, wanted.y - position.y];
-  moveBody(world.obstacles, position, definition.radius, dx, dy);
+/** The warning on the ground is what counts, also when something stopped the monster. */
+function strike(world: World, monster: Monster, ms: number) {
+  const { definition, strikeFrom, goal, position } = monster;
+  const { kind, strikeMs, impactRadius } = definition.attack;
+  const share = Math.min(1, monster.stateMs / strikeMs);
+  const from = Math.max(0, share - ms / strikeMs);
+  const way = { x: goal.x - strikeFrom.x, y: goal.y - strikeFrom.y };
+  const step = share - from;
+  moveBody(world.obstacles, position, definition.radius, way.x * step, way.y * step);
+  const reach = impactRadius + world.hero.radius * 0.5;
+  const near = (place: Point) => groundDistance(place, world.player.position) <= reach;
+  // A charge hits everything on its way, a leap only where it lands
+  if (kind === 'charge' && near(position)) hit(world, monster);
   if (share < 1) return;
   world.events.push({ type: 'monster-landed', monsterId: monster.id, at: { ...position } });
-  const { player, hero } = world;
-  // The warning circle is what counts, also when something stopped the leap
-  if (groundDistance(goal, player.position) <= impactRadius + hero.radius * 0.5) {
-    const { damage } = rollDamage(
-      {
-        power: definition.stats.power,
-        coefficient,
-        defense: hero.stats.defense,
-        criticalChance: 0,
-      },
-      world.random,
-    );
-    hurtPlayer(world, damage);
-  }
+  if (kind === 'leap' && near(goal)) hit(world, monster);
   enter(monster, 'recover');
+}
+
+function hit(world: World, { definition }: Monster) {
+  const { damage } = rollDamage(
+    {
+      power: definition.stats.power,
+      coefficient: definition.attack.coefficient,
+      defense: heroStats(world).defense,
+      criticalChance: 0,
+    },
+    world.random,
+  );
+  hurtPlayer(world, damage);
 }
 
 /** A hit by the player. The world has already decided how much damage it does. */
@@ -254,7 +267,10 @@ export function hurtMonster(
       monsterId: monster.id,
       at: { ...monster.position },
     });
-  } else if (monster.state !== 'leap') {
+    dropLoot(world, monster.definition, monster.position);
+    noteDefeat(world, monster.definition.id);
+    giveExperience(world, monster.definition.experience);
+  } else if (monster.state !== 'strike') {
     // A small hit does not wake up who is stunned for longer
     const left = monster.state === 'stunned' ? monster.stunMs - monster.stateMs : 0;
     monster.stunMs = Math.max(left, stunMs, monster.definition.hitStunMs);

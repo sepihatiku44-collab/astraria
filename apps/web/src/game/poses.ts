@@ -37,6 +37,7 @@ export function playerPose({ facing, attack, dash, walking, hurtMs, defeatedMs }
   return pose(walking ? 'walk' : 'idle', null);
 }
 
+const GALLOP_FRAME_MS = 60;
 const MELT_FRAMES = 5;
 const MELT_FRAME_MS = 70;
 /** After this a defeated monster is gone. */
@@ -55,8 +56,11 @@ export function monsterPose({ definition, facing, state, stateMs }: Monster): Po
       return pose('hop', null);
     case 'windup':
       return pose('windup', last(4, (stateMs / definition.attack.windupMs) * 4));
-    case 'leap':
-      return pose('leap', stateMs < definition.attack.leapMs / 2 ? 0 : 1);
+    case 'strike': {
+      const { kind, strikeMs } = definition.attack;
+      if (kind === 'charge') return pose('leap', Math.floor(stateMs / GALLOP_FRAME_MS) % 4);
+      return pose('leap', stateMs < strikeMs / 2 ? 0 : 1);
+    }
     case 'recover':
       // Flat from the landing, then slowly round again
       return stateMs < 160 ? pose('windup', 3) : pose('idle', null);
@@ -70,6 +74,6 @@ export function monsterPose({ definition, facing, state, stateMs }: Monster): Po
 /** How high above the ground a leaping monster is drawn. */
 export function leapHeight({ state, stateMs, definition }: Monster): number {
   if (state === 'alert') return 9 * Math.sin(Math.PI * Math.min(1, stateMs / 260));
-  if (state !== 'leap') return 0;
-  return 30 * Math.sin(Math.PI * Math.min(1, stateMs / definition.attack.leapMs));
+  if (state !== 'strike' || definition.attack.kind !== 'leap') return 0;
+  return 30 * Math.sin(Math.PI * Math.min(1, stateMs / definition.attack.strikeMs));
 }

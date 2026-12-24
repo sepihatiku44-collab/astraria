@@ -1,6 +1,7 @@
 // Draws everyone who walks or hops: npm run art:characters. See docs/asset-pipeline.md
 // With a name it draws only that atlas: npm run art:characters -- tide-helm
 import { FOOT_X, FOOT_Y, HEIGHT, WIDTH } from '../assets-source/creatures/view.mjs';
+import * as boar from '../assets-source/creatures/mossback-boar.mjs';
 import * as puff from '../assets-source/creatures/puddle-puff.mjs';
 import { clips } from '../assets-source/hero/clips.mjs';
 import { drawGear, figureLayers, gearIds } from '../assets-source/hero/layers.mjs';
@@ -34,12 +35,12 @@ const layer = (id, draw) =>
     }),
   );
 
-if (wanted(puff.id)) {
+for (const { id, clips: own } of [puff, boar].filter((creature) => wanted(creature.id))) {
   saveAtlas({
-    id: puff.id,
-    source: 'assets-source/creatures/puddle-puff.mjs',
-    sprites: Object.entries(puff.clips).flatMap(([name, clip]) =>
-      sprites(puff.id, name, clip, [FOOT_X / WIDTH, FOOT_Y / HEIGHT], clip.draw),
+    id,
+    source: `assets-source/creatures/${id}.mjs`,
+    sprites: Object.entries(own).flatMap(([name, clip]) =>
+      sprites(id, name, clip, [FOOT_X / WIDTH, FOOT_Y / HEIGHT], clip.draw),
     ),
     width: 1024,
   });

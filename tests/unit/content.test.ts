@@ -12,15 +12,20 @@ import {
   GEAR_SLOTS,
   gearDefinitionSchema,
   gearSetSchema,
+  itemDefinitionSchema,
+  levelCurveSchema,
   mapDefinitionSchema,
   monsterDefinitionSchema,
   npcDefinitionSchema,
   propDefinitionSchema,
+  questDefinitionSchema,
   rigDefinitionSchema,
+  type MapDefinition,
 } from '@aetheria/shared';
 import {
   createWorld,
   DIRECTIONS,
+  enterMap,
   isBlocked,
   layersOf,
   npcInReach,
@@ -30,14 +35,17 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { clips as drawnClips } from '../../assets-source/hero/clips.mjs';
 
-const { map, hero, monsters } = startContent;
+const { maps, hero, monsters, items, quests, levels } = startContent;
 const pictures = new Map(
   assetManifests.flatMap(({ sprites }) => sprites.map((sprite) => [sprite.id, sprite] as const)),
 );
 const atlases = new URL('../../apps/web/src/assets/atlases/', import.meta.url);
 
 it('all content is valid', () => {
-  mapDefinitionSchema.parse(map);
+  maps.forEach((map) => mapDefinitionSchema.parse(map));
+  items.forEach((item) => itemDefinitionSchema.parse(item));
+  quests.forEach((quest) => questDefinitionSchema.parse(quest));
+  levelCurveSchema.parse(levels);
   classDefinitionSchema.parse(hero);
   monsters.forEach((monster) => monsterDefinitionSchema.parse(monster));
   npcs.forEach((npc) => npcDefinitionSchema.parse(npc));
@@ -89,7 +97,10 @@ describe('gear', () => {
       expect(slots).not.toContain(undefined);
       expect(new Set(slots).size).toBe(set.pieces.length);
     }
-    const buffs = hero.skills.filter(({ buff }) => buff);
+    const buffs = [
+      ...hero.skills.filter(({ buff }) => buff),
+      ...items.filter(({ use }) => use?.buff),
+    ];
     for (const { id } of [...gearSets, ...buffs]) {
       for (const part of ['ground', 'back', 'front'])
         expect(pictures.has(`aura-${id}-${part}`), `${id} ${part}`).toBe(true);
@@ -100,11 +111,11 @@ describe('gear', () => {
     expect(Object.keys(heroRig.slots).sort()).toEqual([...GEAR_SLOTS].sort()));
 });
 
-describe('the map', () => {
+/** Everywhere the hero can walk to from the start of a map. */
+function reachedOn(map: MapDefinition) {
   const world = createWorld(startContent, 1);
+  enterMap(world, map.id, map.spawn);
   const steps = 16;
-
-  /** Everywhere the hero can walk to from the start. */
   const reached = new Set<string>();
   const open = [map.spawn];
   while (open.length > 0) {
@@ -127,15 +138,21 @@ describe('the map', () => {
       const [x = 0, y = 0] = key.split(',').map(Number);
       return Math.hypot(x - goal.x, y - goal.y) <= near;
     });
+  return { world, canReach };
+}
+
+describe.each(maps.map((map) => [map.id, map] as const))('the map %s', (_id, map) => {
+  const { world, canReach } = reachedOn(map);
 
   it('everyone on it can be reached on foot', () => {
     for (const npc of map.npcs) {
       expect(npcs.map(({ id }) => id)).toContain(npc.npcId);
       expect(canReach(npc, TALK_RANGE - 6), npc.npcId).toBe(true);
     }
-    for (const { home, id } of world.monsters) {
-      expect(canReach(home, steps * 1.5), `monster ${id}`).toBe(true);
-      expect(isBlocked(world.obstacles, home, 9)).toBe(false);
+    expect(world.monsters.length).toBeGreaterThan(0);
+    for (const { home, id, definition } of world.monsters) {
+      expect(canReach(home, 24), `monster ${id}`).toBe(true);
+      expect(isBlocked(world.obstacles, home, definition.radius)).toBe(false);
     }
     expect(npcInReach(map, map.spawn)).toBeNull();
   });
@@ -146,6 +163,42 @@ describe('the map', () => {
       expect(far).toBeGreaterThan(definition.leashRange);
     }
   });
+
+  it('every portal can be reached, and leads to a free place beside the way back', () => {
+    expect(map.portals.length).toBeGreaterThan(0);
+    for (const portal of map.portals) {
+      expect(canReach(portal, portal.radius - 4), portal.id).toBe(true);
+      const other = maps.find(({ id }) => id === portal.toMapId);
+      if (!other) throw new Error(`No map "${portal.toMapId}"`);
+      enterMap(world, other.id, portal.to);
+      expect(isBlocked(world.obstacles, portal.to, hero.radius)).toBe(false);
+      for (const back of other.portals)
+        expect(Math.hypot(back.x - portal.to.x, back.y - portal.to.y)).toBeGreaterThan(back.radius);
+    }
+  });
+});
+
+it('every item, monster, map and quest that something names exists', () => {
+  const has = (list: readonly { id: string }[], id: string) =>
+    expect(
+      list.some((entry) => entry.id === id),
+      id,
+    ).toBe(true);
+  for (const { loot } of monsters) for (const { itemId } of loot) has(items, itemId);
+  for (const { portals } of maps)
+    for (const { afterQuest } of portals) if (afterQuest) has(quests, afterQuest);
+  for (const { npcId, after, objectives, rewards } of quests) {
+    has(npcs, npcId);
+    if (after) has(quests, after);
+    for (const objective of objectives) {
+      if (objective.type === 'defeat') has(monsters, objective.monsterId);
+      else if (objective.type === 'collect') has(items, objective.itemId);
+      else has(maps, objective.mapId);
+    }
+    for (const { itemId } of rewards.items) has(items, itemId);
+    for (const id of rewards.gearIds)
+      expect(gear.find((item) => item.id === id)?.earned).toBe(true);
+  }
 });
 
 describe('the pictures', () => {
@@ -171,6 +224,8 @@ describe('the pictures', () => {
   it('every prop, portrait and icon exists', () => {
     const wanted = [
       ...props.map(({ id }) => `prop-${id}`),
+      ...['item-coin', ...items.map(({ id }) => `item-${id}`)],
+      ...items.filter(({ use }) => use).map(({ id }) => `icon-${id}`),
       ...[hero, ...npcs].map(({ id }) => `portrait-${id}`),
       ...[hero.basicAttack, hero.dash, ...hero.skills].map(({ id }) => `icon-${id}`),
     ];

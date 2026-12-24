@@ -23,6 +23,9 @@ const SHADOWS = {
   rock: [23, 10, 3, -4],
   bollard: [8, 4, 2, 0],
   'garden-gate': [18, 44, 4, -30],
+  windmill: [48, 22, 8, -8],
+  'hay-bale': [26, 11, 4, -4],
+  'old-stone': [18, 8, 3, 0],
 };
 
 const folder = 'apps/web/src/assets/world';
@@ -32,8 +35,10 @@ const save = (name, picture) => {
   writeFileSync(`${folder}/${name}.png`, file);
   console.log(`${name}: ${picture.width}×${picture.height}, ${Math.round(file.length / 1024)} KB`);
 };
-const map = JSON.parse(readFileSync('packages/content/src/maps/sunhaven-port.json', 'utf8'));
-save('sunhaven-port', paintGround(map, SHADOWS));
+for (const id of ['sunhaven-port', 'clovermeadow']) {
+  const map = JSON.parse(readFileSync(`packages/content/src/maps/${id}.json`, 'utf8'));
+  save(id, paintGround(map, SHADOWS));
+}
 save('water', paintWater());
 const sprites = Object.entries(PROPS).map(([id, prop]) => ({ id: `prop-${id}`, ...prop }));
 saveAtlas({ id: 'props', source: 'assets-source/world/props.mjs', sprites, width: 512 });

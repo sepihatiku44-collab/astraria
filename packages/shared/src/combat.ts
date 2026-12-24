@@ -105,14 +105,29 @@ export const monsterDefinitionSchema = z.strictObject({
   /** How long a hit stops it. */
   hitStunMs: ms,
   respawnMs: ms,
+  /** Base EXP for whoever defeats it. */
+  experience: z.int().min(0),
+  coins: z.strictObject({ min: z.int().min(0), max: z.int().min(0) }),
+  loot: z.array(
+    z.strictObject({
+      itemId: contentIdSchema,
+      chance: z.number().min(0).max(1),
+      min: z.int().min(1),
+      max: z.int().min(1),
+    }),
+  ),
   attack: z.strictObject({
+    /** A leap hits where it lands. A charge hits everything on a straight way. */
+    kind: z.enum(['leap', 'charge']),
     /** It begins the attack when the player is this near. */
     range: distance,
     /** The warning on the ground shows this long. */
     windupMs: z.int().min(200),
-    leapMs: z.int().positive(),
+    strikeMs: z.int().positive(),
     recoverMs: ms,
-    /** The circle on the ground that is hit. */
+    /** So much farther than the place of the player it goes. */
+    overrun: z.number().min(0),
+    /** The circle on the ground that is hit, or half the width of the way. */
     impactRadius: z.number().positive(),
     coefficient: z.number().min(0),
   }),

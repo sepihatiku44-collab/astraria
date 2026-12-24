@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { effects } from '../assets-source/audio/effects.mjs';
-import { extend, harborTheme, harborWaves } from '../assets-source/audio/music.mjs';
+import { extend, harborTheme, harborWaves, meadowWind } from '../assets-source/audio/music.mjs';
 import { level, RATE } from '../assets-source/audio/synth.mjs';
 
 const folder = 'apps/web/src/assets/sounds';
@@ -35,3 +35,4 @@ for (const [id, build] of Object.entries(effects)) {
 if (only.length > 0) process.exit();
 save('harbor-theme', extend(level(harborTheme(), 0.8)), 96);
 save('harbor-waves', extend(level(harborWaves(), 0.7)), 64);
+save('meadow-wind', extend(level(meadowWind(), 0.6)), 64);

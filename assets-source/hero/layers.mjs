@@ -47,6 +47,7 @@ import {
   tideShield,
   wellStaff,
 } from './gear/held.mjs';
+import { cloverCharm } from './gear/charms.mjs';
 import { drawLayer } from './rig.mjs';
 
 export const gear = {
@@ -58,6 +59,7 @@ export const gear = {
   ...{ 'travel-boots': travelBoots, 'tide-greaves': tideGreaves },
   ...{ 'sea-cape': seaCape, 'tidewarden-cloak': tidewardenCloak },
   'lantern-robe': lanternRobe,
+  'clover-charm': cloverCharm,
   // Dawnfeather
   ...{ dawnquill, 'dawn-mirror': dawnMirror, 'dawn-diadem': dawnDiadem },
   ...{ 'dawn-raiment': dawnRaiment, 'dawn-gloves': dawnGloves, 'dawn-boots': dawnBoots },

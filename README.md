@@ -33,6 +33,8 @@ npm run preview -w @aetheria/web   # http://localhost:4173
 | Dash       | Shift atau H         | Butang angin hijau                |
 | Lima skill | 1 hingga 5           | Lima butang bulat                 |
 | Bercakap   | E atau F             | Butang kuning, apabila berdekatan |
+| Minum teh  | Q atau R             | Butang cawan                      |
+| Beg        | B atau V             | Butang beg                        |
 | Gear       | C atau O             | Butang baju                       |
 | Berhenti   | Esc                  | Butang berhenti                   |
 
@@ -46,10 +48,13 @@ Semua kekunci komputer boleh ditukar dalam Settings.
 - Satu serangan biasa, dan dash yang membatalkan serangan sendiri dan tidak boleh dipukul semasa bergerak
 - Lima skill, semuanya dengan VFX dan bunyi: Crescent Strike (gelombang), Shield Bash (stun 1.6 saat),
   Bulwark (kurang 40% damage), Dawn Rally (pukul 35% lebih kuat) dan Lumen Nova (letupan keliling)
-- Satu raksasa, Puddle Puff: nampak pemain, mengejar, memberi amaran di tanah, melompat
-- Satu NPC, Pella, dengan dialog
-- HP, tewas dan bangun semula
-- Gear berlapis: 9 slot, 37 barang yang boleh dicuba. Ia mengubah **rupa sahaja**, belum mengubah kekuatan
+- Padang pertama, Clovermeadow, di sebalik pagar timur: kincir angin, tasik, batu lama
+- Dua raksasa. Puddle Puff memberi amaran bulatan lalu melompat. Mossback Boar memberi amaran lorong
+  merah lalu merempuh lurus
+- Dua quest daripada Pella. Yang pertama membuka pagar, yang kedua memberi Clover Charm
+- HP, tewas dan bangun semula (kemajuan kekal), EXP dan level sehingga 15
+- Syiling dan barang yang jatuh daripada raksasa, beg 20 petak, Clover Tea yang memulihkan HP
+- Gear berlapis: 9 slot, 37 barang yang boleh dicuba dan satu yang mesti diperoleh. Ia mengubah **rupa sahaja**, belum mengubah kekuatan
 - Empat set dengan aura sendiri: Tidewarden, Dawnfeather, Emberwyrm dan Moonwhisper
 - Komputer, telefon landscape dan telefon menegak
 
@@ -57,8 +62,8 @@ Semua kekunci komputer boleh ditukar dalam Settings.
 
 Semua ini hanya rancangan dalam GAME_DESIGN.md:
 
-- Baki Phase 1: padang Clovermeadow, raksasa kedua, XP, loot, inventori, quest
-- Phase 2: akaun, simpanan, pemain lain. Pelayan dalam `apps/server` hanya ada semakan kesihatan
+- Phase 2: akaun, simpanan, pemain lain. Buat masa ini semua kemajuan hilang apabila halaman ditutup.
+  Pelayan dalam `apps/server` hanya ada semakan kesihatan
 - Phase 3 dan seterusnya: kelas lain, gear dengan stat, crafting, drill, dungeon, party, guild, pasaran
 
 Semua gambar dan bunyi asli dan dibuat oleh kod projek ini, tetapi ditanda "placeholder", bukan seni akhir.
@@ -76,5 +81,6 @@ npm run art        # lukis semula semua gambar, hanya jika anda mengubahnya
 
 - [docs/architecture.md](docs/architecture.md): bagaimana kod dibahagikan
 - [docs/asset-pipeline.md](docs/asset-pipeline.md): bagaimana gambar dibuat dan cara menambah gear
+- [docs/feature-roadmap.md](docs/feature-roadmap.md): semua sistem yang dirancang, nama dan fasanya
 - [docs/test-plan.md](docs/test-plan.md): apa yang diuji dan keputusan terakhir
 - [parked/README.md](parked/README.md): kod permainan lama yang disimpan, tidak digunakan

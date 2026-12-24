@@ -344,7 +344,39 @@ export class AttackEffects {
     numbers.add(damage, x, y - 32, critical ? 'digit-critical' : 'digit', critical ? 2 : 1);
   }
 
-  monsterDefeated({ x, y }: Point) {
+  leveledUp({ x, y }: Point) {
+    const { sprites, screen } = this.effects;
+    const { flashes } = this.comfort();
+    const depth = DEPTH.effect;
+    sprites.play({ spriteId: 'rally-ring', x, y, depth: DEPTH.groundLight });
+    sprites.play({ spriteId: 'rally-pillar', x, y: y + 4, depth, alpha: 0.55 });
+    this.after(160, () =>
+      sprites.play({ spriteId: 'nova-ring', x, y, depth: DEPTH.groundLight, alpha: 0.7 }),
+    );
+    for (let ms = 0; ms < 700; ms += 70)
+      this.after(ms, () =>
+        this.group(
+          { ...EMBERS, spriteIds: ['mote-gold', 'mote-lumen'], speed: [40, 110] },
+          6,
+          x,
+          y,
+        ),
+      );
+    if (flashes) screen.flash(0xfff0b0, 0.18, 260);
+  }
+
+  /** Something went from the ground into the bag. */
+  taken({ x, y }: Point) {
+    this.group({ ...EMBERS, spriteIds: GOLD }, 5, x, y - 6);
+  }
+
+  monsterDefeated(monsterId: string, { x, y }: Point) {
+    if (monsterId === 'mossback-boar') {
+      this.effects.sprites.play({ spriteId: 'dust-ring', x, y, depth: DEPTH.groundLight });
+      this.group({ ...SPARKS, spriteIds: ['mote-leaf', 'mote-petal'], gravity: 60 }, 22, x, y - 14);
+      this.group(DUST, 8, x, y);
+      return;
+    }
     this.effects.sprites.play({
       spriteId: 'puff-splash',
       x,
@@ -357,9 +389,9 @@ export class AttackEffects {
     this.group(DROPS, 18, x, y - 8);
   }
 
-  landed({ x, y }: Point) {
+  landed(monsterId: string, { x, y }: Point) {
     this.effects.sprites.play({ spriteId: 'dust-ring', x, y, depth: DEPTH.groundLight });
-    this.group(DROPS, 6, x, y - 2);
+    if (monsterId === 'puddle-puff') this.group(DROPS, 6, x, y - 2);
     this.group(DUST, 4, x, y);
   }
 

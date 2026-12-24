@@ -5,6 +5,8 @@ import harborGuide from '../assets/atlases/harbor-guide.json';
 import harborGuideUrl from '../assets/atlases/harbor-guide.png';
 import hero from '../assets/atlases/hero.json';
 import heroUrl from '../assets/atlases/hero.png';
+import mossbackBoar from '../assets/atlases/mossback-boar.json';
+import mossbackBoarUrl from '../assets/atlases/mossback-boar.png';
 import props from '../assets/atlases/props.json';
 import propsUrl from '../assets/atlases/props.png';
 import puddlePuff from '../assets/atlases/puddle-puff.json';
@@ -13,7 +15,8 @@ import ui from '../assets/atlases/ui.json';
 import uiUrl from '../assets/atlases/ui.png';
 import vfx from '../assets/atlases/vfx.json';
 import vfxUrl from '../assets/atlases/vfx.png';
-import groundUrl from '../assets/world/sunhaven-port.png';
+import clovermeadowUrl from '../assets/world/clovermeadow.png';
+import sunhavenPortUrl from '../assets/world/sunhaven-port.png';
 import waterUrl from '../assets/world/water.png';
 import { expandAtlas, type ShortAtlas } from './atlas-data';
 import type { Moment } from './clip-clock';
@@ -21,12 +24,18 @@ import type { Moment } from './clip-clock';
 const ATLASES: Record<string, [ShortAtlas, string]> = {
   'harbor-guide': [harborGuide, harborGuideUrl],
   hero: [hero, heroUrl],
+  'mossback-boar': [mossbackBoar, mossbackBoarUrl],
   props: [props, propsUrl],
   'puddle-puff': [puddlePuff, puddlePuffUrl],
   ui: [ui, uiUrl],
   vfx: [vfx, vfxUrl],
 };
-export const GROUND_KEY = 'ground';
+/** The painted ground of each map. */
+const GROUNDS: Record<string, string> = {
+  'sunhaven-port': sunhavenPortUrl,
+  clovermeadow: clovermeadowUrl,
+};
+export const groundKey = (mapId: string) => `ground-${mapId}`;
 export const WATER_KEY = 'water';
 
 /** A still picture or an animation, and the atlas it is in. */
@@ -95,6 +104,6 @@ export function loadPictures(load: Phaser.Loader.LoaderPlugin) {
   for (const [key, [atlas, url]] of Object.entries(ATLASES)) {
     load.atlas(key, url, expandAtlas(atlas));
   }
-  load.image(GROUND_KEY, groundUrl);
+  for (const [mapId, url] of Object.entries(GROUNDS)) load.image(groundKey(mapId), url);
   load.image(WATER_KEY, waterUrl);
 }

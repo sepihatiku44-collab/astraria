@@ -124,7 +124,7 @@ describe('a monster', () => {
     const world = testWorld();
     face(world, 60);
     const events = typesOf(play(world, 1.4));
-    expect(events).toEqual(['monster-alerted', 'monster-leaped', 'monster-landed', 'player-hit']);
+    expect(events).toEqual(['monster-alerted', 'monster-struck', 'monster-landed', 'player-hit']);
     expect(world.player.hp).toBeLessThan(100);
   });
 
@@ -200,6 +200,29 @@ describe('a buff', () => {
     hurtPlayer(world, 1000);
     expect(world.player.buffs).toEqual([]);
   });
+});
+
+it('a charge hits on its whole way, but nobody who stands beside it', () => {
+  for (const [beside, hp] of [
+    [0, 40],
+    [60, 100],
+  ] as const) {
+    const world = testWorld({ props: [] });
+    const monster = face(world, 48);
+    const { attack } = monster.definition;
+    monster.definition = {
+      ...monster.definition,
+      attack: { ...attack, kind: 'charge', overrun: 60 },
+    };
+    const start = monster.position.x;
+    play(world, 0.7);
+    expect(monster.state).toBe('windup');
+    world.player.position.y += beside;
+    play(world, 0.8);
+    expect(world.player.hp).toBeGreaterThanOrEqual(hp - 5);
+    expect(world.player.hp).toBeLessThanOrEqual(hp + 5);
+    expect(start - monster.position.x).toBeGreaterThan(80);
+  }
 });
 
 describe('a stun', () => {

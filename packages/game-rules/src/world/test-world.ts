@@ -3,6 +3,7 @@ import type {
   GearDefinition,
   MapDefinition,
   MonsterDefinition,
+  QuestDefinition,
 } from '@aetheria/shared';
 import type { GameEvent } from './events';
 import { NO_INPUT, type PlayerInput } from './player';
@@ -13,6 +14,7 @@ const map: MapDefinition = {
   id: 'test-field',
   version: 1,
   name: 'Test field',
+  ambienceId: 'wind',
   tileSize: 32,
   ground: [
     '....................',
@@ -29,6 +31,7 @@ const map: MapDefinition = {
   spawn: { x: 100, y: 128 },
   props: [{ propId: 'pole', x: 200, y: 128 }],
   npcs: [{ npcId: 'someone', x: 60, y: 60 }],
+  portals: [],
   monsterGroups: [{ id: 'one', monsterId: 'blob', x: 450, y: 128, count: 1, radius: 1 }],
 };
 
@@ -84,14 +87,17 @@ export const blob: MonsterDefinition = {
   ...{ id: 'blob', name: 'Blob', radius: 9, stats: { maxHp: 60, power: 60, defense: 0 } },
   ...{ patrolSpeed: 20, chaseSpeed: 60, patrolRadius: 40, aggroRange: 90, leashRange: 200 },
   ...{ alertMs: 300, hitStunMs: 200, respawnMs: 3000 },
+  ...{ experience: 30, coins: { min: 2, max: 2 } },
+  loot: [{ itemId: 'gel', chance: 1, min: 1, max: 1 }],
   attack: {
-    ...{ range: 50, windupMs: 500, leapMs: 200, recoverMs: 500, impactRadius: 20 },
-    coefficient: 1,
+    ...{ range: 50, windupMs: 500, strikeMs: 200, recoverMs: 500, impactRadius: 20 },
+    ...{ coefficient: 1, kind: 'leap', overrun: 0 },
   },
 };
 
 const wear = (id: string, slot: GearDefinition['slot']): GearDefinition => ({
   ...{ id, slot, name: id, description: 'For tests.', hides: [], pressesHair: false },
+  earned: false,
 });
 export const testGear: GearDefinition[] = [
   wear('sword', 'weapon'),
@@ -99,18 +105,51 @@ export const testGear: GearDefinition[] = [
   wear('coat', 'body'),
   wear('cape', 'accessory-1'),
   { ...wear('hat', 'head'), pressesHair: true },
+  { ...wear('medal', 'accessory-2'), earned: true },
   { ...wear('robe', 'costume'), hides: ['body', 'accessory-1'] },
+];
+
+/** A second map, behind a door in the first. */
+const cave: MapDefinition = {
+  ...{ ...map, id: 'cave', name: 'Cave', npcs: [], monsterGroups: [] },
+  portals: [{ id: 'out', x: 40, y: 40, radius: 10, toMapId: 'test-field', to: { x: 100, y: 128 } }],
+};
+const quests: QuestDefinition[] = [
+  {
+    ...{ id: 'hunt', name: 'Hunt', npcId: 'someone' },
+    objectives: [{ type: 'defeat', text: 'Blobs', monsterId: 'blob', count: 1 }],
+    ...{ offer: ['Hunt?'], reminder: ['Hunt!'], done: ['Thanks'] },
+    rewards: { experience: 10, coins: 5, items: [{ itemId: 'tea', count: 2 }], gearIds: ['medal'] },
+  },
+  {
+    ...{ id: 'trip', name: 'Trip', npcId: 'someone', after: 'hunt' },
+    objectives: [
+      { type: 'visit', text: 'Cave', mapId: 'cave' },
+      { type: 'collect', text: 'Gel', itemId: 'gel', count: 2 },
+    ],
+    ...{ offer: ['Go?'], reminder: ['Go!'], done: ['Thanks'] },
+    rewards: { experience: 0, coins: 0, items: [], gearIds: [] },
+  },
 ];
 
 export const testWorld = (change: Partial<MapDefinition> = {}, seed = 1) =>
   createWorld(
     {
-      map: { ...map, ...change },
+      maps: [{ ...map, ...change }, cave],
       props: [{ id: 'pole', solids: [{ x: -4, y: -4, width: 8, height: 8 }] }],
       hero,
       monsters: [blob],
       gear: testGear,
       startGear: { weapon: 'sword', body: 'coat' },
+      items: [
+        { ...{ id: 'gel', name: 'Gel', description: 'For tests.', kind: 'material', stack: 3 } },
+        {
+          ...{ id: 'tea', name: 'Tea', description: 'For tests.', kind: 'consumable', stack: 5 },
+          use: { heal: 30, cooldownMs: 1000, sfxId: 'tea' },
+        },
+      ],
+      quests,
+      levels: { toNext: [50, 100], growth: { maxHp: 10, power: 5, defense: 1 } },
     },
     seed,
   );

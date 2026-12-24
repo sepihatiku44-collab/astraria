@@ -2,7 +2,7 @@
 export type Action =
   | ('up' | 'left' | 'down' | 'right' | 'attack' | 'dash')
   | ('skill-1' | 'skill-2' | 'skill-3' | 'skill-4' | 'skill-5')
-  | ('interact' | 'gear');
+  | ('item' | 'interact' | 'gear' | 'bag');
 /** The actions of the hotbar, in its order. */
 export const SKILL_ACTIONS = [
   ...(['skill-1', 'skill-2', 'skill-3', 'skill-4', 'skill-5'] as const),
@@ -44,11 +44,15 @@ export const DEFAULT_KEYS: Settings['keys'] = {
   'skill-3': ['Digit3', 'KeyU'],
   'skill-4': ['Digit4', 'KeyI'],
   'skill-5': ['Digit5', 'KeyP'],
+  item: ['KeyQ', 'KeyR'],
   interact: ['KeyE', 'KeyF'],
   gear: ['KeyC', 'KeyO'],
+  bag: ['KeyB', 'KeyV'],
 };
 /** For a new action whose default key the player has already given to something else. */
-const SPARE_KEYS = ['KeyQ', 'KeyR', 'KeyT', 'KeyG', 'KeyY', 'KeyB', 'KeyN', 'KeyM'];
+const SPARE_KEYS = [
+  ...['KeyT', 'KeyG', 'KeyY', 'KeyN', 'KeyM', 'KeyX', 'KeyZ', 'Digit6', 'Digit7', 'Digit8'],
+];
 export const ACTIONS = Object.keys(DEFAULT_KEYS) as Action[];
 
 export function defaultSettings(prefersReducedMotion: boolean): Settings {

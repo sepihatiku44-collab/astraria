@@ -7,6 +7,7 @@ import { PixelPicture } from './PixelPicture';
 interface Props {
   game: GameHandle;
   worn: WornGear;
+  earned: readonly string[];
   onClose(): void;
 }
 
@@ -30,7 +31,7 @@ const CLIPS: [MirrorClip, string][] = [
 ];
 
 /** The hero stands beside the panel, in the game itself. Here is only what can be chosen. */
-export function GearPanel({ game, worn, onClose }: Props) {
+export function GearPanel({ game, worn, earned, onClose }: Props) {
   const [clip, setClip] = useState<MirrorClip>('idle');
   useEffect(() => {
     game.setMirror(true);
@@ -106,7 +107,7 @@ export function GearPanel({ game, worn, onClose }: Props) {
             );
           })}
           {GEAR_SLOTS.map((slot) => (
-            <Shelf key={slot} game={game} slot={slot} worn={worn} />
+            <Shelf key={slot} game={game} slot={slot} worn={worn} earned={earned} />
           ))}
         </div>
       </div>
@@ -114,15 +115,25 @@ export function GearPanel({ game, worn, onClose }: Props) {
   );
 }
 
-function Shelf({ game, slot, worn }: { game: GameHandle; slot: GearSlot; worn: WornGear }) {
-  const items = gear.filter((item) => item.slot === slot);
+interface ShelfProps {
+  game: GameHandle;
+  slot: GearSlot;
+  worn: WornGear;
+  earned: readonly string[];
+}
+
+function Shelf({ game, slot, worn, earned }: ShelfProps) {
+  // What must be earned is a surprise until then
+  const items = gear.filter(
+    (item) => item.slot === slot && (!item.earned || earned.includes(item.id)),
+  );
   const cover = gear.find(({ id, slot: at, hides }) => worn[at] === id && hides.includes(slot));
   return (
     <section aria-label={SLOT_NAMES[slot]}>
       <h3>
         {SLOT_NAMES[slot]}
         {cover && worn[slot] && <small> under the {cover.name}</small>}
-        {items.length === 0 && <small> nothing found yet</small>}
+        {items.length === 0 && <small> empty: something for it can be earned</small>}
       </h3>
       <div>
         {items.map((item) => (

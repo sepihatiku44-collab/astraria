@@ -35,12 +35,26 @@ export const mapDefinitionSchema = z
     id: contentIdSchema,
     version: versionSchema,
     name: z.string().min(1).max(40),
+    /** The sound of the surroundings. */
+    ambienceId: contentIdSchema,
     tileSize: z.int().positive(),
     /** One text per row, one letter per tile. See GROUND. */
     ground: z.array(z.string().regex(/^[~.,s#=]+$/)).min(1),
     spawn: place,
     props: z.array(place.extend({ propId: contentIdSchema })),
     npcs: z.array(place.extend({ npcId: contentIdSchema })),
+    /** Whoever steps into one is on another map. */
+    portals: z.array(
+      place.extend({
+        id: contentIdSchema,
+        radius: z.number().positive(),
+        toMapId: contentIdSchema,
+        /** Where they come out. */
+        to: place,
+        /** It stays closed until this quest is completed. */
+        afterQuest: contentIdSchema.optional(),
+      }),
+    ),
     monsterGroups: z.array(
       place.extend({
         id: contentIdSchema,
@@ -56,9 +70,9 @@ export const mapDefinitionSchema = z
     path: ['ground'],
   })
   .refine(
-    ({ ground, tileSize, spawn, props, npcs, monsterGroups }) => {
+    ({ ground, tileSize, spawn, props, npcs, portals, monsterGroups }) => {
       const [width, height] = [(ground[0]?.length ?? 0) * tileSize, ground.length * tileSize];
-      return [spawn, ...props, ...npcs, ...monsterGroups].every(
+      return [spawn, ...props, ...npcs, ...portals, ...monsterGroups].every(
         ({ x, y }) => x <= width && y <= height,
       );
     },

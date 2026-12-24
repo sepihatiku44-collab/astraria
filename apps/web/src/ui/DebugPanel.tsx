@@ -15,10 +15,12 @@ export function DebugPanel({ game }: { game: GameHandle }) {
     <pre
       className="debug"
       data-testid="debug"
+      data-map={status.map}
       data-x={status.x}
       data-y={status.y}
       data-facing={status.facing}
       data-nearest={status.nearest}
+      data-drop={status.drop}
       data-monsters={status.monsters}
       data-state={status.state}
       data-sound={status.sound}

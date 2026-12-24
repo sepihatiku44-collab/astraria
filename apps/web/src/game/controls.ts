@@ -5,8 +5,14 @@ import { ACTIONS, SKILL_ACTIONS, type Action, type Settings } from '../settings/
 export interface GameInput extends PlayerInput {
   /** Talk to someone. */
   interact: boolean;
+  /** Use the thing on the quick button. */
+  quickItem: boolean;
 }
-export const NO_GAME_INPUT: Readonly<GameInput> = { ...NO_INPUT, interact: false };
+export const NO_GAME_INPUT: Readonly<GameInput> = {
+  ...NO_INPUT,
+  interact: false,
+  quickItem: false,
+};
 
 /**
  * Collects keyboard and touch input between two simulation steps.
@@ -18,6 +24,7 @@ export class Controls {
   private readonly pressed = new Set<Action>();
   private stick = { x: 0, y: 0 };
   private wantsRespawn = false;
+  private item: string | null = null;
 
   press(action: Action, source: string) {
     const sources = this.held.get(action) ?? new Set();
@@ -42,6 +49,12 @@ export class Controls {
     this.pressed.clear();
     this.stick = { x: 0, y: 0 };
     this.wantsRespawn = false;
+    this.item = null;
+  }
+
+  /** Something from the bag. */
+  useItem(id: string) {
+    this.item = id;
   }
 
   respawn() {
@@ -63,10 +76,13 @@ export class Controls {
       skillSlot: slot === -1 ? null : slot + 1,
       dash: this.pressed.has('dash'),
       interact: this.pressed.has('interact'),
+      useItem: this.item,
+      quickItem: this.pressed.has('item'),
       respawn: this.wantsRespawn,
     };
     this.pressed.clear();
     this.wantsRespawn = false;
+    this.item = null;
     return input;
   }
 }

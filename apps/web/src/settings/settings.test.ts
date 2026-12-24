@@ -45,7 +45,7 @@ it('gives actions that are new a free key, and keeps the keys of the player', ()
   const { up, left, down, right } = DEFAULT_KEYS;
   const saved = { up, left, down, right, attack: ['KeyE', 'KeyJ'] };
   const { keys } = readSettings(JSON.stringify({ keys: saved }), defaults);
-  expect(keys).toEqual({ ...DEFAULT_KEYS, attack: ['KeyE', 'KeyJ'], interact: ['KeyQ', 'KeyF'] });
+  expect(keys).toEqual({ ...DEFAULT_KEYS, attack: ['KeyE', 'KeyJ'], interact: ['KeyT', 'KeyF'] });
 });
 
 it('starts calm for people who asked their device for less motion', () => {
@@ -58,7 +58,7 @@ it('starts calm for people who asked their device for less motion', () => {
 
 describe('changeKey', () => {
   it('changes one key', () => {
-    expect(changeKey(DEFAULT_KEYS, 'left', 1, 'KeyQ').left).toEqual(['KeyA', 'KeyQ']);
+    expect(changeKey(DEFAULT_KEYS, 'left', 1, 'KeyT').left).toEqual(['KeyA', 'KeyT']);
   });
   it('swaps with the action that had the key, so no action is without one', () => {
     const keys = changeKey(DEFAULT_KEYS, 'attack', 0, 'KeyE');

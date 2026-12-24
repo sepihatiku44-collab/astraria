@@ -24,8 +24,9 @@ const keyLines = (keys: Settings['keys'], skills: readonly string[]): Lines => {
     [keyName(keys.attack[0]), 'Attack. Hold it to go on'],
     [keyName(keys.dash[0]), 'Dash out of danger'],
     ...skills.map((skill, i) => [keyName(keys[SKILL_ACTIONS[i] ?? 'skill-1'][0]), skill] as const),
+    [keyName(keys.item[0]), 'Drink Clover Tea'],
     [keyName(keys.interact[0]), 'Talk'],
-    [keyName(keys.gear[0]), 'Gear'],
+    [`${keyName(keys.gear[0])} ${keyName(keys.bag[0])}`, 'Gear, bag'],
     ['Esc', 'Pause'],
   ];
 };
@@ -36,7 +37,8 @@ const touchLines = (skills: readonly string[]): Lines => [
   ['Green gust', 'Dash out of danger'],
   ['Round buttons', skills.join(', ')],
   ['Yellow button', 'Talk'],
-  ['Shirt', 'Gear'],
+  ['Small cup', 'Drink Clover Tea'],
+  ['Shirt, bag', 'Gear, bag'],
 ];
 
 export function PauseMenu({ game, settings, onResume, onSettings, onLeave }: Props) {

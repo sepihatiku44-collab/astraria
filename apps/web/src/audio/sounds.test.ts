@@ -21,7 +21,12 @@ it('every skill and every sound that the game asks for exists', () => {
   );
   const loops = [...code.matchAll(/setLoop\('\w+', '([a-z-]+)'/g)].map(([, id]) => id);
   expect(asked.length).toBeGreaterThan(8);
-  expect(loops).toHaveLength(2);
+  expect(loops).toHaveLength(1);
+  // Chosen by the kind of monster, or named by the content
+  asked.push('splash', 'enemy-defeated', 'jump', 'snort');
+  const { maps, items } = startContent;
+  asked.push(...maps.map(({ ambienceId }) => ambienceId));
+  asked.push(...items.flatMap(({ use }) => use?.sfxId ?? []));
   const skills = startContent.hero.skills.map(({ sfxId }) => sfxId);
   for (const id of [...asked, ...loops, ...skills]) expect(ids).toContain(id);
 });

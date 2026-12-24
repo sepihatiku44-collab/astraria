@@ -239,6 +239,16 @@ export const effects = {
       ),
       { size: 1.6, amount: 0.4 },
     ),
+  /** Something small lands in the bag. */
+  coin: () => chime([88, 95], 0.045, 0.2, 0.05),
+  /** A boar that has had enough. */
+  snort: () =>
+    layers(
+      0.5,
+      [crackle(0.2, 0.06, 500, 51), 0, 1],
+      [thump(130, 70, 0.3, 0.08), 0.04, 1],
+      [crackle(0.18, 0.05, 700, 52), 0.2, 0.8],
+    ),
   talk: () => chime([74, 78], 0.05, 0.16, 0.04),
   /** The lid of a crate, then something shiny inside. */
   drink: () =>

@@ -6,7 +6,16 @@ const item = (
   name: string,
   description: string,
   more: Partial<GearDefinition> = {},
-): GearDefinition => ({ id, name, slot, description, hides: [], pressesHair: false, ...more });
+): GearDefinition => ({
+  id,
+  name,
+  slot,
+  description,
+  hides: [],
+  pressesHair: false,
+  earned: false,
+  ...more,
+});
 
 /** All gear that has pictures. It only changes how a hero looks: stats come with real loot. */
 export const gear: readonly GearDefinition[] = [
@@ -59,6 +68,9 @@ export const gear: readonly GearDefinition[] = [
   item('moon-gloves', 'gloves', 'Moonwhisper Gloves', 'For picking flowers that open at night.'),
   item('moon-slippers', 'boots', 'Moonwhisper Slippers', 'Cats approve of them.'),
   item('moon-shawl', 'accessory-1', 'Moonwhisper Shawl', 'Light as a yawn.'),
+  item('clover-charm', 'accessory-2', 'Clover Charm', 'Made by Pella. You earned it.', {
+    earned: true,
+  }),
   item('lantern-robe', 'costume', 'Lantern Robe', 'For the night when all the wells are lit.', {
     hides: ['body', 'gloves', 'accessory-1'],
   }),

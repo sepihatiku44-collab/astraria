@@ -93,7 +93,7 @@ try {
       for (const name of ALL_NEW_GEAR) await page.getByRole('button', { name }).click();
       await page.getByRole('button', { name: 'Done' }).click();
     }
-    await page.keyboard.press('2'); // Now both auras shine
+    await page.keyboard.press('3'); // Now both auras shine
     await page.waitForTimeout(500);
     await page.keyboard.down(back);
     await measure(`walking with both auras${speed}`, 2000);

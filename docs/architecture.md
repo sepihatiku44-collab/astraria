@@ -7,8 +7,8 @@ describes what exists.
 
 ```text
 packages/shared      ids, content schemas (zod), network messages       no dependencies on the rest
-packages/game-rules  the simulation: walking, combat, monsters, gear    no browser, no Node
-packages/content     maps, class, monsters, people, gear, rig, manifests data only
+packages/game-rules  the simulation: walking, combat, loot, quests      no browser, no Node
+packages/content     maps, class, monsters, items, quests, gear, rig     data only
 apps/web/src/game    Phaser: scene, camera, input, effects, drawing     no React, no network
 apps/web/src/ui      React: title, HUD, dialogue, gear, menus           no Phaser
 apps/web/src/audio   sounds and music                                   no Phaser, no React
@@ -30,6 +30,21 @@ second and fills `world.events` with what happened.
 - Distances on the ground are measured with `groundDistance`: the ground is seen from above at an angle, so
   a step up the screen counts more than a step to the side.
 - Nobody hits by pictures. Attacks have a reach and an arc in `packages/content`.
+
+## Progress, loot and quests
+
+`packages/game-rules/src/progress` holds what a hero gains. The browser can only ask: "I accept", "I take the
+reward", "I drink this". The rules check everything else.
+
+- Loot is rolled by the seeded random numbers of the world. It rests on the ground for a moment, goes into
+  the bag when the hero walks over it, and stays on the ground when the bag is full.
+- A quest is `locked`, `available`, `accepted`, `ready` or `completed`. Its reward is given once: asking again does nothing.
+- What the bag holds counts for "collect" goals, and is taken away with the reward.
+- A map has `portals`. `enterMap` puts the same player on another map; monsters and drops start fresh. A
+  portal can wait for a quest (`afterQuest`). A hero who arrives on a portal must leave it before it works.
+- Being defeated costs nothing but the way back.
+
+Everything is lost when the page closes. In Phase 2 the server keeps it.
 
 ## From simulation to screen
 
