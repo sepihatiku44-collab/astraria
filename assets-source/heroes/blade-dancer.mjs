@@ -15,6 +15,7 @@ import {
   skin,
   white,
 } from './materials.mjs';
+import { HEAD_SIZE, WEAPON_SIZE } from './proportions.mjs';
 
 const LEG = {
   upper: skin,
@@ -36,8 +37,8 @@ export const changeable = {
 export function createCloth() {
   const silk = { count: 6, length: 23, stiff: 0.09, gravity: 0.85 };
   return {
-    hair: createChain({ count: 9, length: 37, stiff: 0.09, gravity: 0.8, rest: 128 }),
-    hairLow: createChain({ count: 8, length: 30, stiff: 0.09, gravity: 0.9, rest: 112 }),
+    hair: createChain({ count: 9, length: 19, stiff: 0.09, gravity: 0.8, rest: 128 }),
+    hairLow: createChain({ count: 8, length: 15, stiff: 0.09, gravity: 0.9, rest: 112 }),
     back: createChain({ ...silk, rest: 118 }),
     middle: createChain({ ...silk, rest: 98 }),
     front: createChain({ ...silk, length: 19, rest: 72 }),
@@ -64,7 +65,7 @@ export function swing(cloth, bones, wind, repeats) {
 
 export function draw(painter, bones, cloth, { expression = 'fierce', hideWeapon = false } = {}) {
   const { spine, near, far, nearLeg, farLeg, pose } = bones;
-  drawPonytail(painter, cloth);
+  painter.zoom(HEAD_SIZE, bones.head, () => drawPonytail(painter, cloth));
   drawPanel(painter, cloth.back, cloth.middle, white, {
     flare: [-0.5, 0.2],
     trim: GOLD_LINE,
@@ -72,7 +73,8 @@ export function draw(painter, bones, cloth, { expression = 'fierce', hideWeapon 
     width: [4, 9],
   });
   drawSleeve(painter, far, cloth.sleeveFar, false);
-  if (!hideWeapon) drawBlade(painter, far.hand, pose.other, -1);
+  if (!hideWeapon)
+    painter.zoom(WEAPON_SIZE, far.hand, () => drawBlade(painter, far.hand, pose.other, -1));
   drawArm(painter, far, false, ARM);
   drawLeg(painter, farLeg, false, LEG);
   drawLeg(painter, nearLeg, true, LEG);
@@ -113,9 +115,10 @@ export function draw(painter, bones, cloth, { expression = 'fierce', hideWeapon 
   painter.line([spine(-4, -4.4), spine(4.4, -4.2)], [rgb('#b592f4')]);
   drawFlower(painter, spine(-3.4, -4.6), 2.8, purpleCloth, gold, 20);
 
-  drawHead(painter, bones, cloth, expression);
+  painter.zoom(HEAD_SIZE, bones.head, () => drawHead(painter, bones, cloth, expression));
   drawSleeve(painter, near, cloth.sleeve, true);
-  if (!hideWeapon) drawBlade(painter, near.hand, pose.weapon, 1);
+  if (!hideWeapon)
+    painter.zoom(WEAPON_SIZE, near.hand, () => drawBlade(painter, near.hand, pose.weapon, 1));
   drawArm(painter, near, true, ARM);
   ring(painter, near.shoulder, near.elbow, 0.55, 2.3);
   ring(painter, near.elbow, near.hand, 0.8, 1.9);

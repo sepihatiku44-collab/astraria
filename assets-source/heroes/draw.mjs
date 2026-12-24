@@ -2,6 +2,7 @@ import { Painter } from '../render/paint.mjs';
 import { Picture } from '../render/picture.mjs';
 import { poseAt, REST, solve } from '../render/skeleton.mjs';
 import { CLIPS } from './clips.mjs';
+import { BODY_SIZE } from './proportions.mjs';
 
 /** Class IDs of the game, and who shows them. */
 export const HEROES = {
@@ -52,8 +53,10 @@ export function drawClip(hero, clip) {
   if (clip.loop) for (const pose of [...poses, ...poses]) swing(pose, CLOTH_STEPS);
   return poses.map((pose, index) => {
     const { bones, cloth: shape } = swing(pose, CLOTH_STEPS);
+    const { expression: face } = clip;
+    const expression = typeof face === 'function' ? face(index) : face;
     const painter = new Painter(WIDTH, HEIGHT, FOOT_X, FOOT_Y - Math.round(pose.rise));
-    hero.draw(painter, bones, shape, { expression: clip.expression });
+    painter.zoom(BODY_SIZE, [0, 0], () => hero.draw(painter, bones, shape, { expression }));
     const picture = painter.outline();
     return clip.flips?.includes(index) ? mirror(picture) : picture;
   });

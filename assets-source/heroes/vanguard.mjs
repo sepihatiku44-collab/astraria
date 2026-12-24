@@ -14,6 +14,7 @@ import {
   silverHair,
   steel,
 } from './materials.mjs';
+import { HEAD_SIZE, WEAPON_SIZE } from './proportions.mjs';
 
 /** What the player may change. The names are those of materials.mjs. */
 export const changeable = { hair: 'brownHair', skin: 'skin', eyes: '#4fb4ff', outfit: 'blueCloth' };
@@ -102,8 +103,13 @@ export function draw(painter, bones, cloth, { expression, hideWeapon = false } =
   painter.limb(spine(-4.4, -16), spine(5.4, -15), 2.6, 2.2, blueCloth);
 
   if (!pose.shieldBehind) drawShield(painter, far, pose);
-  drawHead(painter, bones, cloth, expression);
-  if (!hideWeapon) drawSword(painter, near, pose.weapon);
+  const sword = () =>
+    hideWeapon || painter.zoom(WEAPON_SIZE, near.hand, () => drawSword(painter, near, pose.weapon));
+  // A blade that points up goes behind the head, so it does not hide the face
+  const raised = polar(pose.weapon, 1)[1] < -0.35;
+  if (raised) sword();
+  painter.zoom(HEAD_SIZE, bones.head, () => drawHead(painter, bones, cloth, expression));
+  if (!raised) sword();
   drawArm(painter, near, true);
 }
 

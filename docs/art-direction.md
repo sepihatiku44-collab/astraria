@@ -7,7 +7,7 @@
 - **Sizes.** View 480 × 270, tiles 16 × 16. Heroes are about 60 px tall with hair, the body
   that collides is 20 × 48.
 - **Light** comes from the upper left. Shadows shift to blue and purple, lights to warm yellow.
-- **Outlines.** Objects a player should notice (mushrooms, crystals, characters) have a dark navy
+- **Outlines.** Objects a player should notice (mushrooms, crystals, characters) have a dark
   outline. Backgrounds have none, so gameplay stays readable.
 - **Depth.** Far layers are paler and bluer, with less contrast.
 - **Animation.** Few, clear frames. Attacks need a visible wind-up, hit and recovery.
@@ -20,10 +20,12 @@ lanterns, coral mushrooms, teal crystals.
 
 ## Characters
 
-The five heroes follow the owner's character sheets, in a **realistic pixel** style that the owner asked
-for: longer legs and a smaller head than the sheets, round shapes with six steps of
-light, folds in the cloth, shine on metal, and hair and capes that swing. They are painted at their
-small size, not shrunk from the sheets.
+The five heroes follow the owner's character sheets, in a **cute (kawaii) pixel** style that the owner
+asked for, with a picture as guide for proportions and mood only: about two heads tall, a wide round face,
+big shining eyes, rosy cheeks, an open smile, fluffy hair, short arms and legs, and a soft plum outline.
+What makes them look real stays: round shapes with six steps of light, folds in the cloth, shine on
+metal, and hair and capes that swing. They are painted at their small size, not shrunk from the sheets.
+When they stand still, they sometimes close their eyes and laugh.
 
 | Hero         | Class ID   | Weapon and way to fight               | Light               | Skill          | Ultimate             |
 | ------------ | ---------- | ------------------------------------- | ------------------- | -------------- | -------------------- |

@@ -1,6 +1,6 @@
 import { casting, defineVfx, dim, flash, particles, shake, sprite } from './define';
 
-const STAFF = { x: 36, y: -42 };
+const STAFF = { x: 34, y: -28 };
 const bloomHit = [
   sprite('bloom-impact', { on: 'hit', place: 'hit' }),
   particles('mote-bloom', 'burst', 5, {
@@ -18,7 +18,7 @@ const spark = (id: string) =>
       particles('mote-bloom', 'ahead', 3, { on: 'release', offset: STAFF }),
       ...bloomHit,
     ],
-    { spriteId: 'bloom-spark', trailId: 'mote-bloom', startsAbove: 15 },
+    { spriteId: 'bloom-spark', trailId: 'mote-bloom', startsAbove: 2 },
   );
 
 export const priestVfx = [
@@ -45,7 +45,7 @@ export const priestVfx = [
       particles('mote-bloom', 'ahead', 8, { on: 'release', offset: STAFF, speed: [80, 220] }),
       ...bloomHit,
     ],
-    { spriteId: 'bloom-spark', trailId: 'mote-bloom', startsAbove: 15 },
+    { spriteId: 'bloom-spark', trailId: 'mote-bloom', startsAbove: 2 },
   ),
 
   defineVfx('radiant-pulse', [

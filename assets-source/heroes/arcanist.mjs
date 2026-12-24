@@ -13,6 +13,7 @@ import {
   silverHair,
   white,
 } from './materials.mjs';
+import { HEAD_SIZE, WEAPON_SIZE } from './proportions.mjs';
 
 const LEG = { upper: darkCloth, lower: darkCloth, boot: darkLeather, top: 0.3 };
 const ARM = {
@@ -36,7 +37,7 @@ export function createCloth() {
     back: createChain({ ...coat, rest: 106 }),
     middle: createChain({ ...coat, rest: 90 }),
     front: createChain({ ...coat, length: 22, rest: 74 }),
-    tip: createChain({ count: 4, length: 13, stiff: 0.5, gravity: 0.7, rest: 200 }),
+    tip: createChain({ count: 4, length: 8, stiff: 0.5, gravity: 0.7, rest: 200 }),
     gem: createChain({ count: 3, length: 9, stiff: 0.05, rest: 90 }),
   };
 }
@@ -61,7 +62,8 @@ export function draw(painter, bones, cloth, { expression = 'calm', prop = 'book'
     width: [8, 14],
   });
   drawArm(painter, far, false, ARM);
-  if (prop === 'book') drawBook(painter, far.hand, pose.other);
+  if (prop === 'book')
+    painter.zoom(WEAPON_SIZE, far.hand, () => drawBook(painter, far.hand, pose.other));
   drawLeg(painter, farLeg, false, LEG);
   drawLeg(painter, nearLeg, true, LEG);
   for (const leg of [farLeg, nearLeg]) ring(painter, leg.knee, leg.ankle, 0.42, 2.8);
@@ -125,8 +127,10 @@ export function draw(painter, bones, cloth, { expression = 'calm', prop = 'book'
   painter.line([spine(-7, -10.2), spine(2, -12.6), spine(7.6, -10.4)], GOLD_LINE);
   painter.oval(spine(2.4, -14.4), 1.7, 1.7, 0, purpleCloth, { light: () => 0.5 });
 
-  drawHead(painter, bones, cloth, expression);
-  if (prop !== 'none') drawStaff(painter, near.hand, pose.weapon);
+  // Behind the head, so it never hides the face
+  if (prop !== 'none')
+    painter.zoom(WEAPON_SIZE, near.hand, () => drawStaff(painter, near.hand, pose.weapon));
+  painter.zoom(HEAD_SIZE, bones.head, () => drawHead(painter, bones, cloth, expression));
   drawArm(painter, near, true, ARM);
   ring(painter, near.elbow, near.hand, 0.72, 2.7);
 }

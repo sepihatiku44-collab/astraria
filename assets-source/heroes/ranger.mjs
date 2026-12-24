@@ -14,6 +14,7 @@ import {
   white,
   wood,
 } from './materials.mjs';
+import { HEAD_SIZE } from './proportions.mjs';
 
 const LEG = { upper: darkCloth, lower: darkCloth, boot: leather, top: 0.25 };
 const ARM = { upper: white, lower: leather, hand: leather, sizes: [2.8, 2.4, 2.1, 1.9] };
@@ -105,7 +106,7 @@ export function draw(painter, bones, cloth, { expression = 'fierce' } = {}) {
     bevel: 1.6,
   });
 
-  drawHead(painter, bones, cloth, expression);
+  painter.zoom(HEAD_SIZE, bones.head, () => drawHead(painter, bones, cloth, expression));
   drawBow(painter, far, near, pose.other, pose.pull);
   painter.oval(far.hand, 2, 2, 0, leather, { light: () => -0.05 });
   drawArm(painter, near, true, ARM);

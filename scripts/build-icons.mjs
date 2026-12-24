@@ -17,7 +17,7 @@ const CUT_IN = { width: 116, height: 40 };
 const PICTURES = {
   warrior: {
     element: 'storm',
-    cutIn: ['stormfall', 5, 25],
+    cutIn: ['stormfall', 5, 12],
     icons: {
       attack: ['warrior-arc-3', 1, 0.62, 0.42, 120],
       cleave: ['warrior-whirl-a', 1, 0.5, 0.5, 178],
@@ -44,7 +44,7 @@ const PICTURES = {
   },
   archer: {
     element: 'wind',
-    cutIn: ['spirit-falcon', 7, 0],
+    cutIn: ['spirit-falcon', 7, 11],
     icons: {
       attack: ['wind-arrow-up', 0, 0.5, 0.5, 72],
       'piercing-arrow': ['wind-beam', 2, 0.86, 0.5, 92],
@@ -142,7 +142,7 @@ function portrait(frame, element) {
   for (let y = 0; y < frame.height && !top; y++) {
     for (let x = FOOT_X - 8; x < FOOT_X + 12; x++) if (frame.alpha(x, y)) top = y;
   }
-  const y = Math.max(top - 3, FOOT_Y - 68);
+  const y = Math.max(top - 3, FOOT_Y - 60);
   return crop(frame, FOOT_X - 16, y, PORTRAIT, PORTRAIT, plate(PORTRAIT, ELEMENTS[element]));
 }
 

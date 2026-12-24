@@ -23,7 +23,7 @@ const parse = (hex: string): Colour => [1, 3, 5].map((at) => parseInt(hex.slice(
 
 /** The same formulas as in assets-source/render/paint.mjs and assets-source/heroes/materials.mjs. */
 const outlineOf = (colour: Colour) =>
-  [12, 10, 24].map((dark, i) => (colour[i] ?? 0) * 0.42 + dark * 0.58);
+  [40, 20, 46].map((dark, i) => (colour[i] ?? 0) * 0.42 + dark * 0.58);
 const irisOf = ([r = 0, g = 0, b = 0]: Colour) => [r * 0.55, g * 0.55, b * 0.62];
 
 function newColours(part: AppearancePart, { ramp }: Swatch): Colour[] {

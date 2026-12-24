@@ -1,6 +1,6 @@
 import { casting, defineVfx, dim, flash, particles, shake, sprite } from './define';
 
-const BOW = { x: 34, y: -38 };
+const BOW = { x: 26, y: -28 };
 const windHit = [
   sprite('wind-impact', { on: 'hit', place: 'hit' }),
   particles('mote-wind', 'burst', 5, { on: 'hit', place: 'hit', gravity: 160, lifeMs: [350, 700] }),
@@ -13,7 +13,7 @@ const shot = (id: string) =>
       particles('mote-wind', 'ahead', 3, { on: 'release', offset: BOW }),
       ...windHit,
     ],
-    { spriteId: 'wind-arrow', trailId: 'mote-wind', startsAbove: 12 },
+    { spriteId: 'wind-arrow', trailId: 'mote-wind', startsAbove: 2 },
   );
 
 export const archerVfx = [
@@ -30,7 +30,7 @@ export const archerVfx = [
       }),
       sprite('wind-ring', {
         on: 'release',
-        offset: { x: 44, y: -38 },
+        offset: { x: 44, y: -28 },
         holdMs: 140,
         fadeOutMs: 120,
       }),
@@ -38,7 +38,7 @@ export const archerVfx = [
       particles('mote-wind', 'ahead', 8, { on: 'release', offset: BOW, speed: [90, 260] }),
       ...windHit,
     ],
-    { spriteId: 'wind-arrow', trailId: 'mote-wind', startsAbove: 12 },
+    { spriteId: 'wind-arrow', trailId: 'mote-wind', startsAbove: 2 },
   ),
 
   defineVfx('piercing-arrow', [
@@ -53,7 +53,7 @@ export const archerVfx = [
       holdMs: 520,
       fadeInMs: 100,
       fadeOutMs: 160,
-      offset: { x: 52, y: -38 },
+      offset: { x: 52, y: -28 },
       scale: 0.8,
     }),
     sprite('wind-ring', {
@@ -61,7 +61,7 @@ export const archerVfx = [
       holdMs: 440,
       fadeInMs: 100,
       fadeOutMs: 160,
-      offset: { x: 92, y: -38 },
+      offset: { x: 92, y: -28 },
       scale: 1.1,
     }),
     sprite('wind-ring', {
@@ -69,14 +69,14 @@ export const archerVfx = [
       holdMs: 360,
       fadeInMs: 100,
       fadeOutMs: 160,
-      offset: { x: 138, y: -38 },
+      offset: { x: 138, y: -28 },
       scale: 1.4,
     }),
-    sprite('wind-beam', { on: 'release', offset: { x: 26, y: -38 } }),
+    sprite('wind-beam', { on: 'release', offset: { x: 26, y: -28 } }),
     sprite('wind-flash', { on: 'release', offset: BOW }),
     sprite('wind-wave', { on: 'release', onGround: true, scale: 0.6, offset: { x: 10, y: 0 } }),
     particles('mote-wind', 'ahead', 30, {
-      ...{ on: 'release', offset: { x: 40, y: -38 }, spread: { x: 20, y: 10 } },
+      ...{ on: 'release', offset: { x: 40, y: -28 }, spread: { x: 20, y: 10 } },
       ...{ speed: [160, 520], lifeMs: [350, 800], repeat: { times: 2, everyMs: 90 } },
     }),
     flash(0xe8ffe6, 0.24, { on: 'release' }),

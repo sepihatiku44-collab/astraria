@@ -31,11 +31,15 @@ function runPose(p, carry) {
 function idleClip(stance, carry = {}) {
   const [x, y] = stance.hip;
   return {
-    frames: 8,
+    frames: 16,
     loop: true,
+    // Two breaths, and a happy moment with closed eyes
+    expression: (frame) => (frame >= 10 && frame <= 13 ? 'closed' : 'calm'),
     keys: [
       [0, stance],
-      [0.5, { hip: [x, y + 1.3], lean: stance.lean + 1, wind: [-0.35, 0], ...carry }],
+      [0.25, { hip: [x, y + 1.3], lean: stance.lean + 1, wind: [-0.35, 0], ...carry }],
+      [0.5, stance],
+      [0.75, { hip: [x, y + 1.3], lean: stance.lean + 1, wind: [-0.35, 0], ...carry }],
       [1, stance],
     ],
   };
@@ -46,7 +50,13 @@ function commonClips(stance, arms) {
   const still = (changes) => ({ frames: 1, keys: [[0, { ...stance, ...changes }]] });
   return {
     idle: idleClip(stance, arms.breathe),
-    run: { frames: 10, loop: true, pose: (p) => runPose(p, arms.run), base: stance },
+    run: {
+      frames: 10,
+      loop: true,
+      expression: 'calm',
+      pose: (p) => runPose(p, arms.run),
+      base: stance,
+    },
     jump: still({
       hip: [1, -29],
       lean: 12,
@@ -136,7 +146,7 @@ function commonClips(stance, arms) {
     },
     defeated: {
       frames: 6,
-      expression: 'closed',
+      expression: 'faint',
       keys: [
         [0, { ...stance, hip: [-3, -26], lean: -16, head: -14, wind: [1.6, 0], ...arms.hurt }],
         [
@@ -176,11 +186,11 @@ const RAISED = { near: [-88, 1, 1], weapon: -92, far: [58, 0.62, 1], other: 12, 
 const arcanist = {
   hip: [-1, -29],
   lean: 3,
-  near: [42, 0.86, 1],
-  far: [18, 0.78, 1],
+  near: [34, 0.95, 1],
+  far: [18, 0.95, 1],
   nearFoot: [-6, -3, 0],
   farFoot: [6, -3, 0],
-  weapon: -86,
+  weapon: -60,
   other: -8,
 };
 const dancer = {
@@ -217,11 +227,11 @@ const LOOSE = { near: [196, 0.9, -1], pull: 0, lean: -5 };
 const priest = {
   hip: [0, -29.4],
   lean: 2,
-  near: [44, 0.86, 1],
+  near: [34, 0.95, 1],
   far: [92, 0.72, 1],
   nearFoot: [-4, -3, 0],
   farFoot: [5, -3, 0],
-  weapon: -84,
+  weapon: -60,
   other: 0,
 };
 
@@ -446,7 +456,7 @@ export const CLIPS = {
 
   arcanist: {
     ...commonClips(arcanist, {
-      breathe: { near: [43, 0.88, 1], far: [21, 0.79, 1] },
+      breathe: { near: [35, 0.97, 1], far: [20, 0.96, 1] },
       run: (wave) => ({
         near: [70 + 10 * wave, 0.74, 1],
         weapon: -128 + 5 * wave,
@@ -1005,7 +1015,7 @@ export const CLIPS = {
 
   'bloom-priest': {
     ...commonClips(priest, {
-      breathe: { near: [45, 0.88, 1], far: [93, 0.74, 1] },
+      breathe: { near: [35, 0.97, 1], far: [93, 0.74, 1] },
       run: (wave) => ({
         near: [64 + 10 * wave, 0.74, 1],
         weapon: -126 + 5 * wave,

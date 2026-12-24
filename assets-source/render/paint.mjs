@@ -21,7 +21,7 @@ const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
 /** The colour of the line around a part whose darkest colour is this. */
 export const outlineOf = (colour, darkness = 0.42) =>
-  [12, 10, 24].map((dark, i) => colour[i] * darkness + dark * (1 - darkness));
+  [40, 20, 46].map((dark, i) => colour[i] * darkness + dark * (1 - darkness));
 
 export class Painter {
   constructor(width, height, originX, originY) {
@@ -33,6 +33,27 @@ export class Painter {
     this.ramps = [null];
     /** The first mark of each part, 0 if its colour stays. */
     this.firstMarks = [0];
+    /** Everything is drawn this much bigger, and moved by this much. See zoom(). */
+    this.scale = 1;
+    this.shift = [0, 0];
+  }
+
+  /** What draw() paints is bigger or smaller, as seen from center. Still painted in whole pixels. */
+  zoom(factor, center, draw) {
+    const { scale, shift } = this;
+    this.shift = shift.map((value, i) => value + scale * center[i] * (1 - factor));
+    this.scale = scale * factor;
+    draw();
+    this.scale = scale;
+    this.shift = shift;
+  }
+
+  /** From the coordinates of the figure to pixels of the picture. */
+  toPicture([x, y]) {
+    return [
+      x * this.scale + this.shift[0] + this.originX,
+      y * this.scale + this.shift[1] + this.originY,
+    ];
   }
 
   /**
@@ -44,14 +65,17 @@ export class Painter {
     const id = this.ramps.push(mat.ramp) - 1;
     const firstMark = mat.firstMark ?? 0;
     this.firstMarks.push(firstMark);
-    const left = Math.max(0, Math.floor(box[0] + this.originX) - 1);
-    const right = Math.min(width - 1, Math.ceil(box[2] + this.originX) + 1);
-    const top = Math.max(0, Math.floor(box[1] + this.originY) - 1);
-    const bottom = Math.min(height - 1, Math.ceil(box[3] + this.originY) + 1);
+    const [x1, y1] = this.toPicture([box[0], box[1]]);
+    const [x2, y2] = this.toPicture([box[2], box[3]]);
+    const left = Math.max(0, Math.floor(x1) - 1);
+    const right = Math.min(width - 1, Math.ceil(x2) + 1);
+    const top = Math.max(0, Math.floor(y1) - 1);
+    const bottom = Math.min(height - 1, Math.ceil(y2) + 1);
+    const [zeroX, zeroY] = this.toPicture([0, 0]);
     const painted = [];
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
-        const hit = surface(x + 0.5 - this.originX, y + 0.5 - this.originY);
+        const hit = surface((x + 0.5 - zeroX) / this.scale, (y + 0.5 - zeroY) / this.scale);
         if (!hit) continue;
         const [nx, ny, nz, brighter = 0] = hit;
         const long = length3(nx, ny, nz);
@@ -87,7 +111,11 @@ export class Painter {
   }
 
   /** A round limb that gets thinner. a, b = [x, y]. */
-  limb(a, b, radiusA, radiusB, mat, options = {}) {
+  limb(a, b, thickA, thickB, mat, options = {}) {
+    // Never so thin that pixels of it go missing
+    const [radiusA, radiusB] = [thickA, thickB].map((r) =>
+      Math.max(r, Math.min(0.6 / this.scale, r * 2)),
+    );
     const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
     const long = dx * dx + dy * dy || 1e-6;
     const most = Math.max(radiusA, radiusB);
@@ -221,10 +249,11 @@ export class Painter {
 
   /** Single pixels from text. key: character to colour. "." is empty. Turns with the head. */
   stamp(rows, x, y, key, { onlyOver } = {}) {
+    const [left, top] = this.toPicture([x, y]).map(Math.round);
     rows.forEach((row, j) =>
       [...row].forEach((char, i) => {
         if (char === '.' || char === ' ') return;
-        const [px, py] = [Math.round(x + this.originX) + i, Math.round(y + this.originY) + j];
+        const [px, py] = [left + i, top + j];
         const at = py * this.picture.width + px;
         if (onlyOver !== undefined && !onlyOver.includes(this.parts[at])) return;
         const colour = key[char];
@@ -238,7 +267,8 @@ export class Painter {
   }
 
   /** A thin line, for trims, straps and seams. Only over the given parts, if there are any. */
-  line(points, colours, { over, width = 1 } = {}) {
+  line(path, colours, { over, width = 1 } = {}) {
+    const points = path.map((point) => this.toPicture(point));
     const { width: across, height } = this.picture;
     const steps = Math.ceil(
       points
@@ -250,8 +280,8 @@ export class Painter {
       const place = (i / Math.max(1, steps)) * (points.length - 1);
       const n = Math.min(points.length - 2, Math.floor(place));
       const [a, b] = [points[n], points[n + 1]];
-      const x = a[0] + (b[0] - a[0]) * (place - n) + this.originX;
-      const y = a[1] + (b[1] - a[1]) * (place - n) + this.originY;
+      const x = a[0] + (b[0] - a[0]) * (place - n);
+      const y = a[1] + (b[1] - a[1]) * (place - n);
       for (let j = -spread; j <= spread; j += 0.5) {
         const [px, py] = [Math.floor(x), Math.floor(y + j)];
         if (px < 0 || py < 0 || px >= across || py >= height) continue;

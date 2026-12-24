@@ -1,6 +1,6 @@
 import { casting, defineVfx, dim, flash, particles, shake, sprite } from './define';
 
-const STAFF = { x: 44, y: -40 };
+const STAFF = { x: 36, y: -28 };
 const boltHit = [
   sprite('arcane-impact', { on: 'hit', place: 'hit' }),
   particles('mote-arcane', 'burst', 6, { on: 'hit', place: 'hit', gravity: 200 }),
@@ -13,7 +13,7 @@ const bolt = (id: string) =>
       particles('mote-arcane', 'ahead', 4, { on: 'release', offset: STAFF }),
       ...boltHit,
     ],
-    { spriteId: 'arcane-bolt', trailId: 'mote-arcane', startsAbove: 13 },
+    { spriteId: 'arcane-bolt', trailId: 'mote-arcane', startsAbove: 2 },
   );
 const frostHit = [
   sprite('frost-impact', { on: 'hit', place: 'hit' }),
@@ -36,7 +36,7 @@ export const mageVfx = [
       particles('mote-arcane', 'ahead', 9, { on: 'release', offset: STAFF, speed: [90, 240] }),
       ...boltHit,
     ],
-    { spriteId: 'arcane-orb', trailId: 'mote-arcane', startsAbove: 13 },
+    { spriteId: 'arcane-orb', trailId: 'mote-arcane', startsAbove: 2 },
   ),
 
   defineVfx('frost-ring', [

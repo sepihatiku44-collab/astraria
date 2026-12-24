@@ -13,6 +13,7 @@ import {
   white,
   wood,
 } from './materials.mjs';
+import { HEAD_SIZE, WEAPON_SIZE } from './proportions.mjs';
 
 const LEG = { upper: skin, lower: white, boot: white, top: 0.05, sizes: [3.6, 2.7, 2] };
 const ARM = { upper: skin, lower: skin, hand: skin, sizes: [2.2, 1.9, 1.6, 1.8] };
@@ -24,12 +25,12 @@ export const changeable = { hair: 'roseHair', skin: 'skin', eyes: '#e0405a', out
 export function createCloth() {
   const silk = { count: 5, length: 19, stiff: 0.14, gravity: 0.9 };
   return {
-    hair: createChain({ count: 8, length: 36, stiff: 0.12, gravity: 0.9, rest: 104 }),
-    hairLow: createChain({ count: 7, length: 28, stiff: 0.12, gravity: 0.9, rest: 92 }),
+    hair: createChain({ count: 8, length: 16, stiff: 0.12, gravity: 0.9, rest: 104 }),
+    hairLow: createChain({ count: 7, length: 12, stiff: 0.12, gravity: 0.9, rest: 92 }),
     back: createChain({ ...silk, length: 22, rest: 112 }),
     middle: createChain({ ...silk, rest: 94 }),
     front: createChain({ ...silk, rest: 72 }),
-    ribbon: createChain({ count: 5, length: 16, stiff: 0.08, gravity: 0.6, rest: 130 }),
+    ribbon: createChain({ count: 5, length: 10, stiff: 0.08, gravity: 0.6, rest: 130 }),
     sleeve: createChain({ count: 3, length: 11, stiff: 0.12, rest: 90 }),
     sleeveFar: createChain({ count: 3, length: 11, stiff: 0.12, rest: 90 }),
   };
@@ -52,8 +53,12 @@ export function swing(cloth, bones, wind, repeats) {
 
 export function draw(painter, bones, cloth, { expression = 'calm', hideWeapon = false } = {}) {
   const { spine, near, far, nearLeg, farLeg, pose } = bones;
-  painter.strand(cloth.hair, [4, 5, 5, 4.8, 4, 2.6, 0.6], roseHair, { light: () => -0.06 });
-  painter.strand(cloth.hairLow, [3.6, 4.4, 4.2, 3.2, 1.6, 0.5], roseHair, { light: () => -0.12 });
+  painter.zoom(HEAD_SIZE, bones.head, () => {
+    painter.strand(cloth.hair, [4, 5, 5, 4.8, 4, 2.6, 0.6], roseHair, { light: () => -0.06 });
+    painter.strand(cloth.hairLow, [3.6, 4.4, 4.2, 3.2, 1.6, 0.5], roseHair, {
+      light: () => -0.12,
+    });
+  });
   drawSleeve(painter, far, cloth.sleeveFar, false);
   drawArm(painter, far, false, ARM);
   drawPanel(painter, cloth.back, cloth.front, pinkCloth, {
@@ -105,8 +110,10 @@ export function draw(painter, bones, cloth, { expression = 'calm', hideWeapon = 
   painter.limb(spine(-3.8, -5.2), spine(4.2, -5), 1.6, 1.5, gold);
   drawFlower(painter, spine(-4.4, -5), 3, pinkCloth, pinkCloth, 30);
 
-  drawHead(painter, bones, cloth, expression);
-  if (!hideWeapon) drawLotusStaff(painter, near.hand, pose.weapon);
+  // Behind the head, so it never hides the face
+  if (!hideWeapon)
+    painter.zoom(WEAPON_SIZE, near.hand, () => drawLotusStaff(painter, near.hand, pose.weapon));
+  painter.zoom(HEAD_SIZE, bones.head, () => drawHead(painter, bones, cloth, expression));
   drawArm(painter, near, true, ARM);
   drawSleeve(painter, near, cloth.sleeve, true);
 }
@@ -170,14 +177,14 @@ function drawHead(painter, bones, cloth, expression) {
     );
   painter.strand(cloth.ribbon, [1, 1.4, 1.2, 0.5], pinkCloth);
   painter.oval(at(-1.4, -8.2), 7.2, 7, turn, roseHair, { light: () => -0.12 });
-  drawFace(painter, bones, { eyes: '#e0405a', brow: '#8a5048', expression });
+  drawFace(painter, bones, { eyes: '#e0405a', brow: '#a04a6c', expression });
   h(
     [
       [-3.8, -11.6],
       [-5, -6.6],
-      [-3.6, -0.6],
-      [-5, 5],
-      [-3.6, 10],
+      [-4.2, -1.6],
+      [-5, 2],
+      [-4, 5.4],
     ],
     [2.8, 2.4, 2, 1.5, 0.3],
   );

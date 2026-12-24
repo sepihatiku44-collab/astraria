@@ -1,7 +1,7 @@
 // Colours follow the reference sheets of the heroes. Dark colours lean to blue, light ones to yellow.
 import { material, outlineOf, rgb } from '../render/paint.mjs';
 
-export const skin = material('6b2f33 a35645 d08a68 efb890 fcd9b6 fff0dc', { ambient: 0.42 });
+export const skin = material('6b2f33 a35645 d08a68 efb890 fcd9b6 fff0dc', { ambient: 0.52 });
 export const steel = material('171a30 2c3352 4a5577 71809f 9dabc2 c9d4e0 f4f9fc', {
   shine: 0.55,
   ambient: 0.14,
@@ -17,19 +17,19 @@ export const darkLeather = material('140e14 2a1c20 45302e 664a40 8c6b58', { shin
 export const white = material('5a5a86 8c8cb4 bcbcd8 dfe0f0 f6f6fd ffffff', { ambient: 0.5 });
 export const brownHair = material('1a0f16 33201f 53352f 754d40 9e6f56 cb9a78', {
   shine: 0.45,
-  ambient: 0.28,
+  ambient: 0.38,
 });
 export const silverHair = material('3b3860 69668f 9b99bd c8c8df e8e9f4 ffffff', {
   shine: 0.35,
-  ambient: 0.4,
+  ambient: 0.48,
 });
 export const lilacHair = material('3a2c62 665493 9786bf c3b5de e4dcf2 ffffff', {
   shine: 0.35,
-  ambient: 0.4,
+  ambient: 0.48,
 });
-export const roseHair = material('3e1c28 6b3a3c 965e54 bd8670 dcb092 f6dcc0', {
+export const roseHair = material('5e2446 94426a cc688e f092ae fcbccb ffe6ea', {
   shine: 0.35,
-  ambient: 0.32,
+  ambient: 0.46,
 });
 export const purpleCloth = material('150a34 28145a 402187 5d35b2 8458d8 b592f4');
 export const greenCloth = material('0b1f1c 153a2d 22593f 377c52 5ba36c 96cf90');

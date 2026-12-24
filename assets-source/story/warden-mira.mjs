@@ -13,6 +13,7 @@ import {
   white,
   wood,
 } from '../heroes/materials.mjs';
+import { HEAD_SIZE } from '../heroes/proportions.mjs';
 
 const hair = material('2c100e 55201a 8a3a26 b85c36 de8c54 f8c48c', { shine: 0.4, ambient: 0.32 });
 const cloak = material('0c2220 14403a 1f6250 338a68 62b488 a4dcb0', { ambient: 0.24 });
@@ -34,20 +35,20 @@ export const clip = {
         hip: [0, -30.5],
         lean: 1,
         near: [98, 0.86, 1],
-        far: [38, 0.82, 1],
+        far: [22, 1, 1],
         nearFoot: [-4, -3, 0],
         farFoot: [5, -3, 0],
         weapon: -90,
       },
     ],
-    [0.5, { hip: [0, -29.6], lean: 2, wind: [-0.4, 0], near: [96, 0.84, 1], far: [36, 0.8, 1] }],
+    [0.5, { hip: [0, -29.6], lean: 2, wind: [-0.4, 0], near: [96, 0.84, 1], far: [21, 0.98, 1] }],
     [
       1,
       {
         hip: [0, -30.5],
         lean: 1,
         near: [98, 0.86, 1],
-        far: [38, 0.82, 1],
+        far: [22, 1, 1],
         wind: [0, 0],
       },
     ],
@@ -120,7 +121,7 @@ export function draw(painter, bones, cloth, { expression = 'calm' } = {}) {
   painter.shape([spine(2.4, -15.8), spine(5.6, -14), spine(3.6, -11.4), spine(1.6, -13.6)], gold, {
     bevel: 1.2,
   });
-  drawHead(painter, bones, expression);
+  painter.zoom(HEAD_SIZE, bones.head, () => drawHead(painter, bones, expression));
   drawArm(painter, near, true, ARM);
   painter.oval(add(near.shoulder, [0, -0.6]), 3.8, 3.4, 0, cloak);
   ring(painter, near.elbow, near.hand, 0.5, 2.5, GOLD_DARK);
@@ -135,13 +136,13 @@ function drawLantern(painter, hand) {
     [
       [x, y - 33],
       [x + 2, y - 39],
-      [x + 8, y - 39],
-      [x + 9, y - 34],
+      [x + 13, y - 39],
+      [x + 14, y - 34],
     ],
     [1.2, 1.2, 1, 0.7],
     gold,
   );
-  const [cx, cy] = [x + 9, y - 26.5];
+  const [cx, cy] = [x + 14, y - 26.5];
   painter.limb([cx, cy - 7], [cx, cy - 5], 0.7, 0.7, gold);
   painter.shape(
     [
@@ -178,7 +179,7 @@ function drawHead(painter, bones, expression) {
   painter.oval(at(-1.4, -8.4), 7.2, 7, turn, hair, { light: () => -0.12 });
   drawFace(painter, bones, { eyes: '#58c878', brow: '#6e2f22', expression });
   // A braid that falls over the shoulder in front
-  const braid = [at(-5, -3), at(-6.4, 3), at(-4.4, 9), at(-3, 15), at(-3.4, 19)];
+  const braid = [at(-5, -3), at(-6.2, 0.4), at(-5.2, 4), at(-4, 7.6), at(-4.2, 10.4)];
   painter.strand(braid, [2.6, 2.7, 2.5, 2.1, 1], hair);
   for (const [i, t] of [0.35, 0.7, 1, 1.4, 1.8, 2.2, 2.6].entries()) {
     const n = Math.min(2, Math.floor(t));

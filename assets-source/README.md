@@ -21,6 +21,7 @@ and capes swing by themselves. `render/paint.mjs` paints round, lit shapes with 
 for each material, then draws the outline, all directly in small pixels. So a new move needs only new
 poses, and light and colours stay the same everywhere.
 
+- How big the head, body and weapons are: `heroes/proportions.mjs`. Faces: `heroes/head.mjs`.
 - `npm run heroes -- mage` builds only one hero.
 - Pictures of a hero are 200 × 170 with the feet at (90, 140). Transparent edges are cut off in the atlas.
 
