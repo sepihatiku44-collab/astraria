@@ -19,6 +19,7 @@ export class TitleParty {
   private readonly circle: Phaser.GameObjects.Image;
   private chosenId = '';
   private sinceChoiceMs = MOVE_MS;
+  private alone = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -38,9 +39,11 @@ export class TitleParty {
       .setDepth(DEPTH.aura);
   }
 
-  choose(classId: string) {
+  /** alone = only this hero, for the pages about one character. */
+  choose(classId: string, alone = false) {
+    if (classId !== this.chosenId) this.sinceChoiceMs = 0;
     this.chosenId = classId;
-    this.sinceChoiceMs = 0;
+    this.alone = alone;
   }
 
   /** x = middle of the group, in the map. */
@@ -53,7 +56,8 @@ export class TitleParty {
     const spacing = Math.min(MAX_SPACING, (viewWidth - SIDE_MARGIN) / (this.heroes.length - 1));
     this.heroes.forEach(({ sprite, hero }, index) => {
       const chosen = hero.id === this.chosenId;
-      const place = Math.round(x + (index - middle) * spacing);
+      const place = Math.round(this.alone ? x : x + (index - middle) * spacing);
+      sprite.setVisible(chosen || !this.alone);
       // They do not all breathe together
       this.show(
         sprite,

@@ -40,6 +40,14 @@ describe('readSettings', () => {
   });
 });
 
+it('gives actions that are new a free key, and keeps the keys of the player', () => {
+  const { left, right, down, jump } = DEFAULT_KEYS; // saved before there were quests and bags
+  const skills = { 'skill-1': DEFAULT_KEYS['skill-1'], 'skill-2': DEFAULT_KEYS['skill-2'] };
+  const saved = { left, right, down, jump, ...skills, attack: ['KeyE'] };
+  const { keys } = readSettings(JSON.stringify({ keys: saved }), defaults);
+  expect(keys).toEqual({ ...DEFAULT_KEYS, attack: ['KeyE'], interact: ['KeyF'] });
+});
+
 it('starts calm for people who asked their device for less motion', () => {
   expect(defaultSettings(true)).toMatchObject({
     shake: false,

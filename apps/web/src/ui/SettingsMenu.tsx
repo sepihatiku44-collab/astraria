@@ -41,6 +41,11 @@ const ACTION_NAMES: Record<Action, string> = {
   attack: 'Attack',
   'skill-1': 'Skill',
   'skill-2': 'Ultimate',
+  interact: 'Talk, open, wake',
+  'item-1': 'HP potion',
+  'item-2': 'MP potion',
+  bag: 'Bag',
+  journal: 'Quests',
 };
 
 export function SettingsMenu({ settings, playSound, onClose }: Props) {

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { DebugPanel } from './DebugPanel';
-import { Hud } from './Hud';
-import { PauseMenu } from './PauseMenu';
+import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import type { Journey } from '../journey/journey';
 import { createSettingsStore } from '../settings/settings-store';
+import { DebugPanel } from './DebugPanel';
+import { CharacterPages, PlayPage } from './pages';
 import { RotateNotice } from './RotateNotice';
 import { SettingsMenu } from './SettingsMenu';
 import { TitleScreen } from './TitleScreen';
@@ -11,10 +11,13 @@ import { useHash } from './use-hash';
 import { useMediaQuery } from './use-media-query';
 
 const settings = createSettingsStore();
+const NOTHING_TO_SAVE = Promise.resolve();
 
 export function App() {
-  const [playing, setPlaying] = useState(false);
-  const [paused, setPaused] = useState(false);
+  const [page, setPage] = useState<'title' | 'characters' | 'playing'>('title');
+  /** The character that is played. null = practice. */
+  const [journey, setJourney] = useState<Journey | null>(null);
+  const [saved, setSaved] = useState<Promise<void>>(NOTHING_TO_SAVE);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const portrait = useMediaQuery('(orientation: portrait)');
   const debug = useHash() === '#debug';
@@ -27,49 +30,32 @@ export function App() {
     game?.chooseClass(id);
     settings.change({ classId: id });
   };
-  const play = () => {
+  const play = (next: Journey | null) => {
     if (!game) return;
     setStarting(true);
     game
-      .play()
+      .play(next)
       .then(() => {
-        setPaused(false);
-        setPlaying(true);
-      }, fail)
+        setJourney(next);
+        setPage('playing');
+      })
+      .catch((error: unknown) => {
+        fail(error);
+        setPage('title'); // it shows what went wrong
+      })
       .finally(() => setStarting(false));
   };
   const leave = () => {
     game?.showTitle();
-    setPaused(false);
-    setPlaying(false);
+    if (journey) setSaved(journey.close());
+    else game?.chooseClass(classId);
+    setPage(journey ? 'characters' : 'title');
+    setJourney(null);
   };
-  const pause = useCallback(() => setPaused(true), []);
-  const resume = useCallback(() => setPaused(false), []);
-  const openSettings = () => setSettingsOpen(true);
   const playSound = (id: string) => game?.playSound(id);
 
-  useEffect(() => game?.setPaused(paused), [game, paused]);
   useEffect(() => game?.setHidden(portrait), [game, portrait]);
   useEffect(() => game?.setDebug(debug), [game, debug]);
-
-  useEffect(() => {
-    if (!playing) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== 'Escape' || event.repeat) return;
-      if (settingsOpen) setSettingsOpen(false);
-      else setPaused((value) => !value);
-    };
-    // A call or another tab must not cost the player their HP
-    const onVisibilityChange = () => {
-      if (document.hidden) setPaused(true);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [playing, settingsOpen]);
 
   return (
     <>
@@ -81,32 +67,39 @@ export function App() {
         }}
       >
         <div ref={containerRef} className="game" data-state={loadState} aria-hidden="true" />
-        {playing && game ? (
-          <>
-            <Hud game={game} settings={settings} paused={paused} onPause={pause} />
-            {paused && !settingsOpen && (
-              <PauseMenu
-                game={game}
-                settings={settings}
-                onResume={resume}
-                onSettings={openSettings}
-                onLeave={leave}
-              />
-            )}
-          </>
-        ) : (
-          !settingsOpen && (
-            <TitleScreen
-              loadState={loadState}
-              game={game}
-              classId={classId}
-              starting={starting}
-              onChoose={chooseClass}
-              onPlay={play}
-              onSettings={openSettings}
-            />
-          )
+        {page === 'title' && !settingsOpen && (
+          <TitleScreen
+            loadState={loadState}
+            game={game}
+            classId={classId}
+            starting={starting}
+            onChoose={chooseClass}
+            onPlay={() => setPage('characters')}
+            onPractice={() => play(null)}
+            onSettings={() => setSettingsOpen(true)}
+          />
         )}
+        <Suspense>
+          {game && page === 'characters' && (
+            <CharacterPages
+              game={game}
+              starting={starting}
+              saved={saved}
+              onPlay={play}
+              onBack={() => setPage('title')}
+            />
+          )}
+          {game && page === 'playing' && (
+            <PlayPage
+              game={game}
+              settings={settings}
+              journey={journey}
+              settingsOpen={settingsOpen}
+              onSettings={setSettingsOpen}
+              onLeave={leave}
+            />
+          )}
+        </Suspense>
         {settingsOpen && (
           <SettingsMenu
             settings={settings}

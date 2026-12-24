@@ -1,8 +1,9 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
 import type { GameHandle } from '../game/create-game';
-import type { HudSkill } from '../game/hud-store';
+import type { HudSkill, HudTarget } from '../game/hud-store';
+import type { JourneyView } from '../journey/journey-view';
 import type { Action } from '../settings/settings';
-import { cooldownStyle } from './cooldown';
+import { cooldownStyle, shareStyle } from './cooldown';
 import { PixelPicture } from './PixelPicture';
 import { SKILL_ACTIONS } from './skill-actions';
 import { readStick } from './stick';
@@ -12,11 +13,18 @@ interface Props {
   classId: string;
   skills: readonly HudSkill[];
   mp: number;
+  /** Empty in practice. */
+  quickItems: JourneyView['quickItems'];
+  potionShare: number;
+  target: HudTarget | null;
   /** Size of the buttons in percent. */
   size: number;
 }
 
-export function TouchControls({ game, classId, skills, mp, size }: Props) {
+const ITEM_ACTIONS = ['item-1', 'item-2'] as const;
+
+export function TouchControls(props: Props) {
+  const { game, classId, skills, mp, quickItems, potionShare, target, size } = props;
   return (
     <div className="touch">
       <Joystick game={game} />
@@ -27,10 +35,11 @@ export function TouchControls({ game, classId, skills, mp, size }: Props) {
             game={game}
             action={SKILL_ACTIONS[index] ?? 'skill-1'}
             label={skill.name}
-            weak={mp < skill.mpCost}
+            weak={skill.locked || mp < skill.mpCost}
           >
             <span className="shade" style={cooldownStyle(skill)} />
             <PixelPicture id={`icon-${skill.id}`} scale={2} />
+            {skill.locked && <PixelPicture id="icon-lock" scale={1} className="lock" />}
           </TouchButton>
         ))}
         <TouchButton game={game} action="jump" label="Jump">
@@ -39,6 +48,25 @@ export function TouchControls({ game, classId, skills, mp, size }: Props) {
         <TouchButton game={game} action="attack" label="Attack">
           <PixelPicture id={`icon-attack-${classId}`} scale={2.75} />
         </TouchButton>
+        {quickItems.map(({ itemId, name, count }, index) => (
+          <TouchButton
+            key={itemId}
+            game={game}
+            action={ITEM_ACTIONS[index] ?? 'item-1'}
+            label={`${name}, ${count} left`}
+            weak={count === 0}
+          >
+            <span className="shade" style={shareStyle(potionShare)} />
+            <PixelPicture id={`item-${itemId}`} scale={1} />
+            <b className="amount">{count}</b>
+          </TouchButton>
+        ))}
+        {target && (
+          <TouchButton game={game} action="interact" label={target.text}>
+            <PixelPicture id={`icon-${target.kind}`} scale={1} />
+            <span>{target.text}</span>
+          </TouchButton>
+        )}
       </div>
     </div>
   );

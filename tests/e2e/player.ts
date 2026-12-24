@@ -37,7 +37,7 @@ export class TestPlayer {
   static async start(page: Page, touch: boolean, hero?: string): Promise<TestPlayer> {
     await page.goto('/#debug');
     if (hero) await page.getByRole('radio', { name: hero }).click();
-    await page.getByRole('button', { name: 'Play' }).click();
+    await page.getByRole('button', { name: 'Practice' }).click();
     await expect(page.getByTestId('debug')).toBeVisible();
     return new TestPlayer(page, touch, await page.context().newCDPSession(page));
   }

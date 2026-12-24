@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { GameHandle } from '../game/create-game';
 import type { SettingsStore } from '../settings/settings-store';
+import { loadCharacterPages, loadPlayPage } from './pages';
 
 export type LoadState = 'loading' | 'ready' | 'error';
 
@@ -25,9 +26,10 @@ export function useGame(settings: SettingsStore): GameState {
     const fail = () => {
       if (!cancelled) setFailed(true);
     };
-    // Phaser is large, so it loads after the title is already on screen
-    import('../game/create-game')
-      .then(({ createGame }) => {
+    // Phaser is large, so it loads after the title is already on screen. The other pages come with
+    // it, so nobody waits for them later.
+    Promise.all([import('../game/create-game'), loadPlayPage(), loadCharacterPages()])
+      .then(([{ createGame }]) => {
         if (cancelled || !containerRef.current) return;
         handle = createGame(containerRef.current, {
           settings,

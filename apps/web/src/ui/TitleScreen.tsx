@@ -10,7 +10,10 @@ interface Props {
   /** The effects of the chosen class are still on their way. */
   starting: boolean;
   onChoose(classId: string): void;
+  /** With a character that is kept. */
   onPlay(): void;
+  /** The chosen class with all skills, and nothing is kept. */
+  onPractice(): void;
   onSettings(): void;
 }
 
@@ -21,6 +24,7 @@ export function TitleScreen({
   starting,
   onChoose,
   onPlay,
+  onPractice,
   onSettings,
 }: Props) {
   const loading = loadState === 'loading' || starting;
@@ -32,7 +36,7 @@ export function TitleScreen({
       </h1>
       <p className="fine-print">
         <span>Test build for one player.</span>
-        <span>Your progress is not saved.</span>
+        <span>Practice is not saved.</span>
       </p>
       {canUseFullscreen() && (
         <button type="button" className="quiet corner" onClick={() => void toggleFullscreen()}>
@@ -76,6 +80,9 @@ export function TitleScreen({
           <div className="row">
             <button type="button" onClick={onPlay} disabled={loading}>
               {loading ? 'Loading…' : 'Play'}
+            </button>
+            <button type="button" className="quiet" onClick={onPractice} disabled={loading}>
+              Practice
             </button>
             <button type="button" className="quiet" onClick={onSettings}>
               Settings

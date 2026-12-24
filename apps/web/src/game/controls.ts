@@ -1,5 +1,13 @@
+import { QUICK_ITEMS } from '@astraria/content';
 import { NO_INPUT, type PlayerInput } from '@astraria/game-rules';
 import { ACTIONS, type Action, type Settings } from '../settings/settings';
+
+/** What the player wants, for the rules and for the people and things of the map. */
+export interface GameInput extends PlayerInput {
+  /** Talk to someone, open or wake something. */
+  interact: boolean;
+}
+export const NO_GAME_INPUT: Readonly<GameInput> = { ...NO_INPUT, interact: false };
 
 /**
  * Collects keyboard and touch input between two simulation steps.
@@ -10,6 +18,7 @@ export class Controls {
   private readonly held = new Map<Action, Set<string>>();
   private readonly pressed = new Set<Action>();
   private wantsRespawn = false;
+  private itemId: string | null = null;
 
   press(action: Action, source: string) {
     const sources = this.held.get(action) ?? new Set();
@@ -28,29 +37,43 @@ export class Controls {
     this.held.clear();
     this.pressed.clear();
     this.wantsRespawn = false;
+    this.itemId = null;
   }
 
   respawn() {
     this.wantsRespawn = true;
   }
 
+  /** From the bag. The quick buttons are actions. */
+  useItem(itemId: string) {
+    this.itemId = itemId;
+  }
+
   /** Input for the next step. Presses count once, held buttons count until they are released. */
-  take(): PlayerInput {
+  take(): GameInput {
     const isHeld = (action: Action) => (this.held.get(action)?.size ?? 0) > 0;
     const active = (action: Action) => isHeld(action) || this.pressed.has(action);
     const moveX = Number(active('right')) - Number(active('left'));
-    const input: PlayerInput = {
-      ...NO_INPUT,
+    const [first, second] = QUICK_ITEMS;
+    const quickItem = this.pressed.has('item-1')
+      ? first
+      : this.pressed.has('item-2')
+        ? second
+        : null;
+    const input: GameInput = {
       moveX: moveX as PlayerInput['moveX'],
       down: active('down'),
       jumpHeld: isHeld('jump'),
       jump: this.pressed.has('jump'),
       attack: this.pressed.has('attack'),
       skillSlot: this.pressed.has('skill-1') ? 1 : this.pressed.has('skill-2') ? 2 : null,
+      useItemId: quickItem ?? this.itemId,
+      interact: this.pressed.has('interact'),
       respawn: this.wantsRespawn,
     };
     this.pressed.clear();
     this.wantsRespawn = false;
+    this.itemId = null;
     return input;
   }
 }

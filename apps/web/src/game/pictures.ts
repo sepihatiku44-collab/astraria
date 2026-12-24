@@ -2,6 +2,7 @@ import {
   actorAssets,
   commonVfxAssets,
   heroAssets,
+  storyAssets,
   sunleafMeadowAssets,
   vfxAssets,
 } from '@astraria/content';
@@ -53,6 +54,7 @@ const mapPictures = index(sunleafMeadowAssets);
 const gameManifests = [
   actorAssets,
   commonVfxAssets,
+  storyAssets,
   ...Object.values(heroAssets),
   ...Object.values(vfxAssets),
 ];
@@ -78,7 +80,7 @@ export function frameOf(picture: Picture, frame = 0): string {
 export function loadFirstAtlases(loader: Phaser.Loader.LoaderPlugin) {
   loader.atlas(sunleafMeadowAssets.id, meadowUrl, meadowData);
   loader.atlas(actorAssets.id, actorsUrl, actorsData);
-  for (const manifest of [commonVfxAssets, ...Object.values(heroAssets)]) {
+  for (const manifest of [commonVfxAssets, storyAssets, ...Object.values(heroAssets)]) {
     const { id, url, data } = generated(manifest);
     loader.atlas(id, url, data);
   }

@@ -95,6 +95,48 @@ button.square {
   background: var(--navy);
 }
 
+input {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid #55557d;
+  border-radius: 0;
+  background: #0e0d20;
+  color: var(--cream);
+  font: inherit;
+  font-size: 17px; /* smaller than 16 and iPhones zoom in */
+  user-select: text;
+  -webkit-user-select: text;
+}
+input:focus-visible {
+  border-color: #ffe070;
+  outline: none;
+}
+input[aria-invalid='true'] {
+  border-color: #ff7a8a;
+}
+button.link {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #a9c6ff;
+  font:
+    700 14px/1.3 system-ui,
+    sans-serif;
+  text-decoration: underline;
+}
+button.link:active:not(:disabled) {
+  margin: 0;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .title {
   position: absolute;
   inset: 0;
@@ -286,19 +328,66 @@ button.square {
   text-align: center;
 }
 
-.vitals {
+.corner-left {
   position: absolute;
   top: var(--safe-top);
   left: var(--safe-left);
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.vitals {
   display: flex;
   gap: 4px;
   padding: 4px;
   background: var(--plate);
 }
-.vitals > div {
+.vitals .bars {
   display: grid;
   gap: 3px;
   width: clamp(150px, 22vw, 230px);
+}
+.face {
+  position: relative;
+}
+.face b {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  min-width: 1.6em;
+  padding: 0 4px;
+  background: #ffe070;
+  color: var(--navy);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+.xp {
+  height: 6px;
+  overflow: hidden;
+  background: #0e0d20;
+}
+.xp i {
+  display: block;
+  height: 100%;
+  background: #ffe070;
+  transform-origin: left;
+  transition: transform 0.3s;
+}
+.tracker {
+  display: grid;
+  max-width: 300px;
+  padding: 3px 10px 5px;
+  border-left: 3px solid #ffe070;
+  background: var(--plate);
+  font-size: 14px;
+}
+.tracker b {
+  color: #ffe070;
+}
+.tracker i {
+  color: #ffe070;
+  font-style: normal;
 }
 .meter {
   position: relative;
@@ -361,6 +450,37 @@ button.square {
 .notice:empty {
   display: none;
 }
+.notice[data-story='true'] {
+  border-block: 2px solid #ffe070;
+  color: #ffe070;
+  font-family: var(--pixel-font);
+  font-size: 24px;
+  white-space: nowrap;
+}
+.warning {
+  position: absolute;
+  top: calc(var(--safe-top) + 58px);
+  right: var(--safe-right);
+  max-width: 270px;
+  margin: 0;
+  padding: 4px 12px 6px;
+  border-left: 3px solid #ff7a8a;
+  background: var(--plate);
+  font-size: 13px;
+}
+.prompt {
+  position: absolute;
+  bottom: calc(var(--safe-bottom) + 96px);
+  left: 50%;
+  margin: 0;
+  padding: 5px 14px 7px;
+  border-bottom: 3px solid #ffe070;
+  background: var(--plate);
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
 .help {
   position: absolute;
   top: calc(var(--safe-top) + 72px);
@@ -404,6 +524,28 @@ button.square {
   font-size: inherit;
   color: #a9c6ff;
 }
+.slot.item {
+  min-width: 64px;
+}
+.slot .lock,
+.act .lock {
+  position: absolute;
+  z-index: 1;
+}
+.slot .lock {
+  top: 16px;
+}
+.amount {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font:
+    700 14px/1.2 system-ui,
+    sans-serif;
+  text-shadow:
+    0 1px 2px #0e0d20,
+    0 0 3px #0e0d20;
+}
 /* Still dark = still cooling down. The dark part shrinks from the top. */
 .slot::after,
 .shade {
@@ -413,7 +555,7 @@ button.square {
   background: rgb(14 13 32 / 0.72);
   content: '';
 }
-[data-weak='true'] .picture {
+[data-weak='true'] .picture:not(.lock) {
   filter: grayscale(1) brightness(0.7);
 }
 
@@ -493,8 +635,46 @@ button.act.skill-2 {
   bottom: 110px;
   border-color: #ffe070;
 }
-button.act .picture {
+button.act .picture:not(.lock) {
   border-radius: 50%;
+}
+button.act.item-1,
+button.act.item-2 {
+  width: 54px;
+  height: 54px;
+}
+button.act.item-1 {
+  right: 160px;
+  bottom: 84px;
+}
+button.act.item-2 {
+  right: 190px;
+  bottom: 14px;
+}
+button.act .amount {
+  right: 9px;
+  bottom: 3px;
+}
+/* Only there when something is in reach */
+button.act.interact {
+  right: 0;
+  bottom: 192px;
+  display: flex;
+  gap: 8px;
+  width: auto;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 14px 0 10px;
+  border-color: #ffe070;
+  border-radius: 24px;
+  background: var(--plate);
+  font:
+    700 16px system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+button.act.interact .picture {
+  border-radius: 0;
 }
 
 /* The hero slides in on a slanted band while an ultimate gathers its strength */
@@ -646,6 +826,427 @@ button.act .picture {
 }
 .keys dd {
   margin: 0;
+}
+
+.fine {
+  max-width: 24em;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* What someone says */
+.dialogue {
+  position: absolute;
+  right: var(--safe-right);
+  bottom: var(--safe-bottom);
+  left: var(--safe-left);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 880px;
+  min-height: 118px;
+  margin-inline: auto;
+  padding: 10px 16px 12px 12px;
+  border-block: 3px solid #ffe070;
+  background: rgb(29 27 58 / 0.95);
+}
+.dialogue > div:not(.row) {
+  flex: 1;
+  align-self: start;
+}
+.dialogue h2 {
+  margin: 0;
+  color: #ffe070;
+  font-family: var(--pixel-font);
+  font-size: 24px;
+  line-height: 1.2;
+}
+.dialogue p {
+  margin: 2px 0 0;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.dialogue .row {
+  flex: none;
+}
+
+/* Bag and quests */
+.sheet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: rgb(14 13 32 / 0.62);
+}
+.sheet .panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  max-height: 100%;
+  padding: 12px 16px 14px;
+  background: rgb(29 27 58 / 0.96);
+}
+.sheet header,
+.sheet footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sheet h2,
+.characters h2 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--pixel-font);
+  font-size: 28px;
+  line-height: 1.1;
+}
+.sheet button:not(.cell) {
+  min-height: 48px;
+  padding: 6px 16px 8px;
+  font-size: 20px;
+}
+.sheet footer {
+  min-height: 52px;
+}
+.sheet footer p {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+}
+.sheet footer b {
+  display: block;
+  color: #ffe070;
+}
+.bag .grid {
+  display: grid;
+  grid-template-columns: repeat(10, 46px);
+  gap: 5px;
+}
+.cell,
+button.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  height: clamp(34px, 11vh, 46px);
+  padding: 0;
+  border: 2px solid #33335c;
+  background: #0e0d20;
+}
+button.cell:active:not(:disabled) {
+  margin: 0;
+  border-width: 2px;
+}
+button.cell[aria-pressed='true'] {
+  border-color: #ffe070;
+  background: #3b3870;
+}
+.journal {
+  width: min(100%, 620px);
+}
+.scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.journal h3 {
+  margin: 0 0 6px;
+  color: #ffe070;
+  font-size: 18px;
+}
+.journal small {
+  color: #9be08a;
+}
+.journal details {
+  padding: 2px 0;
+  font-size: 16px;
+}
+.journal summary {
+  min-height: 36px;
+  padding: 6px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.journal summary i {
+  display: inline-block;
+  width: 1.6em;
+  color: #ffe070;
+  font-style: normal;
+}
+.journal summary b {
+  margin-left: 0.6em;
+}
+.journal [data-state='done'] summary {
+  opacity: 0.75;
+}
+.journal [data-state='done'] summary i {
+  color: #9be08a;
+}
+.journal details p {
+  margin: 0 0 6px 1.6em;
+  line-height: 1.4;
+}
+
+/* Sign in, choose and create. The hero stands in the middle. */
+.characters,
+.create {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: clamp(84px, 16vw, 340px);
+}
+.characters {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+.create {
+  padding: inherit;
+}
+.characters button {
+  min-height: 48px;
+  padding: 6px 16px 8px;
+  font-size: 20px;
+}
+.characters button.link {
+  min-height: 32px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+.side.panel {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  max-width: 400px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.side h2 {
+  flex: none;
+}
+.side p {
+  margin: 0;
+}
+.side .goal {
+  flex: 1 1 auto;
+}
+.side .goal b {
+  display: block;
+  color: #ffe070;
+}
+.side .row > button {
+  flex: 1;
+}
+.side label,
+.sign-in label {
+  display: grid;
+  gap: 3px;
+  font-size: 15px;
+}
+.error {
+  color: #ffb0ba;
+  font-size: 15px;
+}
+.error:empty {
+  display: none;
+}
+.cards {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 5px;
+}
+.characters button.card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 51px;
+  padding: 0 12px 0 0;
+  border: 3px solid #0e0d20;
+  text-align: left;
+}
+.characters button.card:active {
+  margin: 0;
+}
+.characters button.card.new {
+  justify-content: center;
+  padding: 0 12px;
+  border-style: dashed;
+  border-color: #55557d;
+}
+.card[aria-checked='true'] {
+  border-color: #ffe070;
+}
+.card span:not(.picture) {
+  display: grid;
+  min-width: 0;
+}
+.card b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card small {
+  font:
+    14px system-ui,
+    sans-serif;
+}
+.ask {
+  display: grid;
+  gap: 8px;
+}
+.create .heroes {
+  gap: 3px;
+}
+.create .heroes button {
+  flex: 0 1 44px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.create .about {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.create .about b {
+  color: #ffe070;
+}
+.side .scroll {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 6px;
+}
+.colours {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.colours legend {
+  padding: 0;
+  font-size: 14px;
+}
+.colours div {
+  display: flex;
+  gap: 4px;
+}
+/* The hero's own colours */
+.colours [data-original='true']::before {
+  color: #fff;
+  font:
+    14px/1 system-ui,
+    sans-serif;
+  text-shadow:
+    0 0 3px #0e0d20,
+    0 0 3px #0e0d20;
+  content: '★';
+}
+.characters .colours button {
+  flex: 0 1 38px;
+  min-width: 24px;
+  min-height: 36px;
+  padding: 0;
+  border: 3px solid #0e0d20;
+}
+.characters .colours button:active {
+  margin: 0;
+}
+.characters .colours button[aria-checked='true'] {
+  border-color: #ffe070;
+  box-shadow: 0 0 0 2px var(--navy) inset;
+}
+.sign-in.panel,
+.wait.panel {
+  align-self: center;
+  justify-items: stretch;
+  gap: 10px;
+  width: min(100%, 480px);
+  margin: auto;
+}
+.sign-in header {
+  display: flex;
+  align-items: center;
+}
+.sign-in form {
+  display: grid;
+  gap: 8px;
+}
+.sign-in p {
+  margin: 0;
+  color: #ffe070;
+  font-size: 15px;
+}
+.sign-in p:empty {
+  display: none;
+}
+@media (max-width: 640px) {
+  .start {
+    gap: 8px;
+  }
+  .start .row {
+    gap: 6px;
+  }
+  .start button {
+    padding-inline: 10px;
+  }
+  .heroes button {
+    flex: 0 1 46px;
+    overflow: hidden;
+  }
+  .characters .colours button {
+    min-width: 0;
+  }
+  .colours div {
+    gap: 2px;
+  }
+  .place[data-journey='true'] p {
+    display: none;
+  }
+}
+@media (max-height: 420px) {
+  .side.panel {
+    gap: 5px;
+    padding: 8px 12px;
+  }
+  .sheet h2,
+  .characters h2 {
+    font-size: 21px;
+  }
+  .characters button {
+    min-height: 44px;
+    padding: 4px 12px 6px;
+    font-size: 18px;
+  }
+  .colours legend {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .dialogue {
+    min-height: 100px;
+  }
+  .dialogue p {
+    font-size: 16px;
+  }
+  /* Below the button for talking, above the heroes */
+  .notice[data-story='true'] {
+    top: 37%;
+    font-size: 19px;
+  }
+  .side .scroll {
+    gap: 3px;
+  }
+  .characters .colours button {
+    min-height: 30px;
+  }
 }
 
 .settings {
@@ -810,6 +1411,7 @@ button.act .picture {
 
 @media (prefers-reduced-motion: reduce) {
   .game,
+  .xp i,
   .meter i {
     transition: none;
   }

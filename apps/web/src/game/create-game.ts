@@ -1,7 +1,8 @@
-import type { ClassDefinition } from '@astraria/shared';
+import type { Appearance, ClassDefinition } from '@astraria/shared';
 import Phaser from 'phaser';
 import { AudioEngine } from '../audio/audio-engine';
 import type { Action } from '../settings/settings';
+import type { Journey } from '../journey/journey';
 import type { SettingsStore } from '../settings/settings-store';
 import { Controls, listenToKeyboard } from './controls';
 import type { HudStore } from './hud-store';
@@ -15,8 +16,17 @@ export interface GameHandle {
   /** Who plays now. Someone else than asked for when that class does not exist. */
   classId(): string;
   chooseClass(classId: string): void;
-  /** Starts a fresh run as soon as everything for the chosen class is loaded. */
-  play(): Promise<void>;
+  /** Shows one hero in the colours of the player, for the pages about characters. */
+  showHero(classId: string, look: Appearance): void;
+  /**
+   * Starts as soon as everything for the hero is loaded. Without a journey it is practice: the
+   * chosen class with all of its skills, and nothing is kept.
+   */
+  play(journey: Journey | null): Promise<void>;
+  /** The player has read what someone said. */
+  endDialogue(): void;
+  /** Drinks a potion from the bag. */
+  useItem(itemId: string): void;
   /** Shows the meadow behind the title. */
   showTitle(): void;
   setPaused(paused: boolean): void;
@@ -95,7 +105,10 @@ export function createGame(parent: HTMLElement, options: GameOptions): GameHandl
     classes: scene.heroes,
     classId: () => scene.classId,
     chooseClass: (classId) => scene.chooseClass(classId),
-    play: () => scene.play(),
+    showHero: (classId, look) => scene.showHero(classId, look),
+    play: (journey) => scene.play(journey),
+    endDialogue: () => scene.endDialogue(),
+    useItem: (itemId) => controls.useItem(itemId),
     showTitle: () => scene.restart(false),
     setPaused: (paused) => scene.setPaused(paused),
     setHidden: (hidden) => {

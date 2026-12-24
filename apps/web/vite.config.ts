@@ -1,10 +1,23 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { isSecretKey } from './src/network/cloud-config';
+
+const envDir = '../..';
+
+/** Everything that begins with VITE_ is in the page for everyone to read. */
+const noSecrets: Plugin = {
+  name: 'no-secrets',
+  config(_config, { mode }) {
+    for (const [name, value] of Object.entries(loadEnv(mode, envDir, 'VITE_'))) {
+      if (isSecretKey(value)) throw new Error(`${name} holds a secret key. Never give it to Vite.`);
+    }
+  },
+};
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), noSecrets],
   base: './', // relative paths, so the build works at any address
-  envDir: '../..',
+  envDir,
   server: { port: 5173, strictPort: true, host: true }, // host: phones on the same Wi-Fi can open it
   preview: { port: 4173, strictPort: true, host: true },
   build: {

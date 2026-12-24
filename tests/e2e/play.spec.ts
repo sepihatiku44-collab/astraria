@@ -108,6 +108,6 @@ test('pause stops the world, and leaving starts again from the beginning', async
 
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: 'Leave to title' }).click();
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Practice' }).click();
   await expect.poll(async () => (await player.status()).x).toBe(160);
 });

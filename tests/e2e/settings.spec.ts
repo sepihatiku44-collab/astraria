@@ -44,7 +44,7 @@ test('a key can be changed', async ({ page, hasTouch }) => {
   await page.getByRole('button', { name: 'Ultimate: 2. Change' }).click();
   await page.keyboard.press('r');
   await page.getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Practice' }).click();
   await expect(page.locator('.slot kbd').last()).toHaveText('R');
   await page.keyboard.press('r');
   await expect(page.locator('.ultimate')).toBeVisible();

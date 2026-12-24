@@ -1,8 +1,7 @@
-import { classes, startContent, vfx } from '@astraria/content';
+import { classes, progressContent, startContent, vfx } from '@astraria/content';
 import {
   createFixedStep,
   createWorld,
-  NO_INPUT,
   placeBox,
   PLAYER_ID,
   projectileBox,
@@ -14,16 +13,18 @@ import {
   type World,
   type WorldContent,
 } from '@astraria/game-rules';
-import type { ClassDefinition } from '@astraria/shared';
+import type { Appearance, ClassDefinition } from '@astraria/shared';
 import Phaser from 'phaser';
 import type { AudioEngine } from '../audio/audio-engine';
+import type { Journey } from '../journey/journey';
 import type { SettingsStore } from '../settings/settings-store';
 import { createPoses, type Pose } from './actor-poses';
 import { ActorView } from './actor-view';
-import type { Controls } from './controls';
+import { NO_GAME_INPUT, type Controls } from './controls';
 import { DEPTH } from './depth';
 import { createFollowCamera, stepFollowCamera, type FollowCamera } from './follow-camera';
-import { createHudStore, readHud } from './hud-store';
+import { createHudStore, NO_EXTRAS, readHud, type HudNotice } from './hud-store';
+import { HeroLooks } from './looks';
 import { MapView } from './map-view';
 import {
   forgetOtherClasses,
@@ -35,6 +36,8 @@ import {
 } from './pictures';
 import { ProjectileViews } from './projectile-views';
 import { isFinalStrike, isHeavyHit, soundFor } from './sound-map';
+import { StoryView } from './story-view';
+import { describe, heroStateOf, Storyteller } from './storyteller';
 import { TitleParty } from './title-party';
 import { Effects } from './vfx/effects';
 import { AutoQuality, VFX_QUALITY } from './vfx/quality';
@@ -44,6 +47,8 @@ const STEPS_PER_SECOND = 60;
 /** React hears about HUD changes at most ten times per second. */
 const HUD_INTERVAL_MS = 100;
 const NOTICE_MS = 900;
+/** News of the story stay long enough to be read in a fight. */
+const STORY_NOTICE_MS = 1900;
 /** The name of an ultimate stays on the screen for this long. */
 const ULTIMATE_MS = 1300;
 
@@ -96,8 +101,8 @@ export class WorldScene extends Phaser.Scene {
   private lastRunFrame = -1;
   private defeatedEnemies = 0;
   private hudWaitMs = 0;
-  private notice: string | null = null;
-  private noticeMs = 0;
+  /** The first one is on the screen, the others wait. */
+  private notices: (HudNotice & { ms: number })[] = [];
   private readonly autoQuality = new AutoQuality();
   private ultimate: string | null = null;
   private ultimateMs = 0;
@@ -109,6 +114,9 @@ export class WorldScene extends Phaser.Scene {
   private skillVfx!: SkillVfx;
   private projectiles!: ProjectileViews;
   private titleParty!: TitleParty;
+  private storyView!: StoryView;
+  private story!: Storyteller;
+  private looks!: HeroLooks;
   private playerView!: ActorView;
   private bars!: Phaser.GameObjects.Graphics;
   private debugBoxes!: Phaser.GameObjects.Graphics;
@@ -119,7 +127,7 @@ export class WorldScene extends Phaser.Scene {
     this.content = options.content ?? startContent;
     this.useClass(options.settings.get().classId);
     this.world = createWorld(this.content);
-    this.hud = createHudStore(readHud(this.world, 0, null, null));
+    this.hud = createHudStore(readHud(this.world, NO_EXTRAS));
   }
 
   preload() {
@@ -153,6 +161,15 @@ export class WorldScene extends Phaser.Scene {
     this.projectiles = new ProjectileViews(this, this.effects.motes);
     const { player } = this.world;
     this.titleParty = new TitleParty(this, player.body.y, this.heroes, poses);
+    this.storyView = new StoryView(this, progressContent, poses);
+    this.story = new Storyteller({
+      audio: this.options.audio,
+      effects: this.effects,
+      placeOf: (target) => this.storyView.placeOf(target),
+      say: (text) => this.say(text, true),
+      refuse: (text) => this.say(text),
+    });
+    this.looks = new HeroLooks(this.textures);
     const pose = this.playerPose();
     this.playerView = new ActorView(this, player.body.x, player.body.y, pose, DEPTH.player);
     this.bars = this.add.graphics().setDepth(DEPTH.marker);
@@ -187,27 +204,39 @@ export class WorldScene extends Phaser.Scene {
   chooseClass(classId: string) {
     this.useClass(classId);
     this.titleParty.choose(this.content.playerClass.id);
+    this.looks.reset().catch(() => undefined);
     // An error is reported when the player really starts
     loadClassAtlas(this, this.content.playerClass.id).catch(() => undefined);
   }
 
-  /** Starts a run as soon as the effects of the class are there. */
-  async play() {
+  showHero(classId: string, look: Appearance) {
+    this.useClass(classId);
+    this.titleParty.choose(this.content.playerClass.id, true);
+    // Without its marks a hero keeps the old colours. That must not stop anyone from playing.
+    this.looks.wear(classId, look).catch((error: unknown) => console.warn(error));
+  }
+
+  /** Starts as soon as the effects of the class are there. */
+  async play(journey: Journey | null) {
+    if (journey) this.useClass(journey.save.classId);
     const { id } = this.content.playerClass;
+    if (journey) this.showHero(id, journey.save.appearance);
     await loadClassAtlas(this, id);
     if (id !== this.content.playerClass.id) return; // another hero was chosen in the meantime
     this.effects.clear();
     forgetOtherClasses(this, id);
-    this.restart(true);
+    this.restart(true, journey);
   }
 
   /** A fresh world, with or without a player who can act. */
-  restart(playing: boolean) {
-    this.world = createWorld(this.content, Math.floor(Math.random() * 2 ** 32));
+  restart(playing: boolean, journey: Journey | null = null) {
+    const seed = Math.floor(Math.random() * 2 ** 32);
+    this.world = createWorld(this.content, seed, journey ? heroStateOf(journey.save) : undefined);
+    this.story.begin(this.world, journey);
     this.playing = playing;
     this.paused = false;
     this.defeatedEnemies = 0;
-    this.notice = null;
+    this.notices = [];
     this.ultimate = null;
     this.effects.clear();
     this.skillVfx.setAttacks(this.world.kit, vfx[this.world.kit.definition.id] ?? []);
@@ -237,7 +266,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   canControl(): boolean {
-    return this.playing && !this.paused;
+    return this.playing && !this.paused && !this.story.dialogue;
   }
 
   takeStatus(): GameStatus {
@@ -266,18 +295,22 @@ export class WorldScene extends Phaser.Scene {
 
     this.clockMs += deltaMs;
     const alpha = this.clock.advance(deltaMs, (seconds) => {
-      const input = this.playing ? this.options.controls.take() : NO_INPUT;
+      const input = { ...(this.canControl() ? this.options.controls.take() : NO_GAME_INPUT) };
+      if (input.interact && this.story.interact()) this.talkBegins();
+      if (input.useItemId && !this.story.hasItem(input.useItemId)) input.useItemId = null;
       for (const event of stepWorld(this.world, input, seconds)) this.show(event);
     });
+    this.story.updateTarget();
     this.updateActors(alpha, deltaMs);
     this.effects.update(deltaMs);
     this.updateCamera(deltaMs);
     this.updateTitle(deltaMs);
+    this.storyView.update(this.story.save, this.playing, this.clockMs);
     if (this.debug) this.drawDebugBoxes();
     else this.debugBoxes.clear();
 
-    this.noticeMs -= deltaMs;
-    if (this.noticeMs <= 0) this.notice = null;
+    const [notice] = this.notices;
+    if (notice && (notice.ms -= deltaMs) <= 0) this.notices.shift();
     this.ultimateMs -= deltaMs;
     if (this.ultimateMs <= 0) this.ultimate = null;
     this.hudWaitMs -= deltaMs;
@@ -294,13 +327,46 @@ export class WorldScene extends Phaser.Scene {
 
   private updateHud() {
     this.hudWaitMs = HUD_INTERVAL_MS;
-    this.hud.set(readHud(this.world, this.defeatedEnemies, this.notice, this.ultimate));
+    this.story.follow();
+    this.hud.set(this.readHud());
+  }
+
+  private readHud() {
+    const [notice] = this.notices;
+    const { target, dialogue } = this.story;
+    return readHud(this.world, {
+      defeatedEnemies: this.defeatedEnemies,
+      notice: notice ? { text: notice.text, story: notice.story } : null,
+      ultimate: this.ultimate,
+      target: target && describe(target),
+      dialogue,
+      goal: this.playing ? this.story.goalSide(this.scale.width * 0.3) : null,
+    });
+  }
+
+  private talkBegins() {
+    this.options.controls.releaseAll();
+    this.updateHud();
+  }
+
+  /** The player has read everything. */
+  endDialogue() {
+    this.story.endDialogue();
+    this.updateHud();
+  }
+
+  /** Refused buttons show at once. News of the story wait for each other. */
+  private say(text: string, story = false) {
+    const notice = { text, story, ms: story ? STORY_NOTICE_MS : NOTICE_MS };
+    if (story) this.notices.push(notice);
+    else this.notices = [notice, ...this.notices.filter((entry) => entry.story)];
+    this.updateHud();
   }
 
   /** Turns events of the simulation into pictures and sounds. */
   private show(event: GameEvent) {
     const { player, kit } = this.world;
-    const sound = soundFor(event, kit);
+    const sound = soundFor(event, kit, this.enemyOf(event)?.definition.id);
     if (sound) this.options.audio.play(sound, { pan: this.panOf(event) });
     switch (event.type) {
       case 'hit': {
@@ -349,11 +415,20 @@ export class WorldScene extends Phaser.Scene {
         break;
       case 'enemy-defeated':
         this.defeatedEnemies++;
+        this.story.report({ kind: 'defeat', groupId: event.groupId });
         break;
+      case 'item-used':
+        this.story.report({ kind: 'use-item', itemId: event.itemId });
+        break;
+      case 'item-refused': {
+        const item = progressContent.items.find(({ id }) => id === event.itemId);
+        const full = item && item.restores.hp > 0 ? 'HP is full' : 'MP is full';
+        this.say(event.reason === 'full' ? full : 'Not ready yet');
+        break;
+      }
       case 'skill-refused':
-        this.notice = event.reason === 'mp' ? 'Not enough MP' : 'Not ready yet';
-        this.noticeMs = NOTICE_MS;
-        this.updateHud();
+        if (event.reason === 'locked') this.say('Finish the quest of Warden Mira to unlock this');
+        else this.say(event.reason === 'mp' ? 'Not enough MP' : 'Not ready yet');
         break;
       case 'player-respawned':
         this.placeCamera();
@@ -365,9 +440,13 @@ export class WorldScene extends Phaser.Scene {
 
   /** Left or right in the ears, like on the screen. */
   private panOf(event: GameEvent): number {
+    const { body } = this.enemyOf(event) ?? this.world.player;
+    return this.panAt('x' in event ? event.x : body.x);
+  }
+
+  private enemyOf(event: GameEvent): Enemy | undefined {
     const enemyId = 'enemyId' in event ? event.enemyId : 'actorId' in event ? event.actorId : null;
-    const enemy = this.world.enemies.find(({ id }) => id === enemyId);
-    return this.panAt('x' in event ? event.x : (enemy ?? this.world.player).body.x);
+    return this.world.enemies.find(({ id }) => id === enemyId);
   }
 
   private panAt(x: number): number {
@@ -448,7 +527,7 @@ export class WorldScene extends Phaser.Scene {
       alive.add(enemy.id);
       const { view, marker } = this.enemyViews.get(enemy.id) ?? this.addEnemyView(enemy);
       view.update(...at(enemy.body), enemy.facing, enemyPose(enemy, this.clockMs), deltaMs);
-      const top = Math.round(view.y) - 42;
+      const top = Math.round(view.y) - enemy.body.height - 18;
       this.updateMarker(marker, enemy, Math.round(view.x), top);
       if (enemy.hp < enemy.definition.stats.maxHp && enemy.state !== 'defeated') {
         this.drawHealthBar(enemy, Math.round(view.x), top);

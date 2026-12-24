@@ -46,7 +46,7 @@ test('changing the hero between two runs changes everything', async ({ page, has
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: 'Leave to title' }).click();
   await page.getByRole('radio', { name: 'Ranger' }).click();
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Practice' }).click();
   await expect.poll(async () => (await player.effects()).textures).toEqual(['vfx-archer']);
   await player.tap('ultimate');
   await expect(page.locator('.ultimate')).toContainText('Spirit Falcon');
@@ -67,6 +67,6 @@ test('says so when the effects of a hero cannot load', async ({ page }) => {
   await page.route('**/vfx-mage-*.png', (route) => route.abort());
   await page.goto('/');
   await page.getByRole('radio', { name: 'Arcanist' }).click();
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Practice' }).click();
   await expect(page.getByRole('alert')).toContainText('could not load');
 });

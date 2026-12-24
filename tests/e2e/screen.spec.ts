@@ -5,7 +5,7 @@ test('the title fits, the game fills the screen and nothing scrolls', async ({ p
   const errors = watchForErrors(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Astraria' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Play' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Practice' })).toBeEnabled();
 
   const screen = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
   const canvas = await page.locator('canvas').boundingBox();
@@ -26,7 +26,7 @@ test('the title fits, the game fills the screen and nothing scrolls', async ({ p
 
 test('the HUD and the pause menu fit and do not cover each other', async ({ page, hasTouch }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Practice' }).click();
   const parts = ['.vitals', '.place', ...(hasTouch ? ['.buttons', '.stick'] : ['.slots'])];
   const boxes: { x: number; y: number; width: number; height: number }[] = [];
   for (const part of parts) {
@@ -82,7 +82,7 @@ test('opened in portrait, the game starts after turning the phone', async ({ pag
   await expect(page.getByRole('heading', { name: 'Turn your phone sideways' })).toBeVisible();
   await expect(page.locator('.game')).toHaveAttribute('data-state', 'ready');
   await page.setViewportSize({ width, height });
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Practice' }).click();
   await expect
     .poll(async () => (await page.locator('canvas').boundingBox())?.width)
     .toBeGreaterThanOrEqual(width - 0.1);

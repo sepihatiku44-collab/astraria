@@ -1,6 +1,5 @@
-import { NO_INPUT } from '@astraria/game-rules';
 import { describe, expect, it } from 'vitest';
-import { Controls } from './controls';
+import { Controls, NO_GAME_INPUT as NO_INPUT } from './controls';
 
 describe('Controls', () => {
   it('reports nothing at the start', () => expect(new Controls().take()).toEqual(NO_INPUT));
@@ -33,6 +32,18 @@ describe('Controls', () => {
     expect(controls.take().skillSlot).toBeNull();
     controls.press('skill-1', 'Digit1');
     expect(controls.take().skillSlot).toBe(1);
+  });
+
+  it('knows the quick potions, a potion from the bag, and the key to talk', () => {
+    const controls = new Controls();
+    controls.press('item-2', 'Digit4');
+    controls.press('interact', 'KeyE');
+    expect(controls.take()).toMatchObject({ useItemId: 'moondew-potion', interact: true });
+    controls.useItem('sunpetal-potion');
+    expect(controls.take()).toMatchObject({ useItemId: 'sunpetal-potion', interact: false });
+    controls.release('item-2', 'Digit4');
+    controls.release('interact', 'KeyE');
+    expect(controls.take()).toEqual(NO_INPUT);
   });
 
   it('keeps moving when one of two sources lets go', () => {

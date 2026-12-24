@@ -1,5 +1,17 @@
 /** Choices of this player on this device. Nothing here changes the rules of the game. */
-export type Action = 'left' | 'right' | 'down' | 'jump' | 'attack' | 'skill-1' | 'skill-2';
+export type Action =
+  | 'left'
+  | 'right'
+  | 'down'
+  | 'jump'
+  | 'attack'
+  | 'skill-1'
+  | 'skill-2'
+  | 'interact'
+  | 'item-1'
+  | 'item-2'
+  | 'bag'
+  | 'journal';
 export type VolumeName = 'master' | 'music' | 'ambience' | 'sfx';
 /** auto = the game lowers it by itself on a slow device. */
 export const EFFECTS_QUALITIES = ['auto', 'low', 'medium', 'high'] as const;
@@ -32,7 +44,14 @@ export const DEFAULT_KEYS: Settings['keys'] = {
   attack: ['KeyJ'],
   'skill-1': ['Digit1', 'KeyK'],
   'skill-2': ['Digit2', 'KeyL'],
+  interact: ['KeyE'],
+  'item-1': ['Digit3'],
+  'item-2': ['Digit4'],
+  bag: ['KeyI'],
+  journal: ['KeyQ'],
 };
+/** For a new action whose default key the player has already given to something else. */
+const SPARE_KEYS = ['KeyF', 'KeyR', 'KeyT', 'KeyG', 'KeyH', 'KeyB', 'KeyN', 'KeyM'];
 export const ACTIONS = Object.keys(DEFAULT_KEYS) as Action[];
 
 export function defaultSettings(prefersReducedMotion: boolean): Settings {
@@ -107,9 +126,19 @@ function whole(value: unknown, min: number, max: number, fallback: number): numb
   return Math.round(Math.min(max, Math.max(min, value)));
 }
 
-/** All keys or none: a half-valid list could leave an action without a key. */
+/**
+ * All keys or none: a half-valid list could leave an action without a key. Actions that did not
+ * exist when the keys were saved get a free one.
+ */
 function readKeys(value: unknown): Settings['keys'] | null {
   const saved = record(value);
+  if (!ACTIONS.some((action) => action in saved)) return null;
+  const taken = new Set(Object.values(saved).flat());
+  const spare = SPARE_KEYS.filter((code) => !taken.has(code));
+  for (const action of ACTIONS) {
+    if (action in saved) continue;
+    saved[action] = DEFAULT_KEYS[action].map((code) => (taken.has(code) ? spare.shift() : code));
+  }
   const used = new Set<string>();
   for (const action of ACTIONS) {
     const codes = saved[action];

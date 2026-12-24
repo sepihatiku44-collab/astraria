@@ -1,10 +1,15 @@
 import { PLAYER_ID, type GameEvent, type PlayerKit } from '@astraria/game-rules';
 
+/** Enemies that do not sound like the others. */
+const ENEMY_SOUNDS: Record<string, { attack: string; defeated: string } | undefined> = {
+  'thornling-captain': { attack: 'captain-attack', defeated: 'captain-defeated' },
+};
+
 /** Which sound belongs to something that happened. null = none. */
-export function soundFor(event: GameEvent, kit: PlayerKit): string | null {
+export function soundFor(event: GameEvent, kit: PlayerKit, enemyKind = ''): string | null {
   switch (event.type) {
     case 'attack-started': {
-      if (event.actorId !== PLAYER_ID) return 'enemy-attack';
+      if (event.actorId !== PLAYER_ID) return ENEMY_SOUNDS[enemyKind]?.attack ?? 'enemy-attack';
       const hit = kit.definition.combo.find(({ id }) => id === event.attackId);
       const skill = kit.skills.find(({ definition }) => definition.id === event.attackId);
       return hit?.sfxId ?? skill?.definition.sfxId ?? null;
@@ -22,7 +27,11 @@ export function soundFor(event: GameEvent, kit: PlayerKit): string | null {
     case 'enemy-noticed':
       return 'notice';
     case 'enemy-defeated':
-      return 'enemy-defeated';
+      return ENEMY_SOUNDS[enemyKind]?.defeated ?? 'enemy-defeated';
+    case 'item-used':
+      return 'drink';
+    case 'item-refused':
+      return 'refused';
     case 'player-defeated':
       return 'player-defeated';
     case 'player-respawned':
