@@ -26,10 +26,22 @@ interface Props {
   onGear(): void;
   bagOpen: boolean;
   onBag(): void;
+  /** Set while others are there. */
+  onChat: (() => void) | null;
 }
 
 /** Changes only when something on it changes, never every frame. */
-export function Hud({ game, hud, settings, stopped, onPause, onGear, bagOpen, onBag }: Props) {
+export function Hud({
+  game,
+  hud,
+  settings,
+  stopped,
+  onPause,
+  onGear,
+  bagOpen,
+  onBag,
+  onChat,
+}: Props) {
   const { keys, buttonSize } = useSyncExternalStore(settings.subscribe, settings.get);
   const touch = useMediaQuery('(pointer: coarse)');
   const alive = hud.status === 'alive';
@@ -39,7 +51,7 @@ export function Hud({ game, hud, settings, stopped, onPause, onGear, bagOpen, on
     <div className="hud" inert={stopped}>
       <div className="side">
         <section className="vitals" aria-label={hud.heroName}>
-          <PixelPicture id={`portrait-${hud.heroId}`} scale={1.5} />
+          {hud.portrait && <img className="picture head" src={hud.portrait} alt="" />}
           <div>
             <p>
               <b>{hud.heroName}</b> <span>Level {hud.level}</span>
@@ -112,7 +124,25 @@ export function Hud({ game, hud, settings, stopped, onPause, onGear, bagOpen, on
             />
           </svg>
         </button>
-        <button type="button" className="square" aria-label="Pause" onClick={onPause}>
+        {onChat && (
+          <button
+            type="button"
+            className="square"
+            aria-label="Chat"
+            disabled={!free}
+            onClick={onChat}
+          >
+            <svg viewBox="0 0 10 10" width="26" height="26" aria-hidden="true">
+              <path fill="currentColor" d="M1 1h8v1h1v4H9v1H5v1H4v1H3V7H1V6H0V2h1z" />
+            </svg>
+          </button>
+        )}
+        <button
+          type="button"
+          className="square"
+          aria-label={onChat ? 'Menu' : 'Pause'}
+          onClick={onPause}
+        >
           <svg viewBox="0 0 10 10" width="20" height="20" aria-hidden="true">
             <path fill="currentColor" d="M1 1h3v8H1zM6 1h3v8H6z" />
           </svg>

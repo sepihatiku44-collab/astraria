@@ -11,22 +11,25 @@ packages/game-rules  the simulation: walking, combat, loot, quests      no brows
 packages/content     maps, class, monsters, items, quests, gear, rig     data only
 apps/web/src/game    Phaser: scene, camera, input, effects, drawing     no React, no network
 apps/web/src/ui      React: title, HUD, dialogue, gear, menus           no Phaser
+apps/web/src/network the connection: account, heroes, OnlineGame         no Phaser, no React
 apps/web/src/audio   sounds and music                                   no Phaser, no React
-apps/server          Node + Colyseus. Today only a health check         no React, no Phaser
+apps/server          Node + Colyseus: accounts, the realm, storage       no React, no Phaser
+database             migrations for PostgreSQL (Supabase)
 ```
 
 ESLint enforces the "no ..." column (`eslint.config.js`), so breaking a layer fails CI. The folders differ
-from the sketch in GAME_DESIGN.md section 2 because the rules must run in the browser now and on the
-server in Phase 2. As packages they can be used by both.
+from the sketch in GAME_DESIGN.md section 2 because the rules run in the browser and on the server.
 
 ## Simulation
 
-`createWorld(content, seed)` builds a world. `stepWorld(world, input, seconds)` moves it one step of 1/60
-second and fills `world.events` with what happened.
+A `Zone` is one map with its monsters, drops and any number of players. `stepHero(zone, player, input)` moves
+one hero, and `stepZone(zone)` everything else, one step of 1/60 second. `zone.events` is what happened, and
+says whose event it is. `createWorld` and `stepWorld` are the same for a single player.
 
 - The same seed and the same input always give the same result.
 - The input is only what a player wants: a direction, "attack", a skill slot. The world decides about hits,
-  damage, HP and cooldowns. In Phase 2 the server runs the same code and the browser sends the same input.
+  damage, HP and cooldowns. Online the server runs this code, and the browser only sends the input: see
+  [online.md](online.md).
 - Distances on the ground are measured with `groundDistance`: the ground is seen from above at an angle, so
   a step up the screen counts more than a step to the side.
 - Nobody hits by pictures. Attacks have a reach and an arc in `packages/content`.
@@ -36,6 +39,8 @@ second and fills `world.events` with what happened.
 `packages/game-rules/src/progress` holds what a hero gains. The browser can only ask: "I accept", "I take the
 reward", "I drink this". The rules check everything else.
 
+- A monster goes for whoever hurt it most. Its EXP is shared by the damage of each, everybody who helped gets
+  the credit for quests, and its loot belongs to one of them, by chance: nobody else can take it.
 - Loot is rolled by the seeded random numbers of the world. It rests on the ground for a moment, goes into
   the bag when the hero walks over it, and stays on the ground when the bag is full.
 - A quest is `locked`, `available`, `accepted`, `ready` or `completed`. Its reward is given once: asking again does nothing.
@@ -44,7 +49,12 @@ reward", "I drink this". The rules check everything else.
   portal can wait for a quest (`afterQuest`). A hero who arrives on a portal must leave it before it works.
 - Being defeated costs nothing but the way back.
 
-Everything is lost when the page closes. In Phase 2 the server keeps it.
+Alone, everything is lost when the page closes. Online, `toState` and `fromState` are what the server keeps.
+
+## Where the world comes from
+
+`GameSource` is all that the scene knows: a `world` to draw, `step`, and wishes like `wear`. `LocalGame` is a
+world on this device. `OnlineGame` is the one of the server. The scene draws both in the same way.
 
 ## From simulation to screen
 
@@ -74,7 +84,7 @@ state of the player ─ playerPose ─ ClipClock ─ one moment ─────�
 
 | From back to front         | Filled by                          |
 | -------------------------- | ---------------------------------- |
-| `cape-back` … `head-back`  | what is behind the body, each slot |
+| `cape-back` … `hair-back`  | what is behind the body, each slot |
 | `body`                     | the figure                         |
 | `boots`, `clothes`         | boots, body                        |
 | `costume`                  | costume, hides body, gloves, cape  |
@@ -85,10 +95,16 @@ state of the player ─ playerPose ─ ClipClock ─ one moment ─────�
 A sword that swings behind the body changes from `weapon` to `weapon-back` by itself: its picture was cut at
 the body when it was drawn. So the order never has to change while playing.
 
-`wear` and `takeOff` are rules. The browser only asks for them, and in Phase 2 the server will decide the
-same way whether someone owns a thing. Gear has no stats yet.
+`wear` and `takeOff` are rules. The browser only asks for them, and online the server decides. Gear has no stats yet.
 
 Gear is downloaded when it is first worn. Until it is there, the old clothes stay on.
+
+## Faces, hair and colours
+
+`packages/content/src/looks.ts` is everything a player can choose. Faces and hair are layers of the rig, with
+files of their own. Colours are not drawn again: `dyes.ts` swaps the tones of the drawn colour for those of
+the chosen one, with their shadows and outlines. `FigureTextures` does that once for each colour, shares the
+result between heroes, and forgets what nobody wears.
 
 ## Auras and buffs
 
@@ -101,11 +117,10 @@ Gear is downloaded when it is first worn. Until it is there, the old clothes sta
 - At most one aura of a set and one of a buff show together, and the set gets weaker meanwhile. "Low"
   effects leave only the ground, and "Reduced motion" holds auras still.
 
-**Later:** a hero is up to about 15 pictures. That is fine for one hero. Before 20 to 40 players stand in
-one place (Phase 2), measure it, and if needed draw each hero once into a texture of their own.
+A hero is up to about 15 pictures. The test plan has the numbers for many heroes in one place.
 
 ## Security
 
 - The page holds no secrets. The build stops if a `VITE_` value looks like a secret key.
 - `npm run check:secrets` looks through all files before every commit in CI.
-- Nothing is saved yet except settings, on the device.
+- What the server checks is in [online.md](online.md).

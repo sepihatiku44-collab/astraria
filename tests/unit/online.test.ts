@@ -30,11 +30,10 @@ function setup(count: number, { delay = 4 } = {}) {
     const heard: GameEvent[] = [];
     const chat: ChatLine[] = [];
     const notices: string[] = [];
-    let member: Member | undefined;
     const game = new OnlineGame(identity, (type, message) => {
       const sent = parseClientMessage(type, wire(message));
       if (!sent) throw new Error(`Not a message: ${type}`);
-      later(() => member && realm.receive(member, type, sent));
+      later(() => realm.receive(member, type, sent));
     });
     const read = {
       zone: (message: unknown) => game.enter(message as ZoneMessage),
@@ -42,7 +41,7 @@ function setup(count: number, { delay = 4 } = {}) {
       chat: (message: unknown) => void chat.push(message as ChatLine),
       notice: (message: unknown) => void notices.push(message as string),
     };
-    member = realm.join({
+    const member: Member = realm.join({
       ...{ accountId: `account-${i}`, blocked: [], muted: false },
       ...{ player: newPlayer(startContent, identity), mapId: 'larkspur-crossing' },
       send: (type, message) => {
@@ -65,7 +64,10 @@ function setup(count: number, { delay = 4 } = {}) {
     for (let i = 0; i < steps; i++) {
       now++;
       each?.();
-      for (const letter of mail.splice(0)) letter.at <= now ? letter.read() : mail.push(letter);
+      for (const letter of mail.splice(0)) {
+        if (letter.at <= now) letter.read();
+        else mail.push(letter);
+      }
       for (const client of clients) client.step();
       realm.step();
     }

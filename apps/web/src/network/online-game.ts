@@ -41,6 +41,8 @@ const JUMP = 40;
 const MOST_PENDING = 90;
 /** A correction of more than this is a new place, not a small mistake. */
 const FAR = 90;
+/** Ten seconds of messages. */
+const MOST_NEWS = 200;
 const NUDGE_LEFT = 0.86;
 const AT_ONCE = -Infinity;
 
@@ -62,6 +64,7 @@ class Track<F extends MonsterFrame | PlayerFrame> {
     if (last && step - last.step > STEPS_PER_TICK)
       this.samples.push({ step: step - STEPS_PER_TICK, frame: last.frame });
     this.samples.push({ step, frame });
+    if (this.samples.length > MOST_NEWS) this.samples.shift();
   }
 
   /** The newest frame at this time, how old it is, and where they are on the way to the next. */
@@ -105,6 +108,7 @@ export class OnlineGame implements GameSource {
   private monsters = new Map<number, Track<MonsterFrame>>();
   private players = new Map<string, Track<PlayerFrame>>();
   private events: { step: number; event: GameEvent }[] = [];
+  private inbox: (() => void)[] = [];
   private started = false;
   private offline = false;
 
@@ -129,6 +133,28 @@ export class OnlineGame implements GameSource {
 
   /** The first news about a map, or all of it again after a lost connection. */
   enter(message: ZoneMessage) {
+    if (this.started) this.keep(() => this.arrive(message));
+    else this.arrive(message);
+  }
+
+  /** What has changed since the last message. */
+  tick(message: TickMessage) {
+    if (this.started) this.keep(() => this.apply(message));
+  }
+
+  /**
+   * The world only changes in step(): never while a picture of it is drawn. A page in the background
+   * makes no steps, and nobody sees it.
+   */
+  private keep(news: () => void) {
+    this.inbox.push(news);
+    if (this.inbox.length > MOST_NEWS) this.open();
+  }
+  private open() {
+    for (const news of this.inbox.splice(0)) news();
+  }
+
+  private arrive(message: ZoneMessage) {
     const { world } = this;
     const { player, content } = world;
     const newMap = this.started && world.map.id !== message.mapId;
@@ -154,9 +180,7 @@ export class OnlineGame implements GameSource {
       });
   }
 
-  /** What has changed since the last message. */
-  tick(message: TickMessage) {
-    if (!this.started) return;
+  private apply(message: TickMessage) {
     const { world } = this;
     const { player } = world;
     if (message.book) Object.assign(player, message.book);
@@ -177,7 +201,13 @@ export class OnlineGame implements GameSource {
       this.events.push({ step: own ? AT_ONCE : message.step, event });
     }
     const ahead = message.step - DELAY - this.clock;
-    this.clock += Math.abs(ahead) > JUMP ? ahead : ahead * 0.1;
+    if (Math.abs(ahead) <= JUMP) {
+      this.clock += ahead * 0.1;
+      return;
+    }
+    // Nobody saw what happened meanwhile. Only a new map must not be missed
+    this.clock += ahead;
+    this.events = this.events.filter(({ event }) => event.type === 'map-entered');
   }
 
   private meet(cards: readonly PlayerCard[]) {
@@ -204,7 +234,9 @@ export class OnlineGame implements GameSource {
     const { x, y } = player.position;
     applySelfFrame(world.content, player, you);
     this.pending = this.pending.filter(({ seq }) => seq > ack);
-    const events = world.events;
+    // Those have happened already
+    const { events } = world;
+    world.events = [];
     for (const { input } of this.pending) this.guess(input);
     world.events = events;
     if (!smooth) return;
@@ -223,6 +255,7 @@ export class OnlineGame implements GameSource {
     const { world, nudge } = this;
     world.events = [];
     if (!this.started) return;
+    this.open();
     if (!this.offline) this.play(input);
     nudge.x *= NUDGE_LEFT;
     nudge.y *= NUDGE_LEFT;

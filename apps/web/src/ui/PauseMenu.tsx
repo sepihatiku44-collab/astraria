@@ -11,11 +11,13 @@ interface Props {
   onResume(): void;
   onSettings(): void;
   onLeave(): void;
+  /** The world goes on meanwhile. */
+  online: boolean;
 }
 
 type Lines = readonly (readonly [string, string])[];
 
-const keyLines = (keys: Settings['keys'], skills: readonly string[]): Lines => {
+const keyLines = (keys: Settings['keys'], skills: readonly string[], online: boolean): Lines => {
   const walk = (slot: 0 | 1) =>
     (['up', 'left', 'down', 'right'] as const).map((way) => keyName(keys[way][slot])).join(' ');
   return [
@@ -27,11 +29,12 @@ const keyLines = (keys: Settings['keys'], skills: readonly string[]): Lines => {
     [keyName(keys.item[0]), 'Drink Clover Tea'],
     [keyName(keys.interact[0]), 'Talk'],
     [`${keyName(keys.gear[0])} ${keyName(keys.bag[0])}`, 'Gear, bag'],
-    ['Esc', 'Pause'],
+    ...(online ? ([['Enter', 'Chat']] as const) : []),
+    ['Esc', online ? 'Menu' : 'Pause'],
   ];
 };
 
-const touchLines = (skills: readonly string[]): Lines => [
+const touchLines = (skills: readonly string[], online: boolean): Lines => [
   ['Left side', 'Drag to walk'],
   ['Big button', 'Attack. Hold it to go on'],
   ['Green gust', 'Dash out of danger'],
@@ -39,15 +42,17 @@ const touchLines = (skills: readonly string[]): Lines => [
   ['Yellow button', 'Talk'],
   ['Small cup', 'Drink Clover Tea'],
   ['Shirt, bag', 'Gear, bag'],
+  ...(online ? ([['Speech bubble', 'Chat']] as const) : []),
 ];
 
-export function PauseMenu({ game, settings, onResume, onSettings, onLeave }: Props) {
+export function PauseMenu({ game, settings, onResume, onSettings, onLeave, online }: Props) {
   const touch = useMediaQuery('(pointer: coarse)');
   const skills = game.hud.getSnapshot().skills.map(({ name }) => name);
   return (
     <div className="pause" role="dialog" aria-modal="true" aria-labelledby="pause-title">
       <div className="menu">
-        <h2 id="pause-title">Paused</h2>
+        <h2 id="pause-title">{online ? 'Menu' : 'Paused'}</h2>
+        {online && <p className="note">The world goes on. Rest in a safe place.</p>}
         <button type="button" autoFocus onClick={onResume}>
           Resume
         </button>
@@ -60,11 +65,11 @@ export function PauseMenu({ game, settings, onResume, onSettings, onLeave }: Pro
           </button>
         )}
         <button type="button" className="quiet" onClick={onLeave}>
-          Leave to title
+          {online ? 'Back to your heroes' : 'Leave to title'}
         </button>
       </div>
       <dl className="keys">
-        {(touch ? touchLines(skills) : keyLines(settings.get().keys, skills)).map(
+        {(touch ? touchLines(skills, online) : keyLines(settings.get().keys, skills, online)).map(
           ([name, text]) => (
             <div key={name}>
               <dt>{name}</dt>

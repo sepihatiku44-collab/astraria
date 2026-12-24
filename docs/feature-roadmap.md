@@ -11,7 +11,7 @@ at a time, and each one is only called done when it is coded and tested.
 | Phase | What it brings                                                                    | State                   |
 | ----- | --------------------------------------------------------------------------------- | ----------------------- |
 | 1     | One hero, two maps, fighting, EXP, loot, bag, quests, without a server            | Done, see the test plan |
-| 2     | Accounts, making a hero, saving, seeing other players, local chat                 | Next, needs approval    |
+| 2     | Accounts, making a hero, saving, seeing other players, local chat                 | Works on one computer   |
 | 3     | Four Callings, attributes, skill trees, gear with strength, Echoes, bosses, party | Planned                 |
 | 4     | Guilds, trade, stalls, auction, friends, post                                     | Planned                 |
 | 5     | More zones, Oaths, arena, companions, festivals, mini-games                       | Planned                 |
@@ -35,9 +35,9 @@ GAME_DESIGN.md wins until the owner decides otherwise:
 
 | Asked for                                  | Our name                                                | Phase | Today                            |
 | ------------------------------------------ | ------------------------------------------------------- | ----- | -------------------------------- |
-| Character Creation                         | Awakening                                               | 2     | Planned                          |
-| Character Customization (face, hair, skin) | The Mirror                                              | 2     | Planned                          |
-| Base Level                                 | Level                                                   | 1     | Works to level 15, not saved     |
+| Character Creation                         | Awakening                                               | 2     | Works                            |
+| Character Customization (face, hair, skin) | The Mirror                                              | 2     | Works: face, hair, three colours |
+| Base Level                                 | Level                                                   | 1     | Works to level 15                |
 | Job Level                                  | Calling Level                                           | 3     | Planned                          |
 | Job Class                                  | Callings: Squire, Acolyte, Scout, Apprentice            | 3     | Squire only                      |
 | Job Advancement                            | First Oath, level 20                                    | 5     | Planned                          |
@@ -50,7 +50,7 @@ GAME_DESIGN.md wins until the owner decides otherwise:
 | Skill Point                                | Star Points                                             | 3     | Planned                          |
 | Skill Reset                                | Star Rewrite                                            | 3     | Planned                          |
 | Stat Reset                                 | Attribute Rewrite                                       | 3     | Planned                          |
-| Experience                                 | Experience                                              | 1     | Works, not saved                 |
+| Experience                                 | Experience                                              | 1     | Works                            |
 | Death EXP Penalty                          | Faded Light: slower EXP for a while, never a lost level | 3     | Planned                          |
 | Rebirth                                    | Renewal                                                 | 7     | Planned                          |
 | Quest                                      | Quests                                                  | 1     | Two quests: hunt, visit, collect |
@@ -74,7 +74,7 @@ GAME_DESIGN.md wins until the owner decides otherwise:
 | Skill Cooldown      | Cooldown                                        | 1     | Works                      |
 | Monster Spawn       | Spawns                                          | 1     | Works                      |
 | Monster AI          | Monster AI                                      | 1     | Works                      |
-| Monster Aggro       | Aggro                                           | 1     | Works for one player       |
+| Monster Aggro       | Aggro                                           | 1     | Works, also for many       |
 | MVP Boss            | Wellbound Lords                                 | 3     | Planned                    |
 | Mini Boss           | Elites                                          | 3     | Planned                    |
 | Monster Card Drop   | Echoes, dropped by monsters                     | 3     | Planned                    |
@@ -108,28 +108,28 @@ GAME_DESIGN.md wins until the owner decides otherwise:
 
 ## 4. Social and economy
 
-| Asked for       | Our name                                      | Phase | Today                                 |
-| --------------- | --------------------------------------------- | ----- | ------------------------------------- |
-| Party           | Party                                         | 3     | Planned                               |
-| Guild           | Guild                                         | 4     | Planned                               |
-| Guild Level     | Guild Renown                                  | 4     | Planned                               |
-| Guild Skill     | Guild Arts                                    | 4     | Planned                               |
-| Guild Emblem    | Guild Banner                                  | 4     | Planned                               |
-| Guild Storage   | Guild Vault                                   | 4     | Planned                               |
-| Guild Alliance  | Pacts                                         | 4     | Planned                               |
-| Guild Ranking   | Hall of Fame                                  | 5     | Planned                               |
-| Friend          | Friends                                       | 4     | Planned                               |
-| Marriage        | Promise of Two, looks and small comforts only | 7     | Planned                               |
-| Adoption        | Mentor and Ward                               | 7     | Planned                               |
-| Trade           | Trade                                         | 4     | Planned                               |
-| Zeny Currency   | Crowns                                        | 2     | Coins drop, not saved, nothing to buy |
-| Player Vending  | Street Stalls                                 | 4     | Planned                               |
-| Buying Store    | Wanted Boards                                 | 4     | Planned                               |
-| Merchant Cart   | Pack Cart                                     | 5     | Planned                               |
-| Auction         | Harbor Auction                                | 4     | Planned                               |
-| Mail            | Gull Post                                     | 4     | Planned                               |
-| Chat Room       | Gathering Circles                             | 4     | Planned                               |
-| Private Message | Whispers                                      | 4     | Planned                               |
+| Asked for       | Our name                                      | Phase | Today                              |
+| --------------- | --------------------------------------------- | ----- | ---------------------------------- |
+| Party           | Party                                         | 3     | Planned                            |
+| Guild           | Guild                                         | 4     | Planned                            |
+| Guild Level     | Guild Renown                                  | 4     | Planned                            |
+| Guild Skill     | Guild Arts                                    | 4     | Planned                            |
+| Guild Emblem    | Guild Banner                                  | 4     | Planned                            |
+| Guild Storage   | Guild Vault                                   | 4     | Planned                            |
+| Guild Alliance  | Pacts                                         | 4     | Planned                            |
+| Guild Ranking   | Hall of Fame                                  | 5     | Planned                            |
+| Friend          | Friends                                       | 4     | Planned                            |
+| Marriage        | Promise of Two, looks and small comforts only | 7     | Planned                            |
+| Adoption        | Mentor and Ward                               | 7     | Planned                            |
+| Trade           | Trade                                         | 4     | Planned                            |
+| Zeny Currency   | Crowns                                        | 2     | Coins are kept, nothing to buy yet |
+| Player Vending  | Street Stalls                                 | 4     | Planned                            |
+| Buying Store    | Wanted Boards                                 | 4     | Planned                            |
+| Merchant Cart   | Pack Cart                                     | 5     | Planned                            |
+| Auction         | Harbor Auction                                | 4     | Planned                            |
+| Mail            | Gull Post                                     | 4     | Planned                            |
+| Chat Room       | Gathering Circles                             | 4     | Planned                            |
+| Private Message | Whispers                                      | 4     | Planned                            |
 
 ## 5. Guild and PvP events
 

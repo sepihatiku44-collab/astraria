@@ -16,7 +16,7 @@ const forbid = (files, patterns, message) => ({
 
 export default tseslint.config(
   {
-    ignores: ['**/dist', 'parked', 'playwright-report', 'test-results'],
+    ignores: ['**/dist', '**/dist-online', 'parked', 'playwright-report', 'test-results'],
   },
   js.configs.recommended,
   ...tseslint.configs.strict,

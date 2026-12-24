@@ -3,6 +3,7 @@ import { GEAR_SLOTS, type GearDefinition, type GearSlot, type WornGear } from '@
 import { useEffect, useState } from 'react';
 import type { GameHandle, MirrorClip } from '../game/create-game';
 import { PixelPicture } from './PixelPicture';
+import { TurnButtons } from './TurnButtons';
 
 interface Props {
   game: GameHandle;
@@ -41,24 +42,7 @@ export function GearPanel({ game, worn, earned, onClose }: Props) {
   return (
     <section className="wardrobe" role="dialog" aria-modal="true" aria-labelledby="gear-title">
       <div className="mirror">
-        <div className="row">
-          <button
-            type="button"
-            className="square"
-            aria-label="Turn left"
-            onClick={() => game.turnMirror(1)}
-          >
-            <Arrow />
-          </button>
-          <button
-            type="button"
-            className="square"
-            aria-label="Turn right"
-            onClick={() => game.turnMirror(-1)}
-          >
-            <Arrow right />
-          </button>
-        </div>
+        <TurnButtons game={game} />
         <div className="row" role="group" aria-label="Movement">
           {CLIPS.map(([id, name]) => (
             <button
@@ -158,13 +142,5 @@ function Item({ game, item, on }: { game: GameHandle; item: GearDefinition; on: 
         <small>{item.description}</small>
       </span>
     </button>
-  );
-}
-
-function Arrow({ right = false }: { right?: boolean }) {
-  return (
-    <svg viewBox="0 0 10 10" width="20" height="20" aria-hidden="true">
-      <path fill="currentColor" d={right ? 'M3 1h2l4 4-4 4H3l3-4z' : 'M7 1H5L1 5l4 4h2L4 5z'} />
-    </svg>
   );
 }

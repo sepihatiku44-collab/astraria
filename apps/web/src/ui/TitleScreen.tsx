@@ -3,11 +3,14 @@ import type { LoadState } from './use-game';
 
 interface Props {
   loadState: LoadState;
+  /** null = there is no server. */
+  onOnline: (() => void) | null;
   onPlay(): void;
   onSettings(): void;
 }
 
-export function TitleScreen({ loadState, onPlay, onSettings }: Props) {
+export function TitleScreen({ loadState, onOnline, onPlay, onSettings }: Props) {
+  const loading = loadState === 'loading';
   return (
     <main className="title">
       <h1>
@@ -22,8 +25,18 @@ export function TitleScreen({ loadState, onPlay, onSettings }: Props) {
         </div>
       ) : (
         <div className="start">
-          <button type="button" onClick={onPlay} disabled={loadState === 'loading'}>
-            {loadState === 'loading' ? 'Loading…' : 'Play'}
+          {onOnline && (
+            <button type="button" onClick={onOnline} disabled={loading}>
+              {loading ? 'Loading…' : 'Play online'}
+            </button>
+          )}
+          <button
+            type="button"
+            className={onOnline ? 'quiet' : undefined}
+            onClick={onPlay}
+            disabled={loading}
+          >
+            {onOnline ? 'Practice alone' : loading ? 'Loading…' : 'Play'}
           </button>
           <button type="button" className="quiet" onClick={onSettings}>
             Settings
@@ -35,7 +48,11 @@ export function TitleScreen({ loadState, onPlay, onSettings }: Props) {
           )}
         </div>
       )}
-      <p className="fine-print">Early prototype for one player. Nothing is saved yet.</p>
+      <p className="fine-print">
+        {onOnline
+          ? 'Early prototype. Only heroes who play online are saved.'
+          : 'Early prototype for one player. Nothing is saved yet.'}
+      </p>
     </main>
   );
 }

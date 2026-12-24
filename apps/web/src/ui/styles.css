@@ -202,6 +202,11 @@ button.square {
   padding: 4px 10px 4px 4px;
   background: var(--plate);
 }
+.vitals .head {
+  width: 57px;
+  height: 57px;
+  background: #0e0d20;
+}
 .vitals > div {
   display: grid;
   align-content: center;
@@ -940,7 +945,7 @@ button.act.interact .picture {
   width: min(100%, 420px);
   margin-block: auto;
 }
-.mirror .row:last-child {
+.mirror .row:last-child:not(:first-child) {
   justify-content: center;
   gap: 6px;
 }
@@ -949,6 +954,7 @@ button.act.interact .picture {
   padding: 4px clamp(6px, 1vw, 12px) 6px;
   font-size: clamp(15px, 1.7vw, 18px);
 }
+.wardrobe button[aria-checked='true']:not(.swatch),
 .wardrobe button[aria-pressed='true'] {
   border-color: #8a6a20;
   background: #ffe070;
@@ -1050,6 +1056,264 @@ button.item small {
 }
 button.item small {
   font-size: 13px;
+}
+
+/* Playing with others: signing in, heroes, chat */
+input {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid #6a66a8;
+  border-radius: 0;
+  background: #0e0d20;
+  color: #fff;
+  /* Smaller letters make Safari on a phone zoom in */
+  font:
+    17px system-ui,
+    sans-serif;
+  -webkit-user-select: text;
+  user-select: text;
+}
+input:focus-visible {
+  border-color: #ffe070;
+  outline: none;
+}
+input[aria-invalid='true'] {
+  border-color: #ff9080;
+}
+button.link {
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: #ffe070;
+  font:
+    700 15px system-ui,
+    sans-serif;
+  text-decoration: underline;
+}
+.center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: rgb(14 13 32 / 0.62);
+}
+.center p {
+  margin: 0;
+}
+.sign-in {
+  justify-items: stretch;
+  width: min(100%, 440px);
+  gap: 10px;
+}
+.sign-in header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sign-in h2 {
+  margin: 0;
+  font-family: var(--pixel-font);
+  font-size: 28px;
+  line-height: 1;
+}
+.sign-in label {
+  display: grid;
+  gap: 4px;
+}
+.sign-in button {
+  padding: 6px 18px 8px;
+  font-size: 19px;
+}
+.cards {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cards button.item {
+  padding-left: 14px;
+}
+.cards button.new {
+  border-style: dashed;
+  border-width: 2px;
+  border-color: #6a66a8;
+  background: none;
+  font-weight: 700;
+}
+.shelves p.warning {
+  color: #ffb0a0;
+  font-size: 15px;
+}
+.shelves p.warning:empty {
+  display: none;
+}
+.shelves .ask {
+  display: grid;
+  gap: 8px;
+}
+.create {
+  display: grid;
+  gap: 8px;
+}
+.create .name {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.create .name label {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  font-size: 15px;
+}
+.create .name input {
+  width: 100%;
+  min-width: 0;
+}
+.create button {
+  min-height: 44px;
+  padding: 4px 16px 6px;
+  font-size: 19px;
+}
+.create fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.create legend {
+  padding: 0 0 3px;
+  color: #ffe070;
+  font-size: 15px;
+  font-weight: 700;
+}
+.create .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.create .choices button.quiet {
+  padding: 4px 11px 6px;
+  border-bottom-width: 3px;
+  font:
+    15px system-ui,
+    sans-serif;
+}
+.create .choices button.swatch {
+  width: 44px;
+  padding: 0;
+  border: 3px solid #0e0d20;
+}
+.create .choices button.swatch[aria-checked='true'] {
+  border-color: #ffe070;
+  box-shadow: inset 0 0 0 2px #1d1b3a;
+}
+
+.chat {
+  position: absolute;
+  bottom: calc(var(--safe-bottom) + 190px);
+  left: var(--safe-left);
+  width: min(330px, 34vw);
+  font-size: 15px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.chat ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chat li {
+  overflow-wrap: anywhere;
+  text-shadow:
+    0 1px 2px #0e0d20,
+    0 0 3px #0e0d20;
+}
+.chat li b {
+  color: #ffe070;
+}
+.chat[data-open='true'] {
+  padding: 8px;
+  background: rgb(29 27 58 / 0.94);
+  pointer-events: auto;
+}
+.chat[data-open='true'] ol {
+  max-height: min(230px, 40vh);
+  margin-bottom: 8px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.chat li button {
+  min-height: 0;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: #8fe0ff;
+  font:
+    700 15px system-ui,
+    sans-serif;
+  text-decoration: underline;
+}
+.chat form,
+.chat .row {
+  display: flex;
+  gap: 6px;
+}
+.chat form input {
+  flex: 1;
+  min-width: 0;
+}
+.chat form button,
+.chat .row button {
+  min-height: 44px;
+  padding: 4px 12px 6px;
+  font-size: 17px;
+}
+/* The sticks and buttons are below, and the keyboard of the phone too */
+@media (pointer: coarse) {
+  .chat {
+    bottom: calc(var(--safe-bottom) + 56px);
+    left: calc(var(--safe-left) + 172px);
+    width: calc(100vw - 470px);
+    font-size: 13px;
+  }
+  .chat:not([data-open='true']) li:nth-last-child(n + 3) {
+    display: none;
+  }
+  .chat[data-open='true'] {
+    transform: translateX(-50%);
+    top: var(--safe-top);
+    bottom: auto;
+    left: 50%;
+    z-index: 1;
+    width: min(94vw, 560px);
+    font-size: 15px;
+  }
+  .chat[data-open='true'] ol {
+    max-height: 26vh;
+  }
+}
+@media (pointer: coarse) and (max-width: 600px) {
+  .chat:not([data-open='true']) {
+    bottom: calc(var(--safe-bottom) + 300px);
+    left: var(--safe-left);
+    width: 60vw;
+  }
+}
+.connection {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  margin: 0;
+  padding: 10px 18px 12px;
+  border-bottom: 3px solid #ff9080;
+  background: rgb(29 27 58 / 0.94);
+  font-size: 18px;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 
 @media (prefers-reduced-motion: reduce) {

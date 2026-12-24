@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --bypass-lock",
+    "build:online": "vite build --outDir dist-online --bypass-lock",
+    "preview:online": "vite preview --outDir dist-online --port 4174 --bypass-lock",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

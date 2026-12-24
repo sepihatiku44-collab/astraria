@@ -1,8 +1,9 @@
 # Aetheria Online
 
 Prototaip awal MMORPG fantasi chibi 2D/2.5D untuk pelayar web, di komputer dan telefon. Rancangan penuh
-ada dalam [GAME_DESIGN.md](GAME_DESIGN.md). Buat masa ini permainan ini **untuk seorang pemain sahaja dan
-tidak menyimpan kemajuan**.
+ada dalam [GAME_DESIGN.md](GAME_DESIGN.md). Anda boleh bermain **seorang diri tanpa pelayan** (tidak
+disimpan), atau **bersama pemain lain** melalui pelayan permainan. Pelayan itu belum ada di internet: buat
+masa ini ia berjalan di komputer sendiri sahaja.
 
 ## Pasang dan jalankan
 
@@ -16,6 +17,17 @@ npm run dev:web
 
 Buka <http://localhost:5173>. Untuk telefon pada Wi-Fi yang sama, buka alamat "Network" yang ditunjukkan
 di terminal.
+
+### Bermain bersama di komputer sendiri
+
+```sh
+cp .env.example .env
+npm run dev          # halaman dan pelayan serentak
+```
+
+Buka halaman dalam dua tetingkap, pilih **Play online** dan masuk dengan dua nama berbeza. Tanpa
+`SUPABASE_URL`, mana-mana nama ialah akaun ujian. Tanpa `DATABASE_URL`, watak hilang apabila pelayan
+dihentikan. Untuk akaun sebenar, baca [docs/online.md](docs/online.md).
 
 Versi akhir seperti yang akan diterbitkan:
 
@@ -36,6 +48,7 @@ npm run preview -w @aetheria/web   # http://localhost:4173
 | Minum teh  | Q atau R             | Butang cawan                      |
 | Beg        | B atau V             | Butang beg                        |
 | Gear       | C atau O             | Butang baju                       |
+| Berbual    | Enter                | Butang gelembung                  |
 | Berhenti   | Esc                  | Butang berhenti                   |
 
 Semua kekunci komputer boleh ditukar dalam Settings.
@@ -58,12 +71,22 @@ Semua kekunci komputer boleh ditukar dalam Settings.
 - Empat set dengan aura sendiri: Tidewarden, Dawnfeather, Emberwyrm dan Moonwhisper
 - Komputer, telefon landscape dan telefon menegak
 
+Dengan pelayan permainan:
+
+- Akaun, sehingga tiga watak setiap akaun, dan nama yang tidak boleh sama
+- Cipta watak: 4 muka, 6 rambut, 9 warna rambut, 6 warna kulit, 8 warna mata
+- Nampak pemain lain berjalan, melawan dan memakai gear, dengan nama di atas kepala
+- Pelayan yang menentukan pukulan, damage, EXP, syiling dan barang. EXP dikongsi antara yang membantu
+- Chat pada peta yang sama, dengan had kelajuan, tapisan kata kesat, sekat dan lapor
+- Simpanan kemajuan, dan sambung semula ke tempat yang sama apabila talian terputus
+
 ## Apa yang belum ada
 
 Semua ini hanya rancangan dalam GAME_DESIGN.md:
 
-- Phase 2: akaun, simpanan, pemain lain. Buat masa ini semua kemajuan hilang apabila halaman ditutup.
-  Pelayan dalam `apps/server` hanya ada semakan kesihatan
+- Pelayan di internet. Kod akaun Supabase dan pangkalan data sudah ada dan diuji di komputer sendiri,
+  tetapi belum disambung ke projek Supabase sebenar
+- Emote, dan alat untuk moderator membaca laporan
 - Phase 3 dan seterusnya: kelas lain, gear dengan stat, crafting, drill, dungeon, party, guild, pasaran
 
 Semua gambar dan bunyi asli dan dibuat oleh kod projek ini, tetapi ditanda "placeholder", bukan seni akhir.
@@ -80,6 +103,7 @@ npm run art        # lukis semula semua gambar, hanya jika anda mengubahnya
 ## Dokumen
 
 - [docs/architecture.md](docs/architecture.md): bagaimana kod dibahagikan
+- [docs/online.md](docs/online.md): pelayan, akaun, simpanan dan keselamatan
 - [docs/asset-pipeline.md](docs/asset-pipeline.md): bagaimana gambar dibuat dan cara menambah gear
 - [docs/feature-roadmap.md](docs/feature-roadmap.md): semua sistem yang dirancang, nama dan fasanya
 - [docs/test-plan.md](docs/test-plan.md): apa yang diuji dan keputusan terakhir

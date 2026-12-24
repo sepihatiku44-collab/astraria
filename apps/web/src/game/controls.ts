@@ -96,6 +96,7 @@ export function listenToKeyboard(
   const actionOf = (code: string) => ACTIONS.find((action) => keys()[action].includes(code));
   const onKeyDown = (event: KeyboardEvent) => {
     const action = actionOf(event.code);
+    if (event.target instanceof HTMLInputElement) return; // somebody writes
     if (!action || !isActive() || event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault(); // Space and arrows would scroll or press a focused button
     controls.press(action, event.code);

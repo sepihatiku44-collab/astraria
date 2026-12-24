@@ -4,13 +4,21 @@ import { DebugPanel } from './DebugPanel';
 import { PlayPage } from './PlayPage';
 import { SettingsMenu } from './SettingsMenu';
 import { TitleScreen } from './TitleScreen';
+import { OnlinePages } from './online/OnlinePages';
+import { readCloudConfig } from '../network/cloud-config';
 import { useGame } from './use-game';
 import { useHash } from './use-hash';
 
 const settings = createSettingsStore();
+/** Empty = this copy of the page has no server, and is for one player. */
+const serverUrl = import.meta.env.VITE_SERVER_URL;
+const connect = async () => {
+  const { connectOnline } = await import('../network/online');
+  return connectOnline(serverUrl ?? '', readCloudConfig(import.meta.env));
+};
 
 export function App() {
-  const [page, setPage] = useState<'title' | 'playing'>('title');
+  const [page, setPage] = useState<'title' | 'playing' | 'online'>('title');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const debug = useHash() === '#debug';
   const { containerRef, loadState, game } = useGame(settings);
@@ -29,6 +37,7 @@ export function App() {
       {page === 'title' && !settingsOpen && (
         <TitleScreen
           loadState={loadState}
+          onOnline={serverUrl ? () => setPage('online') : null}
           onPlay={() => {
             game?.play();
             setPage('playing');
@@ -46,6 +55,13 @@ export function App() {
             game.showTitle();
             setPage('title');
           }}
+        />
+      )}
+      {game && page === 'online' && (
+        <OnlinePages
+          {...{ game, connect, settings, settingsOpen }}
+          onSettings={setSettingsOpen}
+          onBack={() => setPage('title')}
         />
       )}
       {settingsOpen && (

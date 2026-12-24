@@ -56,6 +56,8 @@ export interface HudExtras {
   /** How many monsters were defeated in this visit. */
   defeated: number;
   toasts: HudToast[];
+  /** The head of the hero, as the address of a picture. */
+  portrait: string | null;
 }
 
 /** What the HUD shows. React reads it, and only the game writes it. */

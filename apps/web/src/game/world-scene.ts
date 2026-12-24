@@ -13,7 +13,7 @@ import {
   type Player,
   type Point,
 } from '@aetheria/game-rules';
-import type { Appearance, GearSlot } from '@aetheria/shared';
+import type { Appearance, GearSlot, WornGear } from '@aetheria/shared';
 import Phaser from 'phaser';
 import type { AudioEngine } from '../audio/audio-engine';
 import type { SettingsStore } from '../settings/settings-store';
@@ -121,10 +121,10 @@ export class WorldScene extends Phaser.Scene {
   private source: GameSource = new LocalGame(1);
   private readonly fixedStep = createFixedStep(STEPS_PER_SECOND, MAX_STEPS);
   readonly hud = createHudStore(
-    readHud(this.world, { talkTo: null, dialogue: null, defeated: 0, toasts: [] }),
+    readHud(this.world, { talkTo: null, dialogue: null, defeated: 0, toasts: [], portrait: null }),
   );
-  /** title: the town behind the menus. creating: a new hero in front of the camera. */
-  private mode: 'title' | 'creating' | 'playing' = 'title';
+  /** title: the town behind the menus. mirror: a hero in front of the camera. */
+  private mode: 'title' | 'mirror' | 'playing' = 'title';
   private paused = false;
   private debug = false;
   private dialogue: HudDialogue | null = null;
@@ -252,14 +252,13 @@ export class WorldScene extends Phaser.Scene {
     this.restart('title', newGame());
   }
 
-  /** A hero who is being made stands in front of the camera. null = back to the title. */
-  showNewHero(look: Appearance | null) {
-    if (!look) return this.showTitle();
-    if (this.mode !== 'creating') {
-      this.restart('creating', newGame());
+  /** A hero who is made or chosen stands in front of the camera. worn: null = the first clothes. */
+  showHero(look: Appearance, worn: WornGear | null) {
+    if (this.mode !== 'mirror') {
+      this.restart('mirror', newGame());
       this.mirror = { turn: DIRECTIONS.indexOf('s'), clip: 'idle', ms: 0 };
     }
-    this.world.player.look = look;
+    Object.assign(this.world.player, { look, worn: worn ?? this.world.content.startGear });
     this.heroView?.setLook(look);
   }
 
@@ -270,7 +269,7 @@ export class WorldScene extends Phaser.Scene {
     plate?.say(text);
   }
 
-  private restart(mode: 'title' | 'creating' | 'playing', source: GameSource) {
+  private restart(mode: 'title' | 'mirror' | 'playing', source: GameSource) {
     this.mode = mode;
     this.source = source;
     this.heroView?.setLook(this.world.player.look);
@@ -892,6 +891,7 @@ export class WorldScene extends Phaser.Scene {
     const talkTo = near ? (npcs.find(({ id }) => id === near.npcId)?.name ?? null) : null;
     const { dialogue, defeated } = this;
     const toasts = this.toasts.map(({ id, kind, text }) => ({ id, kind, text }));
-    this.hud.set(readHud(this.world, { talkTo, dialogue, defeated, toasts }));
+    const portrait = this.heroView?.drawPortrait() ?? null;
+    this.hud.set(readHud(this.world, { talkTo, dialogue, defeated, toasts, portrait }));
   }
 }

@@ -1,4 +1,4 @@
-import type { Appearance, GearSlot } from '@aetheria/shared';
+import type { Appearance, GearSlot, WornGear } from '@aetheria/shared';
 import Phaser from 'phaser';
 import { AudioEngine } from '../audio/audio-engine';
 import type { Action } from '../settings/settings';
@@ -15,8 +15,8 @@ export type { GameSource, MirrorClip };
 export interface GameHandle {
   /** Goes into the world of a server, or into a new one on this device. */
   play(source?: GameSource): void;
-  /** A hero who is being made. null = none any more. */
-  showNewHero(look: Appearance | null): void;
+  /** A hero in front of the camera, who is made or chosen. worn: null = the first clothes. */
+  showHero(look: Appearance, worn: WornGear | null): void;
   /** What somebody said, over their head. */
   say(playerId: string, text: string): void;
   /** The player has read what someone said. agreed = accepts the quest, or takes the reward. */
@@ -110,7 +110,7 @@ export function createGame(parent: HTMLElement, options: GameOptions): GameHandl
 
   return {
     play: (source) => scene.play(source),
-    showNewHero: (look) => scene.showNewHero(look),
+    showHero: (look, worn) => scene.showHero(look, worn),
     say: (playerId, text) => scene.say(playerId, text),
     endDialogue: (agreed) => scene.endDialogue(agreed),
     showTitle: () => scene.showTitle(),

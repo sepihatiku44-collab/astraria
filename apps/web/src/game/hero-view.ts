@@ -12,6 +12,12 @@ import { Ghosts } from './ghosts';
 import { hasGear, layerFrame, layerTexture, loadGear } from './pictures';
 
 const SHADOW_SCALE = 0.95;
+/** Weapons and capes would hide the face. */
+const IN_PORTRAIT = new Set([
+  ...['hair-back', 'body', 'clothes', 'costume', 'face', 'hair', 'head-back', 'headgear'],
+]);
+/** feet = how far below the top of the picture they would be. */
+const PORTRAIT = { size: 38, feet: 62 };
 const PARTS: Record<string, FigurePart> = {
   ...{ body: 'body', face: 'face', hair: 'hair', 'hair-back': 'hair' },
 };
@@ -37,6 +43,7 @@ export class HeroView {
   /** What is wanted, and what is shown. They differ while pictures are loading. */
   private wanted: WornGear | null = null;
   private shown: WornGear | null = null;
+  private portrait: string | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -112,6 +119,7 @@ export class HeroView {
   private wear(worn: WornGear) {
     this.shown = worn;
     this.undress();
+    this.portrait = null;
     this.layers = layersOf(heroRig, this.look, worn, gear).flatMap(({ layer, sprite, gearId }) => {
       const atlas = layerTexture(sprite);
       // Most gear has nothing behind the body, and pictures can fail to load
@@ -147,6 +155,29 @@ export class HeroView {
     const [px, py] = [Math.round(x), Math.round(y)];
     this.figure.setPosition(px, py).setDepth(standingDepth(y));
     this.shadow.setPosition(px, py);
+  }
+
+  /** The head from the front as the address of a picture, or null while it is loading. */
+  drawPortrait(): string | null {
+    if (this.portrait !== null || this.layers.length === 0 || this.loading) return this.portrait;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = PORTRAIT.size;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    for (const { layer, sprite } of layersOf(heroRig, this.look, this.wanted ?? {}, gear)) {
+      const shown = this.layers.find((entry) => entry.sprite === sprite);
+      if (!shown || !IN_PORTRAIT.has(layer)) continue;
+      const frame = this.scene.textures.getFrame(shown.texture, `${sprite}-idle-s_0`);
+      const { cutX, cutY, cutWidth, cutHeight, x, y, realWidth, realHeight } = frame;
+      context.drawImage(
+        frame.source.image as CanvasImageSource,
+        ...([cutX, cutY, cutWidth, cutHeight] as const),
+        Math.round(x - realWidth * heroRig.pivot.x + PORTRAIT.size / 2),
+        Math.round(y - realHeight * heroRig.pivot.y + PORTRAIT.feet),
+        ...([cutWidth, cutHeight] as const),
+      );
+    }
+    return (this.portrait = canvas.toDataURL());
   }
 
   /** true while the pictures of new gear are on their way. */
