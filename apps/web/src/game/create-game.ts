@@ -1,19 +1,39 @@
 import Phaser from 'phaser';
-import { FoundationScene, type FoundationSceneOptions, type SceneMode } from './foundation-scene';
+import { Controls, listenToKeyboard, type Action } from './controls';
+import type { HudStore } from './hud-store';
 import { computeViewport } from './viewport';
+import { WorldScene, type GameStatus } from './world-scene';
 
 /** The only way React talks to the game. No Phaser types leave this folder. */
 export interface GameHandle {
-  setMode(mode: SceneMode): void;
+  /** Starts a fresh run. The player can act. */
+  play(): void;
+  /** Shows the meadow behind the title. */
+  showTitle(): void;
   setPaused(paused: boolean): void;
-  getStatus(): { cameraX: number; width: number; height: number; fps: number };
+  /** Stops everything, also drawing. For when the game cannot be seen. */
+  setHidden(hidden: boolean): void;
+  /** Touch buttons. source names the finger or button that holds the action. */
+  press(action: Action, source: string): void;
+  release(action: Action, source: string): void;
+  respawn(): void;
+  setDebug(debug: boolean): void;
+  readStatus(): GameStatus & { width: number; height: number; fps: number };
+  hud: HudStore;
   destroy(): void;
 }
 
-export function createGame(parent: HTMLElement, options: FoundationSceneOptions): GameHandle {
+export interface GameOptions {
+  reducedMotion: boolean;
+  onReady(): void;
+  onError(): void;
+}
+
+export function createGame(parent: HTMLElement, options: GameOptions): GameHandle {
   const measure = () =>
     computeViewport(parent.clientWidth, parent.clientHeight, window.devicePixelRatio || 1);
-  const scene = new FoundationScene(options);
+  const controls = new Controls();
+  const scene = new WorldScene({ ...options, controls });
   const first = measure();
 
   const game = new Phaser.Game({
@@ -27,7 +47,8 @@ export function createGame(parent: HTMLElement, options: FoundationSceneOptions)
     backgroundColor: '#1f3f78',
     banner: false,
     audio: { noAudio: true }, // sound arrives in Phase 2
-    input: { activePointers: 2 },
+    // Keys and touch buttons go through Controls, so Phaser does not listen to anything
+    input: { keyboard: false, mouse: false, touch: false, gamepad: false },
     scene,
   });
 
@@ -40,21 +61,34 @@ export function createGame(parent: HTMLElement, options: FoundationSceneOptions)
   };
   const observer = new ResizeObserver(resize);
   observer.observe(parent);
+  const stopKeyboard = listenToKeyboard(controls, () => scene.canControl());
 
   return {
-    setMode: (mode) => scene.setMode(mode),
-    setPaused: (paused) => (paused ? game.pause() : game.resume()),
-    getStatus: () => ({
-      cameraX: scene.getCameraX(),
+    play: () => scene.restart(true),
+    showTitle: () => scene.restart(false),
+    setPaused: (paused) => scene.setPaused(paused),
+    setHidden: (hidden) => {
+      controls.releaseAll();
+      if (hidden) game.pause();
+      else game.resume();
+    },
+    press: (action, source) => {
+      if (scene.canControl()) controls.press(action, source);
+    },
+    release: (action, source) => controls.release(action, source),
+    respawn: () => controls.respawn(),
+    setDebug: (debug) => scene.setDebug(debug),
+    readStatus: () => ({
+      ...scene.takeStatus(),
       width: game.scale.width,
       height: game.scale.height,
       fps: game.loop.actualFps,
     }),
+    hud: scene.hud,
     destroy: () => {
+      stopKeyboard();
       observer.disconnect();
       game.destroy(true);
     },
   };
 }
-
-export type { SceneMode };

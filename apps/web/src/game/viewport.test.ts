@@ -7,6 +7,7 @@ const SCREENS: [name: string, width: number, height: number, ratio: number][] = 
   ['1280 x 720 window', 1280, 720, 1],
   ['ultrawide monitor', 3440, 1440, 1],
   ['iPhone landscape', 844, 390, 3],
+  ['iPhone landscape in Safari', 750, 340, 3],
   ['small iPhone landscape', 667, 375, 2],
   ['Android landscape', 915, 412, 2.625],
   ['iPad landscape', 1180, 820, 2],
@@ -32,6 +33,11 @@ describe('computeViewport', () => {
   it('uses whole device pixels on an iPhone', () => {
     const { cssZoom } = computeViewport(844, 390, 3);
     expect(cssZoom * 3).toBe(4);
+  });
+
+  it('prefers a bigger picture over whole pixels on a dense screen', () => {
+    expect(computeViewport(750, 340, 3).height).toBe(BASE_HEIGHT);
+    expect(computeViewport(1280, 720, 1)).toMatchObject({ height: 360, cssZoom: 2 });
   });
 
   it('survives a hidden, zero-size screen', () => {

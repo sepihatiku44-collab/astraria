@@ -27,6 +27,12 @@ export function buildTerrain(map: MapDefinition): TerrainTile[] {
           assetId = `ground-fill-${mix === 4 ? 2 : mix % 2}`;
         }
         tiles.push({ x, y, assetId });
+        // The open sides of steps
+        const part = solidAt(x, y - size) ? 'edge' : 'corner';
+        if (x > 0 && !solidAt(x - size, y)) tiles.push({ x, y, assetId: `ground-${part}-left` });
+        if (x + size < map.width && !solidAt(x + size, y)) {
+          tiles.push({ x, y, assetId: `ground-${part}-right` });
+        }
       }
     }
   }

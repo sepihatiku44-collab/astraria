@@ -4,6 +4,8 @@ export const BASE_HEIGHT = 270;
 
 /** Whole-number zoom may show at most this much more than the base view. */
 const MAX_EXTRA_VIEW = 1.35;
+/** On dense phone screens uneven pixels are too small to see, and a bigger picture helps more. */
+const MAX_EXTRA_VIEW_DENSE = 1.1;
 
 export interface Viewport {
   /** Logical pixels to draw. */
@@ -28,7 +30,8 @@ export function computeViewport(
   const deviceHeight = Math.max(1, cssHeight * devicePixelRatio);
   const exact = Math.min(deviceWidth / BASE_WIDTH, deviceHeight / BASE_HEIGHT);
   const whole = Math.floor(exact);
-  const zoom = whole >= 1 && exact / whole <= MAX_EXTRA_VIEW ? whole : exact;
+  const maxExtra = devicePixelRatio >= 2 ? MAX_EXTRA_VIEW_DENSE : MAX_EXTRA_VIEW;
+  const zoom = whole >= 1 && exact / whole <= maxExtra ? whole : exact;
   // The margin stops 480.0000001 from becoming 481
   const cover = (size: number) => Math.ceil(size / zoom - 1e-6);
   return {

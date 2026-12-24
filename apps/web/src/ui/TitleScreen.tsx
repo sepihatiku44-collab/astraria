@@ -1,11 +1,12 @@
+import { canUseFullscreen, toggleFullscreen } from './fullscreen';
 import type { LoadState } from './use-game';
 
 interface Props {
   loadState: LoadState;
-  onStart(): void;
+  onPlay(): void;
 }
 
-export function TitleScreen({ loadState, onStart }: Props) {
+export function TitleScreen({ loadState, onPlay }: Props) {
   return (
     <main className="title">
       <h1>
@@ -19,11 +20,18 @@ export function TitleScreen({ loadState, onStart }: Props) {
           </button>
         </div>
       ) : (
-        <button type="button" onClick={onStart} disabled={loadState === 'loading'}>
-          {loadState === 'loading' ? 'Loading…' : 'Open test scene'}
-        </button>
+        <div className="row">
+          <button type="button" onClick={onPlay} disabled={loadState === 'loading'}>
+            {loadState === 'loading' ? 'Loading…' : 'Play'}
+          </button>
+          {canUseFullscreen() && (
+            <button type="button" className="quiet" onClick={() => void toggleFullscreen()}>
+              Full screen
+            </button>
+          )}
+        </div>
       )}
-      <p className="note">Phase 0: foundation build. No character or combat yet.</p>
+      <p className="note">Early test build. You play alone and nothing is saved.</p>
     </main>
   );
 }
