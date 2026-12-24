@@ -18,8 +18,8 @@ const COYOTE_MS = 90; // may still jump just after walking off an edge
 const JUMP_BUFFER_MS = 120; // a jump pressed just before landing still counts
 const ATTACK_BUFFER_MS = 220; // so does an attack or skill pressed during the previous attack
 const COMBO_GRACE_MS = 260; // the chain continues this long after an attack has ended
-/** Letting go of jump early makes a shorter jump. */
-const SHORT_JUMP_FACTOR = 0.45;
+/** Letting go of jump early makes a shorter jump. The shortest one still clears a 32 pixel step. */
+const SHORT_JUMP_FACTOR = 0.72;
 
 export const HURT_INVULNERABLE_MS = 900;
 export const RESPAWN_INVULNERABLE_MS = 1500;
@@ -70,6 +70,8 @@ export interface Player {
   bufferedSkill: number;
   jumpBufferMs: number;
   coyoteMs: number;
+  /** Jumps left before the player must land. */
+  airJumpsLeft: number;
   /** True while a jump can still be cut short. */
   rising: boolean;
   hurtMs: number;
@@ -101,7 +103,8 @@ export function createPlayer(kit: PlayerKit, spawn: { x: number; y: number }): P
     skillBufferMs: 0,
     bufferedSkill: 0,
     jumpBufferMs: 0,
-    coyoteMs: 0,
+    coyoteMs: COYOTE_MS, // starts on the ground
+    airJumpsLeft: kit.definition.movement.airJumps,
     rising: false,
     hurtMs: 0,
     invulnerableMs: 0,
@@ -157,6 +160,7 @@ export function stepPlayer(
   if (player.body.grounded) {
     player.rising = false;
     player.coyoteMs = COYOTE_MS;
+    player.airJumpsLeft = movement.airJumps;
     if (!wasGrounded) emit({ type: 'landed', actorId: player.id });
   }
   return strikes;
@@ -244,15 +248,20 @@ function jump(
   emit: Emit,
 ): boolean {
   const { body } = player;
+  const { movement } = kit.definition;
   const wantsDown = input.down && body.grounded;
   if (wantsDown && dropThrough(body, terrain)) {
     player.coyoteMs = 0;
-  } else if (player.coyoteMs > 0 && !wantsDown) {
-    body.vy = -kit.definition.movement.jumpSpeed;
+  } else if (!wantsDown && (player.coyoteMs > 0 || player.airJumpsLeft > 0)) {
+    const inAir = player.coyoteMs <= 0;
+    if (inAir) player.airJumpsLeft--;
+    body.vy = -(inAir ? movement.airJumpSpeed : movement.jumpSpeed);
+    // A second jump may also turn the player around at once
+    if (inAir && input.moveX !== 0) body.vx = input.moveX * movement.runSpeed;
     body.grounded = false;
     player.rising = true;
     player.coyoteMs = 0;
-    emit({ type: 'jumped', actorId: player.id });
+    emit({ type: 'jumped', actorId: player.id, inAir });
   } else {
     return false;
   }
@@ -325,6 +334,6 @@ export function hurtPlayer(player: Player, hit: IncomingHit, emit: Emit) {
 export const canRespawn = (player: Player) =>
   player.state === 'defeated' && player.stateMs >= RESPAWN_DELAY_MS;
 
-/** Highest point of a full jump, in logical pixels. Used to check that maps can be played. */
+/** Highest point of one full jump from the ground, in logical pixels. Used to check that maps can be played. */
 export const jumpHeight = (kit: Pick<PlayerKit, 'definition'>) =>
   kit.definition.movement.jumpSpeed ** 2 / (2 * GRAVITY);

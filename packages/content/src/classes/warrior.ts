@@ -19,6 +19,8 @@ export const warrior: ClassDefinition = {
     friction: 1300,
     airAcceleration: 700,
     jumpSpeed: 375,
+    airJumps: 1,
+    airJumpSpeed: 340,
   },
   combo: [
     {

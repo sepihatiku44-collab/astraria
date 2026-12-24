@@ -48,6 +48,9 @@ export const movementDefinitionSchema = z.strictObject({
   friction: speed,
   airAcceleration: speed,
   jumpSpeed: speed,
+  /** How many more jumps are possible in the air. 1 = double jump. */
+  airJumps: z.int().min(0).max(3),
+  airJumpSpeed: speed,
 });
 
 /** A playable class at level 1. Growth per level arrives with characters in Phase 3. */

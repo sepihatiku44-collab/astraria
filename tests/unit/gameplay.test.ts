@@ -108,8 +108,37 @@ describe('movement', () => {
       return GROUND - top;
     };
     expect(highest(60)).toBeCloseTo(jumpHeight({ definition: warrior }), 0);
-    expect(highest(4)).toBeLessThan(highest(60) * 0.6);
-    expect(highest(4)).toBeGreaterThan(16); // still clears one tile
+    expect(highest(4)).toBeLessThan(highest(60) * 0.75);
+    expect(highest(1)).toBeGreaterThan(36); // the quickest tap still clears a step of two tiles
+  });
+
+  it('jumps a second time in the air, but not a third time', () => {
+    const world = arena({}, { enemySpawnGroups: [] });
+    let highest = GROUND;
+    // Presses again and again until the player is back on the ground
+    const events = play(world, 1.2, ({ player }, step) => {
+      highest = Math.min(highest, player.body.y);
+      return { jump: step % 20 === 0 && step < 60, jumpHeld: true };
+    });
+    expect(ofType(events, 'jumped').map(({ inAir }) => inAir)).toEqual([false, true]);
+    expect(GROUND - highest).toBeGreaterThan(jumpHeight({ definition: warrior }) + 24);
+
+    const next = play(world, 0.6, (_world, step) => ({ jump: step === 0 || step === 20 }));
+    expect(ofType(next, 'jumped')).toHaveLength(2); // landing gives the second jump back
+  });
+
+  it('gives the second jump after walking off an edge too', () => {
+    const map = {
+      solids: [
+        { x: 0, y: 320, width: 240, height: 192 },
+        { x: 240, y: GROUND, width: 560, height: 64 },
+      ],
+      spawnPoints: [{ id: 'start', x: 200, y: 320 }],
+      enemySpawnGroups: [],
+    };
+    const world = arena({}, map);
+    const events = play(world, 0.9, (_world, step) => ({ moveX: 1, jump: step >= 40 }));
+    expect(ofType(events, 'jumped').map(({ inAir }) => inAir)).toEqual([true]);
   });
 
   it('forgives a jump just after an edge and just before landing', () => {
@@ -358,6 +387,22 @@ describe('Sunleaf Meadow', () => {
     expect(world.player.body.x).toBeGreaterThan(sunleafMeadow.width - 20);
     play(world, 40, runner(-1));
     expect(world.player.body.x).toBeLessThan(20);
+  });
+
+  it('needs only quick taps on the jump button to get over every step', () => {
+    const calm = { ...content, enemies: [{ ...mossling, attack: tame }] };
+    for (const airJumps of [0, 1]) {
+      const movement = { ...warrior.movement, airJumps };
+      const world = createWorld({ ...calm, playerClass: { ...warrior, movement } });
+      play(world, 40, ({ player }) => ({
+        moveX: 1,
+        jump: player.body.vx === 0 && player.body.grounded,
+        jumpHeld: false,
+      }));
+      expect(world.player.body.x, `${airJumps} air jumps`).toBeGreaterThan(
+        sunleafMeadow.width - 20,
+      );
+    }
   });
 
   it('keeps enemies away from the start', () => {

@@ -15,7 +15,7 @@ type EventBody =
     }
   | { type: 'attack-started'; actorId: string; attackId: string }
   | { type: 'skill-refused'; skillId: string; reason: 'cooldown' | 'mp' }
-  | { type: 'jumped'; actorId: string }
+  | { type: 'jumped'; actorId: string; inAir: boolean }
   | { type: 'landed'; actorId: string }
   | { type: 'enemy-noticed'; enemyId: string }
   | { type: 'enemy-spawned'; enemyId: string }
