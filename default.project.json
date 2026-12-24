@@ -1,0 +1,6 @@
+{"name":"Astraria","tree":{"$className":"DataModel",
+"Players":{"$properties":{"CharacterAutoLoads":false}},
+"StarterGui":{"$properties":{"ScreenOrientation":"LandscapeSensor"}},
+"ReplicatedStorage":{"Astraria":{"$path":"src/shared"}},
+"ServerScriptService":{"Astraria":{"$path":"src/server"}},
+"StarterPlayer":{"$properties":{"EnableMouseLockOption":false},"StarterPlayerScripts":{"Astraria":{"$path":"src/client"}}}}}
