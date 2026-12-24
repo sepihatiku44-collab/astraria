@@ -34,6 +34,31 @@ export const gear: readonly GearDefinition[] = [
   item('tide-greaves', 'boots', 'Tidewarden Greaves', 'For standing where others are washed away.'),
   item('sea-cape', 'accessory-1', 'Sea Cape', 'Short enough to climb a mast.'),
   item('tidewarden-cloak', 'accessory-1', 'Tidewarden Cloak', 'Long, heavy, and proud of it.'),
+  item('dawnquill', 'weapon', 'Dawnfeather Quill', 'It writes only one word: morning.'),
+  item('dawn-mirror', 'offhand', 'Dawnfeather Mirror', 'It shows the sun, even at night.'),
+  item('dawn-diadem', 'head', 'Dawnfeather Diadem', 'The wings beat when you laugh.', {
+    pressesHair: true,
+  }),
+  item('dawn-raiment', 'body', 'Dawnfeather Raiment', 'Woven from the first light of spring.'),
+  item('dawn-gloves', 'gloves', 'Dawnfeather Gloves', 'So white that you fear to touch anything.'),
+  item('dawn-boots', 'boots', 'Dawnfeather Boots', 'They leave no prints in the dew.'),
+  item('dawn-mantle', 'accessory-1', 'Dawnfeather Mantle', 'It smells of warm bread.'),
+  item('emberfang', 'weapon', 'Emberwyrm Fang', 'Older than the mountain, and just as warm.'),
+  item('ember-ward', 'offhand', 'Emberwyrm Ward', 'One scale. The wyrm did not miss it.'),
+  item('ember-horns', 'head', 'Emberwyrm Horns', 'Mind the door frames.', { pressesHair: true }),
+  item('ember-scale', 'body', 'Emberwyrm Scale', 'It has never been cold in winter.'),
+  item('ember-claws', 'gloves', 'Emberwyrm Claws', 'Good for chestnuts, bad for letters.'),
+  item('ember-treads', 'boots', 'Emberwyrm Treads', 'Snow gets out of their way.'),
+  item('ember-cloak', 'accessory-1', 'Emberwyrm Cloak', 'Burnt at the edge, on purpose.'),
+  item('moonsickle', 'weapon', 'Moonwhisper Sickle', 'It waxes and wanes with the real one.'),
+  item('moon-disc', 'offhand', 'Moonwhisper Disc', 'Hold it to your ear and hear the tide.'),
+  item('moon-hood', 'head', 'Moonwhisper Hood', 'The ears are only for show. Probably.', {
+    pressesHair: true,
+  }),
+  item('moon-gown', 'body', 'Moonwhisper Gown', 'Every star on it has a name.'),
+  item('moon-gloves', 'gloves', 'Moonwhisper Gloves', 'For picking flowers that open at night.'),
+  item('moon-slippers', 'boots', 'Moonwhisper Slippers', 'Cats approve of them.'),
+  item('moon-shawl', 'accessory-1', 'Moonwhisper Shawl', 'Light as a yawn.'),
   item('lantern-robe', 'costume', 'Lantern Robe', 'For the night when all the wells are lit.', {
     hides: ['body', 'gloves', 'accessory-1'],
   }),
@@ -46,6 +71,30 @@ export const gearSets: readonly GearSet[] = [
     pieces: [
       ...['tidebreaker', 'tide-shield', 'tide-helm', 'tidewarden-plate'],
       ...['tide-gauntlets', 'tide-greaves', 'tidewarden-cloak'],
+    ],
+  },
+  {
+    id: 'dawnfeather',
+    name: 'Dawnfeather',
+    pieces: [
+      ...['dawnquill', 'dawn-mirror', 'dawn-diadem', 'dawn-raiment'],
+      ...['dawn-gloves', 'dawn-boots', 'dawn-mantle'],
+    ],
+  },
+  {
+    id: 'emberwyrm',
+    name: 'Emberwyrm',
+    pieces: [
+      ...['emberfang', 'ember-ward', 'ember-horns', 'ember-scale'],
+      ...['ember-claws', 'ember-treads', 'ember-cloak'],
+    ],
+  },
+  {
+    id: 'moonwhisper',
+    name: 'Moonwhisper',
+    pieces: [
+      ...['moonsickle', 'moon-disc', 'moon-hood', 'moon-gown'],
+      ...['moon-gloves', 'moon-slippers', 'moon-shawl'],
     ],
   },
 ];

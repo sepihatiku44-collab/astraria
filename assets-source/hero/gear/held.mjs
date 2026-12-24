@@ -1,5 +1,25 @@
 // What is held: weapons in the right hand, shields on the left arm.
-import { blade, darkLeather, glow, gold, leather, navy, steel, teal, wood } from '../materials.mjs';
+import {
+  amber,
+  blade,
+  char,
+  coral,
+  darkLeather,
+  glow,
+  gold,
+  leather,
+  magma,
+  moonlight,
+  navy,
+  night,
+  scarlet,
+  silver,
+  snow,
+  steel,
+  teal,
+  violet,
+  wood,
+} from '../materials.mjs';
 
 /** A point from the hand along the weapon. */
 function along({ hand, aim, rise }, far) {
@@ -23,7 +43,7 @@ function outline(rig, points) {
 }
 
 const sword =
-  ({ length, wide, guard, grip, mat, gem, rune }) =>
+  ({ length, wide, guard, grip, mat, gem, rune, wings, teeth }) =>
   (rig) => {
     const { right } = rig.pose;
     rig.add(
@@ -40,6 +60,18 @@ const sword =
           [3.4, -wide],
         ]);
         if (edge) {
+          for (const far of teeth ? [9, 16, 23] : []) {
+            for (const side of [1, -1])
+              painter.shape(
+                outline(rig, [
+                  [far - 3, side * wide * 0.8],
+                  [far + 3.6, side * (wide + 3)],
+                  [far + 3, side * wide * 0.8],
+                ]),
+                mat,
+                { bevel: 1 },
+              );
+          }
           painter.shape(edge, mat, { bevel: wide * 0.9 });
           if (rune)
             painter.shape(
@@ -57,6 +89,19 @@ const sword =
             [3.4, -guard],
           ]);
           painter.limb(p, q, 1.5, 1.5, gold);
+          for (const side of wings ? [1, -1] : []) {
+            for (const [out, up] of [
+              [guard + 4, 9],
+              [guard + 3, 5],
+            ]) {
+              const feather = outline(rig, [
+                [3, side * 1.4],
+                [4, side * guard],
+                [3.4 + up, side * out],
+              ]);
+              painter.strand(feather, [1.6, 1.8, 0.4], wings);
+            }
+          }
         }
         if (gem) rig.ball(along(right, 3.4), 1.6, 1.6, gem, { shadow: false });
       },
@@ -73,26 +118,48 @@ export const tidebreaker = sword({
   gem: glow,
   rune: glow,
 });
+export const dawnquill = sword({
+  ...{ length: 34, wide: 2.5, guard: 4, grip: 5, mat: blade, gem: amber, rune: amber, wings: snow },
+});
+export const emberfang = sword({
+  ...{
+    length: 34,
+    wide: 3.6,
+    guard: 6.4,
+    grip: 6,
+    mat: char,
+    gem: magma,
+    rune: magma,
+    teeth: true,
+  },
+});
 
 /** A staff with a lantern of Lumen in a golden crescent. */
-export function wellStaff(rig) {
-  const right = { ...rig.pose.right };
-  // Held upright while standing
-  if (right.rise < -0.3) right.rise = 1.25;
-  rig.add(
-    along(right, 6),
-    () => {
-      rig.limb(along(right, -14), along(right, 20), 1.3, 1.3, wood);
-      rig.limb(along(right, 16), along(right, 18), 1.9, 1.9, gold);
-      const center = rig.at(along(right, 25));
-      rig.painter.oval(center, 6, 6, 0, gold, {
-        cut: (u, v) => Math.hypot(u * 1.25, (v + 0.3) * 1.25) < 0.9,
-      });
-      rig.painter.oval([center[0], center[1] - 0.8], 3, 3.4, 0, glow);
-    },
-    { extra: 1.4, layer: 'auto' },
-  );
-}
+const staff =
+  ({ stick, metal, light, moon }) =>
+  (rig) => {
+    const right = { ...rig.pose.right };
+    // Held upright while standing
+    if (right.rise < -0.3) Object.assign(right, { rise: 1.25, aim: 1.3 });
+    rig.add(
+      along(right, 6),
+      () => {
+        rig.limb(along(right, -14), along(right, 20), 1.3, 1.3, stick);
+        rig.limb(along(right, 16), along(right, 18), 1.9, 1.9, metal);
+        const center = rig.at(along(right, 25));
+        rig.painter.oval(center, moon ? 8.4 : 6, moon ? 8.4 : 6, 0, metal, {
+          cut: (u, v) =>
+            moon
+              ? Math.hypot(u - 0.42, v + 0.14) < 0.74
+              : Math.hypot(u * 1.25, (v + 0.3) * 1.25) < 0.9,
+        });
+        rig.painter.oval([center[0] + (moon ? 2.6 : 0), center[1] - 0.8], 3, 3.4, 0, light);
+      },
+      { extra: 1.4, layer: 'auto' },
+    );
+  };
+export const wellStaff = staff({ stick: wood, metal: gold, light: glow });
+export const moonsickle = staff({ stick: night, metal: silver, light: moonlight, moon: true });
 
 /** Shields look outwards from the left arm. */
 function shield(rig, { wide, high, draw }) {
@@ -107,61 +174,79 @@ function shield(rig, { wide, high, draw }) {
     },
   );
 }
-export const sunBuckler = (rig) =>
-  shield(rig, {
-    ...{ wide: 7, high: 7.4 },
-    draw([x, y], wide, high, front) {
-      const { painter } = rig;
-      painter.oval([x, y], wide + 0.9, high + 0.9, 0, gold);
-      painter.oval([x, y], wide, high, 0, front ? teal : leather, { shadow: false });
-      if (!front || wide < 3) return;
-      // Eight rays around a golden sun
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        const ray = (far) => [x + Math.cos(a) * wide * far, y + Math.sin(a) * high * far];
-        painter.limb(ray(0.3), ray(0.78), 0.9, 0.5, gold, { shadow: false });
-      }
-      painter.oval([x, y], wide * 0.4, high * 0.4, 0, gold);
-    },
-  });
-export const tideShield = (rig) =>
-  shield(rig, {
-    ...{ wide: 8.4, high: 12.4 },
-    draw([x, y], wide, high, front) {
-      const { painter } = rig;
-      const kite = (w, h) =>
-        [
-          [-1, -0.74],
-          [-0.5, -0.94],
-          [0, -1],
-          [0.5, -0.94],
-          [1, -0.74],
-          [0.94, 0.05],
-          [0.5, 0.66],
-          [0, 1],
-          [-0.5, 0.66],
-          [-0.94, 0.05],
-        ].map(([u, v]) => [x + u * w, y + v * h]);
-      painter.shape(kite(wide + 1.2, high + 1.2), front ? steel : gold, { bevel: 2 });
-      painter.shape(kite(wide - 0.6, high - 0.8), front ? navy : darkLeather, {
-        bevel: 3,
-        shadow: false,
-      });
-      if (!front || wide < 3.4) return;
-      painter.limb([x, y - high * 0.8], [x, y + high * 0.76], 0.8, 0.6, gold, { shadow: false });
-      painter.strand(
-        [
-          [x - wide * 0.7, y - 1],
-          [x - wide * 0.3, y - 4],
-          [x, y - 1],
-          [x + wide * 0.35, y + 1.6],
-          [x + wide * 0.75, y - 2],
-        ],
-        [0.8, 0.9, 0.8],
-        gold,
-        { shadow: false },
-      );
-      painter.oval([x, y - 1], wide * 0.34, 3, 0, gold);
-      painter.oval([x, y - 1], wide * 0.2, 1.8, 0, glow, { shadow: false });
-    },
-  });
+const roundShield =
+  ({ size, field, back, metal, gem }) =>
+  (rig) =>
+    shield(rig, {
+      ...{ wide: size, high: size + 0.4 },
+      draw([x, y], wide, high, front) {
+        const { painter } = rig;
+        painter.oval([x, y], wide + 0.9, high + 0.9, 0, metal);
+        painter.oval([x, y], wide, high, 0, front ? field : back, { shadow: false });
+        if (!front || wide < 3) return;
+        // Eight rays around a golden sun
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const ray = (far) => [x + Math.cos(a) * wide * far, y + Math.sin(a) * high * far];
+          painter.limb(ray(0.3), ray(0.78), 0.9, 0.5, metal, { shadow: false });
+        }
+        painter.oval([x, y], wide * 0.4, high * 0.4, 0, metal);
+        if (gem) painter.oval([x, y], wide * 0.24, high * 0.24, 0, gem, { shadow: false });
+      },
+    });
+export const sunBuckler = roundShield({ size: 7, field: teal, back: leather, metal: gold });
+export const dawnMirror = roundShield({
+  ...{ size: 9.4, field: snow, back: coral, metal: gold, gem: amber },
+});
+export const moonDisc = roundShield({
+  ...{ size: 8.6, field: night, back: violet, metal: silver, gem: moonlight },
+});
+const kiteShield =
+  ({ metal, field, back, sign, gem }) =>
+  (rig) =>
+    shield(rig, {
+      ...{ wide: 8.4, high: 12.4 },
+      draw([x, y], wide, high, front) {
+        const { painter } = rig;
+        const kite = (w, h) =>
+          [
+            [-1, -0.74],
+            [-0.5, -0.94],
+            [0, -1],
+            [0.5, -0.94],
+            [1, -0.74],
+            [0.94, 0.05],
+            [0.5, 0.66],
+            [0, 1],
+            [-0.5, 0.66],
+            [-0.94, 0.05],
+          ].map(([u, v]) => [x + u * w, y + v * h]);
+        painter.shape(kite(wide + 1.2, high + 1.2), front ? metal : sign, { bevel: 2 });
+        painter.shape(kite(wide - 0.6, high - 0.8), front ? field : back, {
+          bevel: 3,
+          shadow: false,
+        });
+        if (!front || wide < 3.4) return;
+        painter.limb([x, y - high * 0.8], [x, y + high * 0.76], 0.8, 0.6, sign, { shadow: false });
+        painter.strand(
+          [
+            [x - wide * 0.7, y - 1],
+            [x - wide * 0.3, y - 4],
+            [x, y - 1],
+            [x + wide * 0.35, y + 1.6],
+            [x + wide * 0.75, y - 2],
+          ],
+          [0.8, 0.9, 0.8],
+          sign,
+          { shadow: false },
+        );
+        painter.oval([x, y - 1], wide * 0.34, 3, 0, sign);
+        painter.oval([x, y - 1], wide * 0.2, 1.8, 0, gem, { shadow: false });
+      },
+    });
+export const tideShield = kiteShield({
+  ...{ metal: steel, field: navy, back: darkLeather, sign: gold, gem: glow },
+});
+export const emberWard = kiteShield({
+  ...{ metal: char, field: scarlet, back: darkLeather, sign: gold, gem: magma },
+});

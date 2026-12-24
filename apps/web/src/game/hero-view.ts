@@ -6,6 +6,7 @@ import { addShadow, setMood, type Mood } from './actor-view';
 import { AuraView, type AuraStyle, type AuraWish } from './aura-view';
 import { ClipClock, type Pose } from './clip-clock';
 import { standingDepth } from './depth';
+import { Ghosts } from './ghosts';
 import { hasGear, layerFrame, layerTexture, loadGear } from './pictures';
 
 const SHADOW_SCALE = 0.95;
@@ -25,6 +26,7 @@ export class HeroView {
   private readonly shadow: Phaser.GameObjects.Image;
   private readonly setAura: AuraView;
   private readonly buffAura: AuraView;
+  readonly ghosts: Ghosts;
   private readonly clock = new ClipClock();
   private layers: { sprite: string; image: Phaser.GameObjects.Image }[] = [];
   /** What is wanted, and what is shown. They differ while pictures are loading. */
@@ -37,6 +39,7 @@ export class HeroView {
   ) {
     this.shadow = addShadow(scene).setScale(SHADOW_SCALE);
     this.figure = scene.add.container(0, 0);
+    this.ghosts = new Ghosts(scene);
     this.setAura = new AuraView(scene, this.figure);
     this.buffAura = new AuraView(scene, this.figure);
   }
@@ -49,6 +52,15 @@ export class HeroView {
   /** For tests: the auras that can be seen. */
   get auras(): string[] {
     return [this.setAura.shown, this.buffAura.shown].filter((id) => id !== null);
+  }
+
+  /** Leaves a pale copy behind. */
+  leaveGhost(tint: number) {
+    const { x, y } = this.figure;
+    this.ghosts.leave(
+      this.layers.map(({ image }) => image),
+      ...([x, y, tint] as const),
+    );
   }
 
   /** Changes the clothes at once, or as soon as their pictures are here. */

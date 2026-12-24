@@ -61,6 +61,7 @@ export class Controls {
       // Holding the button goes on swinging
       attack: active('attack') === 1,
       skillSlot: slot === -1 ? null : slot + 1,
+      dash: this.pressed.has('dash'),
       interact: this.pressed.has('interact'),
       respawn: this.wantsRespawn,
     };

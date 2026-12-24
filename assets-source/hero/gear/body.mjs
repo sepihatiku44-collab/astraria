@@ -1,5 +1,15 @@
 // What is worn on the body: the Squire's tunic, the plate of the Tidewardens, and a festive robe.
 import {
+  amber,
+  char,
+  coral,
+  magma,
+  moonlight,
+  night,
+  scarlet,
+  silver,
+  sky,
+  snow,
   cream,
   fur,
   gold,
@@ -180,116 +190,236 @@ export function squireTunic(rig) {
   );
 }
 
-/** The Tidewardens guard the sea wall: plates over a navy coat, with a drop of Lumen on the cloth. */
-export function tidewardenPlate(rig) {
-  const { hip, chest, arms, legs } = rig.joints;
-  const up = hip[1] - 18.5;
-  trousers(rig, navy, 1, 0.5);
-  sleeves(rig, navy, { width: 0.9, end: 0.7 });
-  // Plates on the thighs
-  for (const { hip: top, knee, ankle } of legs) {
+/** Plates over a coat, with a drop of light on the cloth in front. */
+const plateArmour =
+  ({ under, metal, rim, sash, gem, lining, strap, spikes = false }) =>
+  (rig) => {
+    const { hip, chest, arms, legs } = rig.joints;
+    const up = hip[1] - 18.5;
+    trousers(rig, under, 1, 0.5);
+    sleeves(rig, under, { width: 0.9, end: 0.7 });
+    // Plates on the thighs
+    for (const { hip: top, knee, ankle } of legs) {
+      rig.add(
+        ankle,
+        () =>
+          rig.limb(
+            plus(between(top, knee, 0.35), [Math.sign(top[0]) * 0.8, 0, 1]),
+            plus(between(top, knee, 0.95), [0, 0, 1]),
+            3.6,
+            3.2,
+            metal,
+          ),
+        { extra: -1.7 },
+      );
+    }
+    skirt(rig, under, {
+      ...{ to: 9, wide: 9.4, trim: rim, folds: 0.3 },
+      lining: lining,
+      covers: (a) => Math.abs(a) > 0.85,
+    });
     rig.add(
-      ankle,
-      () =>
-        rig.limb(
-          plus(between(top, knee, 0.35), [Math.sign(top[0]) * 0.8, 0, 1]),
-          plus(between(top, knee, 0.95), [0, 0, 1]),
-          3.6,
-          3.2,
-          steel,
-        ),
-      { extra: -1.7 },
-    );
-  }
-  skirt(rig, navy, {
-    ...{ to: 9, wide: 9.4, trim: gold, folds: 0.3 },
-    lining: plum,
-    covers: (a) => Math.abs(a) > 0.85,
-  });
-  rig.add(
-    [0, 25, 0],
-    () => {
-      const levels = torso(rig, 1.5);
-      rig.wrap(levels, steel, {
-        covers: (a, y) => y > 24.5 + up,
-        light: (a, y) =>
-          -0.2 * Math.exp(-((a / 0.1) ** 2)) -
-          0.16 * Math.exp(-(((y - up - 29.5 + Math.abs(a) * 2) / 0.7) ** 2)),
-      });
-      rig.wrap(levels, gold, {
-        covers: (a, y) =>
-          (y < 26 + up && y > 24.4 + up) ||
-          Math.abs(y - up - 36.6) < 0.8 ||
-          (Math.abs(Math.abs(a) - 0.7) < 0.09 && y < 35 + up && y > 26 + up),
-        shadow: false,
-      });
-    },
-    { extra: 0.2 },
-  );
-  // The cloth in front carries the drop
-  const cloth = [
-    [24.6 + up, 7, 5.9],
-    [18.5 + up, 7.8, 6.6],
-    [9.6 + up * 0.7, 8.6, 7.4 + Math.abs(rig.pose.stride ?? 0) * 0.3],
-  ];
-  rig.add(
-    [0, 14, 6],
-    () => {
-      const front = (a, y) => Math.abs(a) < 0.5 - (y < 13 + up ? (13 + up - y) * 0.11 : 0);
-      rig.wrap(cloth, teal, { covers: front });
-      rig.wrap(cloth, gold, {
-        covers: (a, y) => front(a, y) && !(front(a - 0.12, y - 0.9) && front(a + 0.12, y - 0.9)),
-        shadow: false,
-      });
-      rig.wrap(cloth, glow, {
-        covers: (a, y) =>
-          Math.hypot(a * 8, (y - up - 17.4) * (y > 17.4 + up ? 0.6 : 1)) <
-          1.7 - (y > 17.4 + up ? (y - up - 17.4) * 0.42 : 0),
-        shadow: false,
-      });
-    },
-    { extra: 3 },
-  );
-  belt(rig, darkLeather, 23.6);
-  // Shoulder plates in two layers with a golden rim
-  for (const [i, { shoulder, elbow }] of arms.entries()) {
-    const side = i === 0 ? 1 : -1;
-    const top = plus(shoulder, [side * 1.4, 1.2, 0]);
-    const low = plus(between(shoulder, elbow, 0.55), [side * 1.1, 0, 0]);
-    rig.add(
-      top,
+      [0, 25, 0],
       () => {
-        rig.ball(low, 4, 3, gold);
-        rig.ball(plus(low, [0, 0.8, 0]), 3.9, 2.9, steel, { shadow: false });
-        rig.ball(top, 5.2, 4.2, gold);
-        rig.ball(plus(top, [0, 0.9, 0]), 5, 3.9, steel, { shadow: false });
-        rig.ball(plus(top, [side * 1, 1.6, rig.fy * 2]), 1.2, 1.2, gold, { shadow: false });
+        const levels = torso(rig, 1.5);
+        rig.wrap(levels, metal, {
+          covers: (a, y) => y > 24.5 + up,
+          light: (a, y) =>
+            -0.2 * Math.exp(-((a / 0.1) ** 2)) -
+            0.16 * Math.exp(-(((y - up - 29.5 + Math.abs(a) * 2) / 0.7) ** 2)),
+        });
+        rig.wrap(levels, rim, {
+          covers: (a, y) =>
+            (y < 26 + up && y > 24.4 + up) ||
+            Math.abs(y - up - 36.6) < 0.8 ||
+            (Math.abs(Math.abs(a) - 0.7) < 0.09 && y < 35 + up && y > 26 + up),
+          shadow: false,
+        });
+      },
+      { extra: 0.2 },
+    );
+    // The cloth in front carries the drop
+    const cloth = [
+      [24.6 + up, 7, 5.9],
+      [18.5 + up, 7.8, 6.6],
+      [9.6 + up * 0.7, 8.6, 7.4 + Math.abs(rig.pose.stride ?? 0) * 0.3],
+    ];
+    rig.add(
+      [0, 14, 6],
+      () => {
+        const front = (a, y) => Math.abs(a) < 0.5 - (y < 13 + up ? (13 + up - y) * 0.11 : 0);
+        rig.wrap(cloth, sash, { covers: front });
+        rig.wrap(cloth, rim, {
+          covers: (a, y) => front(a, y) && !(front(a - 0.12, y - 0.9) && front(a + 0.12, y - 0.9)),
+          shadow: false,
+        });
+        rig.wrap(cloth, gem, {
+          covers: (a, y) =>
+            Math.hypot(a * 8, (y - up - 17.4) * (y > 17.4 + up ? 0.6 : 1)) <
+            1.7 - (y > 17.4 + up ? (y - up - 17.4) * 0.42 : 0),
+          shadow: false,
+        });
       },
       { extra: 3 },
     );
-  }
-  rig.add(
-    [0, 38, 0],
-    () => {
-      rig.wrap(
-        [
-          [40 + up, 4.4, 4, chest[2] * 1.2, chest[0]],
-          [37 + up, 5.6, 4.8, chest[2], chest[0]],
-        ],
-        gold,
+    belt(rig, strap, 23.6, rim);
+    // Shoulder plates in two layers with a golden rim
+    for (const [i, { shoulder, elbow }] of arms.entries()) {
+      const side = i === 0 ? 1 : -1;
+      const top = plus(shoulder, [side * 1.4, 1.2, 0]);
+      const low = plus(between(shoulder, elbow, 0.55), [side * 1.1, 0, 0]);
+      rig.add(
+        top,
+        () => {
+          rig.ball(low, 4, 3, rim);
+          rig.ball(plus(low, [0, 0.8, 0]), 3.9, 2.9, metal, { shadow: false });
+          rig.ball(top, 5.2, 4.2, rim);
+          rig.ball(plus(top, [0, 0.9, 0]), 5, 3.9, metal, { shadow: false });
+          if (!spikes) {
+            rig.ball(plus(top, [side * 1, 1.6, rig.fy * 2]), 1.2, 1.2, rim, { shadow: false });
+            return;
+          }
+          for (const [out, high, wide] of [
+            [4.4, 7.4, 2],
+            [7, 3.6, 1.7],
+          ]) {
+            const [from, to] = [
+              rig.at(plus(top, [side * 1.6, 1.6, 0])),
+              rig.at(plus(top, [side * out, high, -1])),
+            ];
+            rig.painter.strand([from, to], [wide, 0.4], rim);
+          }
+        },
+        { extra: 3 },
       );
-      rig.wrap(
-        [
-          [40.2 + up, 4.6, 4.2, chest[2] * 1.2, chest[0]],
-          [38 + up, 5.4, 4.7, chest[2], chest[0]],
-        ],
-        steel,
-        { shadow: false },
-      );
-    },
-    { extra: 4 },
-  );
-}
+    }
+    rig.add(
+      [0, 38, 0],
+      () => {
+        rig.wrap(
+          [
+            [40 + up, 4.4, 4, chest[2] * 1.2, chest[0]],
+            [37 + up, 5.6, 4.8, chest[2], chest[0]],
+          ],
+          rim,
+        );
+        rig.wrap(
+          [
+            [40.2 + up, 4.6, 4.2, chest[2] * 1.2, chest[0]],
+            [38 + up, 5.4, 4.7, chest[2], chest[0]],
+          ],
+          metal,
+          { shadow: false },
+        );
+      },
+      { extra: 4 },
+    );
+  };
+/** The Tidewardens guard the sea wall. */
+export const tidewardenPlate = plateArmour({
+  ...{ under: navy, metal: steel, rim: gold, sash: teal, gem: glow },
+  ...{ lining: plum, strap: darkLeather },
+});
+/** Forged in the fire below the mountain. It is still warm. */
+export const emberScale = plateArmour({
+  ...{ under: scarlet, metal: char, rim: gold, sash: scarlet, gem: magma },
+  ...{ lining: char, strap: char, spikes: true },
+});
+
+/**
+ * A coat with a skirt that opens in front, a bow or a brooch at the neck, and a short cape.
+ * to: how low the skirt hangs. petals: points along its edge.
+ */
+const finery =
+  ({ main, inner, trim, cape, gem, to, wide, petals, bow }) =>
+  (rig) => {
+    const { hip, chest, neck } = rig.joints;
+    const up = hip[1] - 18.5;
+    trousers(rig, inner, 0.8, 0.7);
+    const edge = (a) => petals * Math.abs(Math.sin(a * 3.5));
+    // Two layers of cloth: the lower one looks out below the points of the upper one
+    skirt(rig, inner, { to: to - 2.4, wide: wide - 0.6, folds: 0.3, trim, covers: () => true });
+    const low = [
+      [25 + up, 6.2, 5],
+      [18.5 + up, 7.9, 6.3, 0],
+      [to + up * 0.6, wide + 0.6, wide * 0.8 + 0.5 + Math.abs(rig.pose.stride ?? 0) * 0.16],
+    ];
+    const open = (a, y) => Math.abs(a) > 0.2 + Math.max(0, 22 + up - y) * 0.05;
+    const end = to + up * 0.6;
+    rig.add(
+      [0, 14, 0],
+      () => {
+        rig.wrap(low, main, {
+          covers: (a, y) => open(a, y) && y > end + edge(a),
+          folds: (a, y) => Math.sin(a * 9 + 0.6) * 0.34 * Math.min(1, (24 - y) / 10),
+        });
+        rig.wrap(low, trim, {
+          covers: (a, y) =>
+            open(a, y) &&
+            y > end + edge(a) &&
+            (y < end + edge(a) + 1.6 || !open(a - 0.13, y) || !open(a + 0.13, y)),
+          shadow: false,
+        });
+      },
+      { extra: 5.2 },
+    );
+    rig.add(
+      [0, 25, 0],
+      () => {
+        const levels = torso(rig, 1.1);
+        rig.wrap(levels, inner);
+        rig.wrap(levels, main, {
+          covers: (a, y) => Math.abs(a) > 0.3 + Math.max(0, y - up - 27) * 0.05,
+          folds: (a, y) => Math.sin(a * 5 + y * 0.4) * 0.12,
+        });
+        rig.wrap(levels, trim, {
+          covers: (a, y) => Math.abs(Math.abs(a) - 0.3 - Math.max(0, y - up - 27) * 0.05) < 0.08,
+          shadow: false,
+        });
+      },
+      { extra: 0.2 },
+    );
+    sleeves(rig, main, { width: 0.9, end: 0.45, bell: 0.6, cuff: trim });
+    belt(rig, trim, 23.6, gem);
+    rig.add(
+      [0, 36, 0],
+      () => {
+        const levels = [
+          [40.2 + up, 4.6, 4.4, neck[2], neck[0]],
+          [37.4 + up, 8, 6.2, chest[2], chest[0]],
+          [32.4 + up, 9.6, 7.2, chest[2], chest[0]],
+        ];
+        const hangs = (a) => 32.4 + up + 1.8 * Math.abs(Math.sin(a * 2.5));
+        const covers = (a, y) => y > hangs(a) && Math.abs(a) > 0.16;
+        rig.wrap(levels, cape, { covers, folds: (a) => Math.sin(a * 7) * 0.2 });
+        rig.wrap(levels, trim, {
+          covers: (a, y) => covers(a, y) && y < hangs(a) + 1.4,
+          shadow: false,
+        });
+        if (rig.fy <= -0.2) return;
+        const pin = [0, 36.2 + up, chest[2] + 6.4];
+        if (bow) {
+          for (const side of [1, -1]) {
+            rig.ball([side * 3, 36.8 + up, chest[2] + 6], 2.8, 1.9, bow, { angle: side * -18 });
+            rig.limb([side * 1, 35.4 + up, pin[2]], [side * 2.4, 31 + up, pin[2]], 1, 1.3, bow);
+          }
+        }
+        rig.ball(pin, 1.9, 1.9, trim);
+        rig.ball(pin, 1.1, 1.1, gem, { shadow: false });
+      },
+      { extra: 7 },
+    );
+  };
+/** White cloth that catches the first light of the day. */
+export const dawnRaiment = finery({
+  ...{ main: snow, inner: sky, trim: gold, cape: snow, gem: amber, bow: coral },
+  ...{ to: 10.4, wide: 9.6, petals: 2.2 },
+});
+/** A gown for the night, with the points of a star. */
+export const moonGown = finery({
+  ...{ main: night, inner: violet, trim: silver, cape: violet, gem: moonlight },
+  ...{ to: 7, wide: 10.4, petals: 3.6 },
+});
 
 /** A festive robe for the night when the wells are lit. It goes over everything else. */
 export function lanternRobe(rig) {

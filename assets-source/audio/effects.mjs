@@ -1,5 +1,5 @@
 // Short sounds for actions. Every function returns one channel.
-import { chime, crackle, layers, metal, slash, thump } from './parts.mjs';
+import { boom, charge, chime, crackle, layers, metal, slash, thump } from './parts.mjs';
 import { band, fade, make, noiseSource, room, tone, whoosh } from './synth.mjs';
 
 /** Follows the timing of the skill: 300 ms of gathering, then the strike. */
@@ -69,6 +69,46 @@ export const effects = {
         [chime([69, 76, 81, 88], 0.045, 0.7, 0.2), 0.25, 0.5],
       ),
       { size: 1.2, amount: 0.3 },
+    ),
+  /** 160 ms of drawing back, then wood and iron meet something soft. */
+  'shield-bash': () =>
+    layers(
+      0.8,
+      [whoosh(0.18, { from: 500, to: 1700, seed: 41 }), 0, 0.7],
+      [thump(240, 52, 0.5, 0.1), 0.15, 1.2],
+      [crackle(0.16, 0.03, 900, 42), 0.15, 1],
+      [metal(620, 0.6, 0.12), 0.16, 0.5],
+    ),
+  /** 280 ms until the blade is up. Then a horn call of light. */
+  'dawn-rally': () =>
+    room(
+      layers(
+        1.9,
+        [whoosh(0.3, { from: 500, to: 2600, seed: 43 }), 0, 0.5],
+        [chime([62, 69, 74], 0.02, 1, 0.3), 0.27, 0.7],
+        [chime([78, 81, 86, 90], 0.08, 1, 0.26), 0.34, 0.5],
+        [thump(140, 60, 0.5, 0.14), 0.27, 0.8],
+      ),
+      { size: 1.4, amount: 0.36 },
+    ),
+  /** 460 ms of light that gathers and a jump, then the ground answers. */
+  'lumen-nova': () =>
+    room(
+      layers(
+        2.2,
+        [charge(0.46, 220, 1500, 44), 0, 0.5],
+        [whoosh(0.2, { from: 2600, to: 500, seed: 45 }), 0.3, 0.8],
+        [boom(0.8, 46), 0.45, 1.1],
+        [thump(180, 36, 0.9, 0.2), 0.45, 1.2],
+        [chime([81, 86, 90, 93, 98], 0.05, 1.1, 0.24), 0.5, 0.4],
+      ),
+      { size: 1.6, amount: 0.34 },
+    ),
+  dash: () =>
+    layers(
+      0.4,
+      [whoosh(0.26, { from: 900, to: 3600, seed: 47, peak: 0.25 }), 0, 0.9],
+      [thump(300, 160, 0.08, 0.02), 0, 0.5],
     ),
   splash,
   hit: () =>

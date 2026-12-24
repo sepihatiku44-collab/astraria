@@ -13,7 +13,7 @@ import { createObstacles, feetOf, isBlocked, moveBody, type Obstacles } from './
 import type { GameEvent } from './events';
 import { directionTo, distanceBetween, isInArc } from './geometry';
 import { createMonster, hurtMonster, stepMonster, type Monster } from './monster';
-import { createPlayer, stepPlayer, type Player, type PlayerInput } from './player';
+import { buffShare, createPlayer, stepPlayer, type Player, type PlayerInput } from './player';
 
 export const STEPS_PER_SECOND = 60;
 const NPC_RADIUS = 9;
@@ -107,7 +107,7 @@ function hitMonsters(world: World, skill: SkillDefinition) {
     const { damage, critical } = rollDamage(
       {
         power: hero.stats.power,
-        coefficient: skill.coefficient,
+        coefficient: skill.coefficient * buffShare(player, 'damageDealt'),
         defense: monster.definition.stats.defense,
         criticalChance: hero.stats.criticalChance,
       },
@@ -119,12 +119,13 @@ function hitMonsters(world: World, skill: SkillDefinition) {
       skillId: skill.id,
       damage,
       critical,
+      stunMs: skill.stunMs ?? 0,
       at: { ...monster.position },
     });
     const away = directionTo(player.position, monster.position);
     const way = away.x === 0 && away.y === 0 ? player.facing : away;
     const push = { x: way.x * skill.knockback, y: way.y * skill.knockback };
-    hurtMonster(world, monster, damage, push);
+    hurtMonster(world, monster, damage, push, skill.stunMs);
   }
 }
 

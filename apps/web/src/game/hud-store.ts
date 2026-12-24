@@ -32,6 +32,7 @@ export interface HudState extends HudExtras {
   hp: number;
   maxHp: number;
   attack: { id: string; name: string };
+  dash: HudSkill;
   /** What helps the hero now, with the whole seconds that are left. */
   buffs: { id: string; name: string; seconds: number }[];
   /** In the order of the hotbar. */
@@ -48,18 +49,21 @@ export interface HudStore {
 const COOLDOWN_STEP_MS = 100;
 const inSteps = (ms: number) => Math.ceil(ms / COOLDOWN_STEP_MS) * COOLDOWN_STEP_MS;
 
+const cooling = (
+  { id, name, cooldownMs }: Omit<HudSkill, 'remainingMs'>,
+  cooldowns: Record<string, number>,
+): HudSkill => ({ id, name, cooldownMs, remainingMs: inSteps(cooldowns[id] ?? 0) });
+
 export function readHud({ player, hero, map }: World, extras: HudExtras): HudState {
   return {
     mapName: map.name,
     heroId: hero.id,
     heroName: hero.name,
-    hp: player.hp,
+    hp: Math.ceil(player.hp),
     maxHp: hero.stats.maxHp,
     attack: { id: hero.basicAttack.id, name: hero.basicAttack.name },
-    skills: hero.skills.map(({ id, name, cooldownMs }) => ({
-      ...{ id, name, cooldownMs },
-      remainingMs: inSteps(player.cooldowns[id] ?? 0),
-    })),
+    dash: cooling(hero.dash, player.cooldowns),
+    skills: hero.skills.map((skill) => cooling(skill, player.cooldowns)),
     buffs: player.buffs.map(({ id, leftMs }) => ({
       id,
       name: hero.skills.find((skill) => skill.id === id)?.name ?? id,

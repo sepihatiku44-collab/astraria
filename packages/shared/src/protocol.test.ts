@@ -5,8 +5,9 @@ describe('parseClientMessage', () => {
   it.each([
     { type: 'input.move', seq: 1, x: -0.7, y: 0.7 },
     { type: 'input.attack', seq: 3 },
-    { type: 'input.skill', seq: 4, slot: 6 },
+    { type: 'input.skill', seq: 4, slot: 5 },
     { type: 'interaction.request', seq: 6, targetId: 'harbor-guide' },
+    { type: 'input.dash', seq: 7 },
   ])('accepts $type', (message) => {
     expect(parseClientMessage(message)).toEqual(message);
   });

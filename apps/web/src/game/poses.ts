@@ -5,16 +5,21 @@ import type { Pose } from './clip-clock';
 const ATTACK_CLIPS: Record<string, { clip: string; before: number; all: number }> = {
   'sword-swing': { clip: 'swing', before: 2, all: 6 },
   'crescent-strike': { clip: 'crescent', before: 4, all: 10 },
+  'shield-bash': { clip: 'bash', before: 2, all: 6 },
+  'dawn-rally': { clip: 'rally', before: 2, all: 6 },
+  'lumen-nova': { clip: 'nova', before: 5, all: 9 },
   bulwark: { clip: 'brace', before: 2, all: 6 },
 };
+const DASH_FRAME_MS = 80;
 const DEFEATED_FRAME_MS = 140;
 
 const last = (count: number, frame: number) => Math.min(count - 1, Math.max(0, Math.floor(frame)));
 
-export function playerPose({ facing, attack, walking, hurtMs, defeatedMs }: Player): Pose {
+export function playerPose({ facing, attack, dash, walking, hurtMs, defeatedMs }: Player): Pose {
   const direction = directionOf(facing);
   const pose = (clip: string, frame: number | null): Pose => ({ clip, direction, frame });
   if (defeatedMs !== null) return pose('defeated', last(4, defeatedMs / DEFEATED_FRAME_MS));
+  if (dash) return pose('dash', last(3, dash.ageMs / DASH_FRAME_MS));
   if (attack) {
     const { startupMs } = attack.skill;
     const { clip, before, all } = ATTACK_CLIPS[attack.skill.id] ?? {

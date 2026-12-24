@@ -11,8 +11,11 @@ export function watchForErrors(page: Page): string[] {
   return errors;
 }
 
-type Button = 'attack' | 'skill-1' | 'skill-2';
-const KEYS = { attack: 'Space', 'skill-1': '1', 'skill-2': '2' } as const;
+const KEYS = {
+  ...({ attack: 'Space', dash: 'ShiftLeft', 'skill-1': '1', 'skill-2': '2' } as const),
+  ...({ 'skill-3': '3', 'skill-4': '4', 'skill-5': '5' } as const),
+};
+type Button = keyof typeof KEYS;
 const WAY_KEYS = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD' } as const;
 const NEAR = 18;
 

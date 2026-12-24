@@ -1,8 +1,12 @@
 /** Choices of this player on this device. Nothing here changes the rules of the game. */
 export type Action =
-  'up' | 'left' | 'down' | 'right' | 'attack' | 'skill-1' | 'skill-2' | 'interact' | 'gear';
+  | ('up' | 'left' | 'down' | 'right' | 'attack' | 'dash')
+  | ('skill-1' | 'skill-2' | 'skill-3' | 'skill-4' | 'skill-5')
+  | ('interact' | 'gear');
 /** The actions of the hotbar, in its order. */
-export const SKILL_ACTIONS = ['skill-1', 'skill-2'] as const satisfies readonly Action[];
+export const SKILL_ACTIONS = [
+  ...(['skill-1', 'skill-2', 'skill-3', 'skill-4', 'skill-5'] as const),
+] satisfies readonly Action[];
 export type VolumeName = 'master' | 'music' | 'ambience' | 'sfx';
 /** auto = the game lowers it by itself on a slow device. */
 export const EFFECTS_QUALITIES = ['auto', 'low', 'medium', 'high'] as const;
@@ -34,13 +38,17 @@ export const DEFAULT_KEYS: Settings['keys'] = {
   down: ['KeyS', 'ArrowDown'],
   right: ['KeyD', 'ArrowRight'],
   attack: ['Space', 'KeyJ'],
+  dash: ['ShiftLeft', 'KeyH'],
   'skill-1': ['Digit1', 'KeyK'],
   'skill-2': ['Digit2', 'KeyL'],
+  'skill-3': ['Digit3', 'KeyU'],
+  'skill-4': ['Digit4', 'KeyI'],
+  'skill-5': ['Digit5', 'KeyP'],
   interact: ['KeyE', 'KeyF'],
   gear: ['KeyC', 'KeyO'],
 };
 /** For a new action whose default key the player has already given to something else. */
-const SPARE_KEYS = ['KeyQ', 'KeyR', 'KeyT', 'KeyG', 'KeyH', 'KeyB', 'KeyN', 'KeyM'];
+const SPARE_KEYS = ['KeyQ', 'KeyR', 'KeyT', 'KeyG', 'KeyY', 'KeyB', 'KeyN', 'KeyM'];
 export const ACTIONS = Object.keys(DEFAULT_KEYS) as Action[];
 
 export function defaultSettings(prefersReducedMotion: boolean): Settings {

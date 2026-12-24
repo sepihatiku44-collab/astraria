@@ -3,6 +3,7 @@ import type { Point } from './geometry';
 /** What happened in a step, for pictures, sounds and messages. */
 export type GameEvent =
   | { type: 'attack-started'; skillId: string; at: Point; facing: Point }
+  | { type: 'dashed'; at: Point; facing: Point }
   /** The moment in which an attack hits. */
   | { type: 'attack-struck'; skillId: string; at: Point; facing: Point }
   | {
@@ -11,6 +12,8 @@ export type GameEvent =
       skillId: string;
       damage: number;
       critical: boolean;
+      /** How long it is stunned. 0 = not at all. */
+      stunMs: number;
       at: Point;
     }
   | { type: 'monster-defeated'; monsterId: number; at: Point }

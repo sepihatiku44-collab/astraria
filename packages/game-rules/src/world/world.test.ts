@@ -106,7 +106,7 @@ describe('attacks', () => {
   });
 
   it('ignores a place on the hotbar without a skill', () =>
-    expect(press(testWorld(), { skillSlot: 5 })).toEqual([]));
+    expect(press(testWorld(), { skillSlot: 6 })).toEqual([]));
 });
 
 describe('a monster', () => {
@@ -199,6 +199,77 @@ describe('a buff', () => {
     expect(world.player.buffs[0]?.leftMs).toBeGreaterThan(1700);
     hurtPlayer(world, 1000);
     expect(world.player.buffs).toEqual([]);
+  });
+});
+
+describe('a stun', () => {
+  it('stops a monster for its full time, also when smaller hits follow', () => {
+    const world = testWorld();
+    const monster = face(world, 30);
+    press(world, { skillSlot: 3 });
+    play(world, 0.4);
+    expect(monster.state).toBe('stunned');
+    play(world, 0.4, { attack: true });
+    play(world, 0.6);
+    expect(monster.state).toBe('stunned');
+    play(world, 0.7);
+    expect(monster.state).not.toBe('stunned');
+  });
+});
+
+it('a buff can make hits stronger and heal, but never above full HP', () => {
+  const world = testWorld();
+  const monster = face(world, 30);
+  monster.hp = 1000;
+  world.player.hp = 50;
+  press(world, { skillSlot: 4 });
+  play(world, 0.25);
+  const hit = play(world, 0.2, { attack: true }).find((event) => event.type === 'monster-hit');
+  expect(hit?.type === 'monster-hit' && hit.damage).toBeGreaterThan(35);
+  monster.position = { x: 500, y: 200 };
+  play(world, 2);
+  expect(world.player.hp).toBeCloseTo(60, 0);
+  world.player.hp = 99;
+  press(world, { skillSlot: 4 });
+  play(world, 2);
+  expect(world.player.hp).toBe(100);
+});
+
+describe('a dash', () => {
+  const dash = { dash: true };
+
+  it('goes a fixed way where the stick points, or ahead, and then cools down', () => {
+    const world = testWorld({ props: [] });
+    const { spawn } = world.map;
+    expect(typesOf(press(world, { ...dash, moveX: 1 }))).toEqual(['dashed']);
+    play(world, 0.3);
+    expect(world.player.position.x - spawn.x).toBeCloseTo(60, 0);
+    expect(typesOf(press(world, dash))).toEqual(['refused']);
+    play(world, 1);
+    press(world, dash);
+    play(world, 0.3);
+    expect(world.player.position.x - spawn.x).toBeCloseTo(120, 0);
+  });
+
+  it('breaks off an attack, and nothing can hit during it', () => {
+    const world = testWorld();
+    const monster = face(world, 30);
+    press(world, { skillSlot: 1 });
+    press(world, { ...dash, moveY: -1 });
+    hurtPlayer(world, 50);
+    expect(world.player.hp).toBe(100);
+    play(world, 0.3);
+    expect(monster.hp).toBe(60);
+    hurtPlayer(world, 50);
+    expect(world.player.hp).toBe(50);
+  });
+
+  it('does not go through walls', () => {
+    const world = testWorld();
+    world.player.position = { x: 180, y: 128 };
+    press(world, { ...dash, moveX: 1 });
+    play(world, 0.3);
+    expect(world.player.position.x).toBeLessThanOrEqual(188);
   });
 });
 

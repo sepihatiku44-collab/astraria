@@ -21,6 +21,8 @@ export const ELEMENTS = {
   arcane: colours('180644 400c8c 7424d4 a85cf8 d8a4ff f8e8ff ffffff'),
   petal: colours('380630 80185c d02c88 fc589c ff92c4 ffd2ea ffffff'),
   wind: colours('04281c 0c5c38 18a858 4ce47c a4fc9c f2ffdc ffffff'),
+  /** Feathers in the first light: never dark, so they also show on pale stone. */
+  dawn: colours('8c5a34 d89a4c f6c878 ffe6b4 fff6e2 ffffff ffffff'),
   bloom: colours('420c28 98284e e84c74 ff8088 ffb890 ffe6b4 fffdf0'),
 };
 

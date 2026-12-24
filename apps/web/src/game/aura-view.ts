@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { DEPTH } from './depth';
-import { frameOf, gamePicture } from './pictures';
+import { frameOf, gamePicture, hasPicture } from './pictures';
 
 /** How much light an aura may use. */
 export interface AuraStyle {
@@ -23,15 +23,13 @@ const FADE_MS = 320;
  * Skills must stay brighter than anything that is always there. Auras also cover a little instead of
  * only adding light, or nobody could see them on pale stone.
  */
-const LIGHT = { ground: 0.62, back: 0.7, front: 0.85, wings: 0.85 };
-/** Auras that also have something on the back of the hero. */
-const WINGED = ['tidewarden'];
+const LIGHT = { ground: 0.62, back: 0.7, front: 0.85, wings: 0.85, halo: 0.75 };
 const BEAT_MS = 1500;
-const PARTS = ['ground', 'back', 'wings', 'front'] as const;
+const PARTS = ['ground', 'back', 'halo', 'wings', 'front'] as const;
 
 /**
  * Light that stays around a hero, in separate pictures: on the ground, behind the body, before it, and
- * on the back like wings. All but the first lie in the figure, so other people can stand before and behind them.
+ * on the back like wings, or as a halo that is always behind. All but the first lie in the figure, so other people can stand before and behind them.
  */
 export class AuraView {
   private readonly images: Record<(typeof PARTS)[number], Phaser.GameObjects.Image>;
@@ -48,6 +46,7 @@ export class AuraView {
     this.images = {
       ground: add().setDepth(DEPTH.groundLight),
       back: add(),
+      halo: add(),
       wings: add(),
       front: add(),
     };
@@ -57,6 +56,7 @@ export class AuraView {
   /** Lies around all layers of the figure again, after they have changed. */
   arrange() {
     this.figure.addAt(this.images.wings, 0);
+    this.figure.addAt(this.images.halo, 0);
     this.figure.addAt(this.images.back, 0);
     this.figure.add(this.images.front);
     this.figure.bringToTop(this.images.front);
@@ -84,7 +84,7 @@ export class AuraView {
     const beat = style.still ? 1 : 0.88 + 0.12 * Math.sin((this.ageMs / BEAT_MS) * Math.PI * 2);
     for (const part of PARTS) {
       const image = this.images[part];
-      const exists = part !== 'wings' || WINGED.includes(this.id ?? '');
+      const exists = hasPicture(`aura-${this.id}-${part}`);
       const visible = this.level > 0 && exists && (part === 'ground' || !style.groundOnly);
       image.setVisible(visible);
       if (!visible) continue;

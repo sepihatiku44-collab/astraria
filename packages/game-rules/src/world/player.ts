@@ -10,6 +10,7 @@ export interface PlayerInput {
   attack: boolean;
   /** Place on the hotbar, from 1. */
   skillSlot: number | null;
+  dash: boolean;
   respawn: boolean;
 }
 export const NO_INPUT: Readonly<PlayerInput> = {
@@ -17,6 +18,7 @@ export const NO_INPUT: Readonly<PlayerInput> = {
   moveY: 0,
   attack: false,
   skillSlot: null,
+  dash: false,
   respawn: false,
 };
 
@@ -41,6 +43,8 @@ export interface Player {
   hp: number;
   worn: WornGear;
   attack: PlayerAttack | null;
+  /** A dash that is going on, and where it goes. */
+  dash: { ageMs: number; way: Point } | null;
   /** An attack that was asked for a little too early. It starts as soon as it can. */
   waiting: { skill: SkillDefinition; leftMs: number } | null;
   /** Time left for each skill. */
@@ -70,6 +74,7 @@ export function createPlayer(hero: ClassDefinition, spawn: Point, worn: WornGear
     hp: hero.stats.maxHp,
     worn,
     attack: null,
+    dash: null,
     waiting: null,
     cooldowns: {},
     buffs: [],
@@ -105,6 +110,12 @@ export function stepPlayer(world: World, input: PlayerInput, ms: number): SkillD
   const wish = limitToOne({ x: finite(input.moveX), y: finite(input.moveY) });
   const wants = wish.x !== 0 || wish.y !== 0;
 
+  if (input.dash) startDash(world, wants ? unit(wish) : player.facing);
+  if (player.dash) {
+    stepDash(world, player.dash, ms);
+    return null;
+  }
+
   const { waiting } = player;
   if (!player.attack && waiting && !((player.cooldowns[waiting.skill.id] ?? 0) > 0)) {
     // A press together with a direction attacks that way
@@ -132,9 +143,44 @@ export function stepPlayer(world: World, input: PlayerInput, ms: number): SkillD
   return null;
 }
 
-function stepBuffs({ player, events }: World, ms: number) {
+function startDash({ player, hero, events }: World, way: Point) {
+  if (player.dash) return;
+  if ((player.cooldowns[hero.dash.id] ?? 0) > 0) {
+    events.push({ type: 'refused', reason: 'cooldown' });
+    return;
+  }
+  player.cooldowns[hero.dash.id] = hero.dash.cooldownMs;
+  player.attack = null;
+  player.waiting = null;
+  player.walking = false;
+  player.facing = way;
+  player.dash = { ageMs: 0, way };
+  events.push({ type: 'dashed', at: { ...player.position }, facing: { ...way } });
+}
+
+/** Fast at first, then slower. */
+function stepDash(
+  { player, hero, obstacles }: World,
+  dash: { ageMs: number; way: Point },
+  ms: number,
+) {
+  const { distance, durationMs } = hero.dash;
+  const done = (ageMs: number) => 1 - (1 - Math.min(1, ageMs / durationMs)) ** 2;
+  const far = distance * (done(dash.ageMs + ms) - done(dash.ageMs));
+  dash.ageMs += ms;
+  moveBody(obstacles, player.position, hero.radius, dash.way.x * far, dash.way.y * far);
+  if (dash.ageMs >= durationMs) player.dash = null;
+}
+
+/** All buffs of a kind together. */
+export const buffShare = ({ buffs }: Player, kind: 'damageTaken' | 'damageDealt') =>
+  buffs.reduce((share, { definition }) => share * definition[kind], 1);
+
+function stepBuffs({ player, hero, events }: World, ms: number) {
   if (player.buffs.length === 0) return;
   for (const buff of player.buffs) {
+    const healing = (buff.definition.healing * Math.min(ms, buff.leftMs)) / 1000;
+    player.hp = Math.min(hero.stats.maxHp, player.hp + healing);
     buff.leftMs -= ms;
     if (buff.leftMs > 0) continue;
     events.push({ type: 'buff-ended', buffId: buff.id, at: { ...player.position } });
@@ -195,8 +241,8 @@ function stepAttack(world: World, attack: PlayerAttack, ms: number): SkillDefini
 
 /** Someone or something hurts the player. */
 export function hurtPlayer({ player, events }: World, fullDamage: number) {
-  if (player.defeatedMs !== null || player.safeMs > 0) return;
-  const share = player.buffs.reduce((left, { definition }) => left * definition.damageTaken, 1);
+  if (player.defeatedMs !== null || player.dash || player.safeMs > 0) return;
+  const share = buffShare(player, 'damageTaken');
   const damage = Math.max(1, Math.floor(fullDamage * share));
   player.hp = Math.max(0, player.hp - damage);
   player.safeMs = SAFE_AFTER_HIT_MS;

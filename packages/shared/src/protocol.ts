@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SKILLS_PER_CLASS } from './combat';
 import { contentIdSchema } from './ids';
 
 /** Raise this when a message changes in a way older clients cannot understand. */
@@ -16,7 +17,12 @@ const axis = z.number().min(-1).max(1);
 export const clientMessageSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('input.move'), seq, x: axis, y: axis }),
   z.strictObject({ type: z.literal('input.attack'), seq }),
-  z.strictObject({ type: z.literal('input.skill'), seq, slot: z.int().min(1).max(8) }),
+  z.strictObject({
+    type: z.literal('input.skill'),
+    seq,
+    slot: z.int().min(1).max(SKILLS_PER_CLASS),
+  }),
+  z.strictObject({ type: z.literal('input.dash'), seq }),
   z.strictObject({ type: z.literal('interaction.request'), seq, targetId: contentIdSchema }),
 ]);
 

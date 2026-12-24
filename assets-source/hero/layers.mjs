@@ -2,10 +2,51 @@
 // the table in packages/content/src/gear/rig.ts, not here.
 import { material } from '../render/paint.mjs';
 import { body, hair, head } from './figure.mjs';
-import { lanternRobe, squireTunic, tidewardenPlate } from './gear/body.mjs';
-import { tideGauntlets, tideGreaves, travelBoots, travelGloves } from './gear/hands-feet.mjs';
-import { seaCape, stargazerHat, tideHelm, tidewardenCloak } from './gear/head-back.mjs';
-import { harborBlade, sunBuckler, tidebreaker, tideShield, wellStaff } from './gear/held.mjs';
+import {
+  dawnRaiment,
+  emberScale,
+  lanternRobe,
+  moonGown,
+  squireTunic,
+  tidewardenPlate,
+} from './gear/body.mjs';
+import {
+  dawnBoots,
+  dawnGloves,
+  emberClaws,
+  emberTreads,
+  moonGloves,
+  moonSlippers,
+  tideGauntlets,
+  tideGreaves,
+  travelBoots,
+  travelGloves,
+} from './gear/hands-feet.mjs';
+import {
+  dawnDiadem,
+  dawnMantle,
+  emberCloak,
+  emberHorns,
+  moonHood,
+  moonShawl,
+  seaCape,
+  stargazerHat,
+  tideHelm,
+  tidewardenCloak,
+} from './gear/head-back.mjs';
+import {
+  dawnMirror,
+  dawnquill,
+  emberfang,
+  emberWard,
+  harborBlade,
+  moonDisc,
+  moonsickle,
+  sunBuckler,
+  tidebreaker,
+  tideShield,
+  wellStaff,
+} from './gear/held.mjs';
 import { drawLayer } from './rig.mjs';
 
 export const gear = {
@@ -17,6 +58,18 @@ export const gear = {
   ...{ 'travel-boots': travelBoots, 'tide-greaves': tideGreaves },
   ...{ 'sea-cape': seaCape, 'tidewarden-cloak': tidewardenCloak },
   'lantern-robe': lanternRobe,
+  // Dawnfeather
+  ...{ dawnquill, 'dawn-mirror': dawnMirror, 'dawn-diadem': dawnDiadem },
+  ...{ 'dawn-raiment': dawnRaiment, 'dawn-gloves': dawnGloves, 'dawn-boots': dawnBoots },
+  'dawn-mantle': dawnMantle,
+  // Emberwyrm
+  ...{ emberfang, 'ember-ward': emberWard, 'ember-horns': emberHorns },
+  ...{ 'ember-scale': emberScale, 'ember-claws': emberClaws, 'ember-treads': emberTreads },
+  'ember-cloak': emberCloak,
+  // Moonwhisper
+  ...{ moonsickle, 'moon-disc': moonDisc, 'moon-hood': moonHood },
+  ...{ 'moon-gown': moonGown, 'moon-gloves': moonGloves, 'moon-slippers': moonSlippers },
+  'moon-shawl': moonShawl,
 };
 
 const honey = material('4e2722 7e4530 b8733e e3a354 f9d081 ffefb8', { shine: 0.2, ambient: 0.3 });
@@ -51,7 +104,9 @@ const windblown = {
 };
 const face = head({ eyes: '#2f9fb4', brow: '#8f5434' });
 /** What each kind of gear lies on. Only this hides parts of it: other gear is laid over it later. */
-const ON_THE_HEAD = new Set(['tide-helm', 'stargazer-hat']);
+const ON_THE_HEAD = new Set([
+  ...['tide-helm', 'stargazer-hat', 'dawn-diadem', 'ember-horns', 'moon-hood'],
+]);
 
 /** The figure itself, in one atlas: sprite → draw(direction, pose). */
 export const figureLayers = {

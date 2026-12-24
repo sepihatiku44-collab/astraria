@@ -20,7 +20,7 @@ import Phaser from 'phaser';
 import type { AudioEngine } from '../audio/audio-engine';
 import type { SettingsStore } from '../settings/settings-store';
 import { ActorView, type Mood } from './actor-view';
-import { AttackEffects } from './attack-effects';
+import { AttackEffects, isHeavy } from './attack-effects';
 import { NO_GAME_INPUT, type Controls, type GameInput } from './controls';
 import { DEPTH } from './depth';
 import { FightSigns } from './fight-signs';
@@ -34,7 +34,10 @@ import { AutoQuality, VFX_QUALITY, type VfxQuality } from './vfx/quality';
 
 const MAX_STEPS = 6;
 /** The pictures stand still so long when a strong hit lands. The rules go on. */
-const HIT_STOP_MS = { 'crescent-strike': 90, other: 40 };
+const HIT_STOP_MS = { heavy: 90, other: 40 };
+/** A dash leaves a pale copy this often. */
+const GHOST_EVERY_MS = 50;
+const GHOST_TINT = 0x9cf4dc;
 const FLASH_MS = 70;
 /** How fast the camera follows: the part of the way that is left after a second. */
 const CAMERA_LEFT = 0.002;
@@ -49,7 +52,7 @@ const BUFF_FADES_MS = 1800;
 /** An aura lets a small light rise this often. */
 const SHIMMER_MS = 200;
 /** What the hero can show in the mirror of the wardrobe, and how fast attacks play there. */
-export const MIRROR_CLIPS = ['idle', 'walk', 'swing', 'crescent'] as const;
+export const MIRROR_CLIPS = ['idle', 'walk', 'swing', 'crescent', 'nova'] as const;
 export type MirrorClip = (typeof MIRROR_CLIPS)[number];
 const MIRROR_FRAME_MS = 95;
 /** The camera goes this much closer to the mirror, and holds the hero at this part of the screen. */
@@ -97,6 +100,8 @@ export class WorldScene extends Phaser.Scene {
   private timeMs = 0;
   private stepSoundMs = 0;
   private shimmerMs = 0;
+  private shimmers = 0;
+  private ghostMs = 0;
   private slowestFrameMs = 0;
   private shakeMs = 0;
   private shakePixels = 0;
@@ -184,6 +189,7 @@ export class WorldScene extends Phaser.Scene {
     this.defeated = 0;
     this.hitStopMs = 0;
     this.setPaused(false);
+    this.heroView?.ghosts.clear();
     this.effects.clear();
     this.attacks.clear();
     this.options.controls.releaseAll();
@@ -251,7 +257,9 @@ export class WorldScene extends Phaser.Scene {
       state:
         player.defeatedMs !== null
           ? 'defeated'
-          : (player.attack?.skill.id ?? (player.walking ? 'walk' : 'idle')),
+          : player.dash
+            ? 'dash'
+            : (player.attack?.skill.id ?? (player.walking ? 'walk' : 'idle')),
       monsters: ways.length,
       nearest: ways[0]?.join(' ') ?? '',
       effects: this.effects ? `${this.effects.sprites.count}+${this.effects.motes.count}` : '0',
@@ -327,15 +335,21 @@ export class WorldScene extends Phaser.Scene {
         this.playAt(skill.id === world.hero.basicAttack.id ? swing : skill.sfxId, event.at);
         return;
       }
+      case 'dashed':
+        attacks.brokenOff(this.heroAnchor);
+        attacks.dashed(event.at, event.facing);
+        this.ghostMs = GHOST_EVERY_MS;
+        this.playAt(world.hero.dash.sfxId, event.at);
+        return;
       case 'attack-struck':
         attacks.struck(event.skillId, event.at, event.facing);
         return;
       case 'monster-hit': {
-        const strong = event.skillId === 'crescent-strike';
+        const strong = isHeavy(event.skillId);
         attacks.monsterHit(event.skillId, event.at, event.damage, event.critical);
         if (this.options.settings.get().flashes)
           this.monsterViews[event.monsterId - 1]?.flash(FLASH_MS);
-        this.hitStopMs = strong ? HIT_STOP_MS['crescent-strike'] : HIT_STOP_MS.other;
+        this.hitStopMs = strong ? HIT_STOP_MS.heavy : HIT_STOP_MS.other;
         this.playAt(strong || event.critical ? 'hit-heavy' : 'hit', event.at);
         return;
       }
@@ -364,7 +378,7 @@ export class WorldScene extends Phaser.Scene {
       case 'buff-started':
         return; // The strike of its skill has already shown it
       case 'buff-ended':
-        attacks.faded(event.at);
+        attacks.faded(event.buffId, event.at);
         return;
       case 'player-defeated':
         this.playAt('player-defeated', event.at);
@@ -409,6 +423,7 @@ export class WorldScene extends Phaser.Scene {
       this.heroView.dress(player.worn);
       this.heroView.show(playerPose(player), hero.x, hero.y, deltaMs, mood);
       this.shine(hero, deltaMs);
+      this.leaveGhosts(deltaMs);
       monsters.forEach((monster, index) => {
         const { x, y } = mix(before.monsters[index] ?? monster.position, monster.position);
         const gone = monster.state === 'dead' && monster.stateMs > MELT_MS;
@@ -416,12 +431,23 @@ export class WorldScene extends Phaser.Scene {
         this.monsterViews[index]?.show(pose, x, y, deltaMs, leapHeight(monster), !gone);
       });
     }
-    this.signs.draw(world);
+    this.signs.draw(world, this.timeMs);
     this.drawPeople(hero, deltaMs);
     this.mapView.update(deltaMs, hero, this.quality(), this.options.settings.get().reducedMotion);
     this.moveCamera(hero, deltaMs);
     this.soundOfSteps(deltaMs);
     if (this.debug) this.drawDebug();
+  }
+
+  private leaveGhosts(deltaMs: number) {
+    const { extras } = this.quality();
+    const { effectOpacity, reducedMotion } = this.options.settings.get();
+    this.heroView.ghosts.update(deltaMs, effectOpacity / 100);
+    if (!this.world.player.dash || !extras || reducedMotion) return;
+    this.ghostMs += deltaMs;
+    if (this.ghostMs < GHOST_EVERY_MS) return;
+    this.ghostMs = 0;
+    this.heroView.leaveGhost(GHOST_TINT);
   }
 
   private shine(hero: Point, deltaMs: number) {
@@ -440,10 +466,13 @@ export class WorldScene extends Phaser.Scene {
       ...{ opacity: effectOpacity / 100, still: reducedMotion, groundOnly: !extras },
     });
     this.shimmerMs += deltaMs;
-    if (!(auras.set ?? auras.buff) || reducedMotion || !extras || this.shimmerMs < SHIMMER_MS)
-      return;
+    // They take turns when both shine
+    const shining = [auras.set, auras.buff].filter((wish) => wish !== null);
+    const wish = shining[this.shimmers % shining.length];
+    if (!wish || reducedMotion || !extras || this.shimmerMs < SHIMMER_MS) return;
     this.shimmerMs = 0;
-    this.attacks.shimmer(hero);
+    this.shimmers++;
+    this.attacks.shimmer(wish.id, hero);
   }
 
   /** The world stands still. Only the hero moves, near the camera. */

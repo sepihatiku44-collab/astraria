@@ -26,6 +26,7 @@ const CLIPS: [MirrorClip, string][] = [
   ['walk', 'Walk'],
   ['swing', 'Attack'],
   ['crescent', 'Skill'],
+  ['nova', 'Jump'],
 ];
 
 /** The hero stands beside the panel, in the game itself. Here is only what can be chosen. */
@@ -86,12 +87,22 @@ export function GearPanel({ game, worn, onClose }: Props) {
           {gearSets.map(({ id, name, pieces }) => {
             const count = pieces.filter((piece) => Object.values(worn).includes(piece)).length;
             return (
-              <p key={id} className="set" data-complete={count === pieces.length}>
-                <b>
-                  {name} set {count} / {pieces.length}
-                </b>{' '}
-                Wear every piece to wake its aura.
-              </p>
+              <div key={id} className="set" data-complete={count === pieces.length}>
+                <p>
+                  <b>
+                    {name} set {count} / {pieces.length}
+                  </b>
+                  {count === pieces.length ? 'Its aura is awake.' : 'All pieces wake its aura.'}
+                </p>
+                <button
+                  type="button"
+                  aria-label={`Wear the whole ${name} set`}
+                  disabled={count === pieces.length}
+                  onClick={() => pieces.forEach((piece) => game.wear(piece))}
+                >
+                  Wear all
+                </button>
+              </div>
             );
           })}
           {GEAR_SLOTS.map((slot) => (

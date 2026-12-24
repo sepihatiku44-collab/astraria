@@ -1,5 +1,5 @@
 import { directionOf, type Point } from '@aetheria/game-rules';
-import { DEPTH } from './depth';
+import { DEPTH, standingDepth } from './depth';
 import type { Effects } from './vfx/effects';
 import { moteFrom, type MoteShape } from './vfx/motes';
 
@@ -63,6 +63,28 @@ const DUST: MoteShape = {
   gravity: 160,
 };
 
+const GUSTS: MoteShape = {
+  spriteIds: ['mote-leaf', 'mote-lumen'],
+  pattern: 'ahead',
+  speed: [40, 130],
+  lifeMs: [200, 420],
+  gravity: 0,
+};
+const GOLD = ['mote-gold'];
+/** The small lights of each aura. */
+const AURA_MOTES: Record<string, readonly string[]> = {
+  tidewarden: ['mote-storm', 'mote-drop'],
+  dawnfeather: ['mote-gold', 'mote-petal'],
+  emberwyrm: ['mote-ember'],
+  moonwhisper: ['mote-arcane'],
+  bulwark: ['mote-storm'],
+  'dawn-rally': GOLD,
+  'clover-tea': ['mote-leaf'],
+};
+/** Hits that stop the pictures for longer and burst brighter. */
+const HEAVY = new Set(['crescent-strike', 'shield-bash', 'lumen-nova']);
+export const isHeavy = (skillId: string) => HEAVY.has(skillId);
+
 interface Waiting {
   leftMs: number;
   run(): void;
@@ -104,10 +126,18 @@ export class AttackEffects {
           this.group({ ...GATHER, spriteIds: ['mote-storm'] }, 3, anchor.x, anchor.y + CHEST),
         );
     }
-    if (skillId !== 'crescent-strike') return;
     const { sprites, screen } = this.effects;
     const holdMs = startupMs;
     const at = { x: 0, y: 0, anchor };
+    if (skillId === 'dawn-rally') {
+      const depth = DEPTH.effect;
+      sprites.play({ ...at, y: CHEST - 30, spriteId: 'rally-rays', depth, holdMs, fadeInMs: 200 });
+      for (let ms = 0; ms < startupMs - 40; ms += 30)
+        this.after(ms, () =>
+          this.group({ ...GATHER, spriteIds: GOLD }, 3, anchor.x, anchor.y + CHEST - 26),
+        );
+    }
+    if (skillId !== 'crescent-strike' && skillId !== 'lumen-nova') return;
     sprites.play({
       ...at,
       spriteId: 'lumen-sigil',
@@ -133,8 +163,35 @@ export class AttackEffects {
     }
   }
 
+  /** The hero has broken off an attack: what gathered around them goes away. */
+  brokenOff(anchor: Point) {
+    this.waiting = [];
+    this.effects.sprites.cutShort(anchor);
+  }
+
+  dashed({ x, y }: Point, facing: Point) {
+    const angle = Math.atan2(facing.y, facing.x);
+    const { sprites } = this.effects;
+    sprites.play({ spriteId: 'dash-ring', x, y, depth: DEPTH.groundLight });
+    const direction = directionOf(facing);
+    for (const [ms, far] of [
+      [0, 30],
+      [80, 74],
+    ] as const) {
+      this.after(ms, () => {
+        const at = { x: x + facing.x * far, y: y + facing.y * far + CHEST + 4 };
+        sprites.play({ spriteId: `dash-streak-${direction}`, ...at, depth: DEPTH.effect });
+        this.group(GUSTS, 5, at.x, at.y + 14, angle + Math.PI);
+      });
+    }
+    this.group(DUST, 5, x, y);
+  }
+
   struck(skillId: string, { x, y }: Point, facing: Point) {
     if (skillId === 'bulwark') return this.guardRaised(x, y);
+    if (skillId === 'shield-bash') return this.bashed(x, y, facing);
+    if (skillId === 'dawn-rally') return this.rallied(x, y);
+    if (skillId === 'lumen-nova') return this.novaBurst(x, y);
     const { sprites, screen } = this.effects;
     const direction = directionOf(facing);
     const angle = Math.atan2(facing.y, facing.x);
@@ -176,6 +233,78 @@ export class AttackEffects {
     }
   }
 
+  private bashed(x: number, y: number, facing: Point) {
+    const { sprites, screen } = this.effects;
+    const { flashes, reducedMotion } = this.comfort();
+    const direction = directionOf(facing);
+    const at = { x: x + facing.x * 30, y: y + facing.y * 22 + CHEST + 4 };
+    const depth = DEPTH.effect;
+    const play = (spriteId: string, more = {}) => sprites.play({ spriteId, ...at, depth, ...more });
+    play('bash-burst');
+    play(`bash-wave-${direction}`, { x, y: y + CHEST + 5 });
+    this.after(60, () => play(`bash-wave-${direction}`, { alpha: 0.5 }));
+    sprites.play({ spriteId: 'dust-ring', x, y, depth: DEPTH.groundLight });
+    const angle = Math.atan2(facing.y, facing.x);
+    this.group({ ...SPRAY, spriteIds: GOLD }, 14, at.x, at.y, angle);
+    this.group(DUST, 6, x, y);
+    if (flashes) screen.flash(0xffe8a8, 0.14, 110);
+    if (!reducedMotion) this.shake(130, 4);
+  }
+
+  private rallied(x: number, y: number) {
+    const { sprites, screen } = this.effects;
+    const { flashes, reducedMotion } = this.comfort();
+    const depth = DEPTH.effect;
+    sprites.play({ spriteId: 'rally-pillar', x, y: y + 4, depth, alpha: 0.45 });
+    sprites.play({ spriteId: 'rally-ring', x, y, depth: DEPTH.groundLight });
+    sprites.play({
+      spriteId: 'rally-rays',
+      x,
+      y: y - 52,
+      depth,
+      holdMs: 240,
+      fadeOutMs: 260,
+      alpha: 0.5,
+    });
+    this.group({ ...EMBERS, spriteIds: GOLD, speed: [30, 90] }, 26, x, y - 10);
+    this.group({ ...SPARKS, gravity: 0 }, 18, x, y - 50);
+    if (flashes) screen.flash(0xffe090, 0.2, 220);
+    if (!reducedMotion) this.shake(110, 2);
+  }
+
+  /** The blade is in the ground: light comes up through it and runs outwards. */
+  private novaBurst(x: number, y: number) {
+    const { sprites, screen } = this.effects;
+    const { flashes, reducedMotion } = this.comfort();
+    sprites.play({
+      ...{ spriteId: 'nova-cracks', x, y, depth: DEPTH.groundLight, fadeOutMs: 300 },
+    });
+    sprites.play({ spriteId: 'nova-ring', x, y, depth: DEPTH.groundLight });
+    sprites.play({ spriteId: 'nova-burst', x, y: y + 6, depth: standingDepth(y) - 1, alpha: 0.6 });
+    this.after(110, () => {
+      sprites.play({ spriteId: 'nova-ring', x, y, depth: DEPTH.groundLight, alpha: 0.6 });
+    });
+    // Six columns of light break out in a ring, one after the other
+    for (let n = 0; n < 6; n++) {
+      const way = ((n + 0.5) / 6) * Math.PI * 2;
+      const [dx, dy] = [Math.cos(way) * 82, Math.sin(way) * 60];
+      this.after(90 + n * 28, () => {
+        const [px, py] = [x + dx, y + dy];
+        sprites.play({
+          spriteId: 'nova-pillar',
+          x: px,
+          y: py,
+          depth: standingDepth(py),
+          alpha: 0.5,
+        });
+        this.group(EMBERS, 3, px, py);
+      });
+    }
+    this.group({ ...SPRAY, pattern: 'burst', gravity: 90 }, 36, x, y - 12);
+    if (flashes) screen.flash(0xd8fff0, 0.22, 200);
+    if (!reducedMotion) this.shake(300, 6);
+  }
+
   private guardRaised(x: number, y: number) {
     const { sprites, screen } = this.effects;
     const { flashes, reducedMotion } = this.comfort();
@@ -187,15 +316,15 @@ export class AttackEffects {
   }
 
   /** A buff is over. */
-  faded({ x, y }: Point) {
-    this.group({ ...EMBERS, spriteIds: ['mote-storm'] }, 10, x, y + CHEST);
+  faded(buffId: string, { x, y }: Point) {
+    this.group({ ...EMBERS, spriteIds: AURA_MOTES[buffId] ?? GOLD }, 10, x, y + CHEST);
   }
 
   /** One small light that rises from an aura. */
-  shimmer({ x, y }: Point) {
+  shimmer(auraId: string, { x, y }: Point) {
     const turn = Math.random() * Math.PI * 2;
     this.group(
-      { ...EMBERS, spriteIds: ['mote-storm', 'mote-drop'] },
+      { ...EMBERS, spriteIds: AURA_MOTES[auraId] ?? GOLD },
       1,
       x + Math.cos(turn) * 32,
       y + Math.sin(turn) * 20,
@@ -204,7 +333,7 @@ export class AttackEffects {
 
   monsterHit(skillId: string, { x, y }: Point, damage: number, critical: boolean) {
     const { sprites, numbers } = this.effects;
-    const strong = skillId === 'crescent-strike';
+    const strong = isHeavy(skillId);
     const depth = DEPTH.effect;
     if (strong) {
       sprites.play({ spriteId: 'hit-pillar', x, y: y + 2, depth });

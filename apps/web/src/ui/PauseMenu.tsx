@@ -22,6 +22,7 @@ const keyLines = (keys: Settings['keys'], skills: readonly string[]): Lines => {
     [walk(0), 'Walk'],
     [walk(1), 'Walk'],
     [keyName(keys.attack[0]), 'Attack. Hold it to go on'],
+    [keyName(keys.dash[0]), 'Dash out of danger'],
     ...skills.map((skill, i) => [keyName(keys[SKILL_ACTIONS[i] ?? 'skill-1'][0]), skill] as const),
     [keyName(keys.interact[0]), 'Talk'],
     [keyName(keys.gear[0]), 'Gear'],
@@ -29,11 +30,11 @@ const keyLines = (keys: Settings['keys'], skills: readonly string[]): Lines => {
   ];
 };
 
-const touchLines = ([first = '', second = '']: readonly string[]): Lines => [
+const touchLines = (skills: readonly string[]): Lines => [
   ['Left side', 'Drag to walk'],
   ['Big button', 'Attack. Hold it to go on'],
-  ['Button above', first],
-  ['Button beside', second],
+  ['Green gust', 'Dash out of danger'],
+  ['Round buttons', skills.join(', ')],
   ['Yellow button', 'Talk'],
   ['Shirt', 'Gear'],
 ];

@@ -4,6 +4,8 @@ import { DEPTH } from './depth';
 import { frameOf, gamePicture } from './pictures';
 import { MELT_MS } from './poses';
 
+/** Shorter stuns come from every hit and need no sign. */
+const STARS_FROM_MS = 600;
 const BAR = { width: 24, height: 3 };
 
 /**
@@ -15,6 +17,7 @@ export class FightSigns {
   private readonly edge: Phaser.GameObjects.Graphics;
   private readonly bars: Phaser.GameObjects.Graphics;
   private readonly alerts: Phaser.GameObjects.Image[] = [];
+  private readonly stars: Phaser.GameObjects.Image[] = [];
 
   constructor(private readonly scene: Phaser.Scene) {
     this.area = scene.add.graphics().setDepth(DEPTH.warning);
@@ -22,7 +25,7 @@ export class FightSigns {
     this.bars = scene.add.graphics().setDepth(DEPTH.marker);
   }
 
-  draw({ monsters }: World) {
+  draw({ monsters }: World, timeMs: number) {
     this.area.clear();
     this.edge.clear();
     this.bars.clear();
@@ -39,7 +42,14 @@ export class FightSigns {
         this.edge.lineStyle(3, 0x5c0f2c, 0.8).strokeEllipse(x, y, size, size * flat, 28);
         this.edge.lineStyle(1, 0xfff2c0, 1).strokeEllipse(x, y, size, size * flat, 28);
       }
-      const alert = this.alertOf(index);
+      const stars = this.signOf(this.stars, index, 'stun-stars');
+      const picture = gamePicture('stun-stars');
+      const turn = Math.floor((timeMs / 1000) * (picture.frameRate ?? 0)) % picture.frames;
+      stars
+        .setVisible(state === 'stunned' && monster.stunMs >= STARS_FROM_MS)
+        .setFrame(frameOf(picture, turn))
+        .setPosition(Math.round(position.x), Math.round(position.y - 34));
+      const alert = this.signOf(this.alerts, index, 'alert');
       alert
         .setVisible(state === 'alert')
         .setPosition(Math.round(position.x), Math.round(position.y - 48));
@@ -54,14 +64,14 @@ export class FightSigns {
     });
   }
 
-  private alertOf(index: number): Phaser.GameObjects.Image {
-    const known = this.alerts[index];
+  private signOf(list: Phaser.GameObjects.Image[], index: number, id: string) {
+    const known = list[index];
     if (known) return known;
-    const picture = gamePicture('alert');
+    const picture = gamePicture(id);
     const image = this.scene.add
       .image(0, 0, picture.texture, frameOf(picture))
       .setDepth(DEPTH.marker);
-    this.alerts[index] = image;
+    list[index] = image;
     return image;
   }
 }

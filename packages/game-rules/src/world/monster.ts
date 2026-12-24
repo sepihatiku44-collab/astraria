@@ -36,6 +36,8 @@ export interface Monster {
   restMs: number;
   /** How long it has been stuck behind something. */
   stuckMs: number;
+  /** How long the hit that stopped it still holds. */
+  stunMs: number;
   push: Point;
 }
 
@@ -64,6 +66,7 @@ export function createMonster(
     leapFrom: { ...home },
     restMs,
     stuckMs: 0,
+    stunMs: 0,
     push: { x: 0, y: 0 },
   };
 }
@@ -126,7 +129,7 @@ export function stepMonster(world: World, monster: Monster, ms: number) {
       if (monster.stateMs >= definition.attack.recoverMs) enter(monster, 'chase');
       return;
     case 'stunned':
-      if (monster.stateMs >= definition.hitStunMs) enter(monster, 'chase');
+      if (monster.stateMs >= monster.stunMs) enter(monster, 'chase');
       return;
     case 'return':
       walk(world, monster, definition.chaseSpeed * RETURN_SPEED, ms);
@@ -234,7 +237,13 @@ function leap(world: World, monster: Monster) {
 }
 
 /** A hit by the player. The world has already decided how much damage it does. */
-export function hurtMonster(world: World, monster: Monster, damage: number, push: Point) {
+export function hurtMonster(
+  world: World,
+  monster: Monster,
+  damage: number,
+  push: Point,
+  stunMs = 0,
+) {
   monster.hp = Math.max(0, monster.hp - damage);
   monster.push = push;
   look(monster, world.player.position);
@@ -245,7 +254,12 @@ export function hurtMonster(world: World, monster: Monster, damage: number, push
       monsterId: monster.id,
       at: { ...monster.position },
     });
-  } else if (monster.state !== 'leap') enter(monster, 'stunned');
+  } else if (monster.state !== 'leap') {
+    // A small hit does not wake up who is stunned for longer
+    const left = monster.state === 'stunned' ? monster.stunMs - monster.stateMs : 0;
+    monster.stunMs = Math.max(left, stunMs, monster.definition.hitStunMs);
+    enter(monster, 'stunned');
+  }
 }
 
 function slide(world: World, monster: Monster, ms: number) {

@@ -11,6 +11,10 @@ export const buffDefinitionSchema = z.strictObject({
   durationMs: z.int().positive(),
   /** Share of every damage that still gets through. */
   damageTaken: z.number().min(0).max(1),
+  /** How much stronger every hit is. 1 = the same. */
+  damageDealt: z.number().min(1).max(3),
+  /** HP that come back every second. */
+  healing: z.number().min(0),
 });
 export type BuffDefinition = z.infer<typeof buffDefinitionSchema>;
 
@@ -33,6 +37,8 @@ export const skillDefinitionSchema = z.strictObject({
   maxTargets: z.int().min(0),
   /** How far targets are pushed away. */
   knockback: distance,
+  /** How long a hit stops its target, for a skill that stuns. */
+  stunMs: z.int().positive().optional(),
   /** How far the attacker steps forward. */
   lunge: distance,
   /** What its user gets at the moment in which it would hit. */
@@ -40,6 +46,21 @@ export const skillDefinitionSchema = z.strictObject({
   sfxId: contentIdSchema,
 });
 export type SkillDefinition = z.infer<typeof skillDefinitionSchema>;
+
+/** A quick way out of danger. It also breaks off an attack, and nothing can hit during it. */
+export const dashDefinitionSchema = z.strictObject({
+  id: contentIdSchema,
+  name: z.string().min(1).max(40),
+  description: z.string().min(1).max(160),
+  distance: z.number().positive(),
+  durationMs: z.int().positive(),
+  cooldownMs: ms,
+  sfxId: contentIdSchema,
+});
+export type DashDefinition = z.infer<typeof dashDefinitionSchema>;
+
+/** Every class has a basic attack, a dash and this many skills. */
+export const SKILLS_PER_CLASS = 5;
 
 export const classDefinitionSchema = z.strictObject({
   id: contentIdSchema,
@@ -57,8 +78,9 @@ export const classDefinitionSchema = z.strictObject({
     criticalChance: z.number().min(0).max(1),
   }),
   basicAttack: skillDefinitionSchema,
+  dash: dashDefinitionSchema,
   /** In the order of the hotbar. */
-  skills: z.array(skillDefinitionSchema).max(8),
+  skills: z.array(skillDefinitionSchema).length(SKILLS_PER_CLASS),
 });
 export type ClassDefinition = z.infer<typeof classDefinitionSchema>;
 

@@ -45,6 +45,10 @@ const hero: ClassDefinition = {
     ...{ startupMs: 100, recoveryMs: 200, cooldownMs: 0, reach: 40, arc: 120 },
     ...{ coefficient: 1, maxTargets: 1, knockback: 10, lunge: 0 },
   },
+  dash: {
+    ...{ id: 'roll', name: 'Roll', description: 'For tests.', sfxId: 'roll' },
+    ...{ distance: 60, durationMs: 200, cooldownMs: 1000 },
+  },
   skills: [
     {
       ...{ id: 'wave', name: 'Wave', description: 'For tests.', sfxId: 'wave' },
@@ -55,7 +59,23 @@ const hero: ClassDefinition = {
       ...{ id: 'guard', name: 'Guard', description: 'For tests.', sfxId: 'guard' },
       ...{ startupMs: 100, recoveryMs: 100, cooldownMs: 1000, reach: 0, arc: 360 },
       ...{ coefficient: 0, maxTargets: 0, knockback: 0, lunge: 0 },
-      buff: { durationMs: 2000, damageTaken: 0.5 },
+      buff: { durationMs: 2000, damageTaken: 0.5, damageDealt: 1, healing: 0 },
+    },
+    {
+      ...{ id: 'bash', name: 'Bash', description: 'For tests.', sfxId: 'bash' },
+      ...{ startupMs: 100, recoveryMs: 100, cooldownMs: 1000, reach: 40, arc: 120 },
+      ...{ coefficient: 0.5, maxTargets: 1, knockback: 0, lunge: 0, stunMs: 1500 },
+    },
+    {
+      ...{ id: 'cheer', name: 'Cheer', description: 'For tests.', sfxId: 'cheer' },
+      ...{ startupMs: 100, recoveryMs: 100, cooldownMs: 1000, reach: 0, arc: 360 },
+      ...{ coefficient: 0, maxTargets: 0, knockback: 0, lunge: 0 },
+      buff: { durationMs: 2000, damageTaken: 1, damageDealt: 2, healing: 5 },
+    },
+    {
+      ...{ id: 'nova', name: 'Nova', description: 'For tests.', sfxId: 'nova' },
+      ...{ startupMs: 200, recoveryMs: 200, cooldownMs: 2000, reach: 90, arc: 360 },
+      ...{ coefficient: 1, maxTargets: 8, knockback: 0, lunge: 0 },
     },
   ],
 };

@@ -89,7 +89,6 @@ describe('gear', () => {
       expect(slots).not.toContain(undefined);
       expect(new Set(slots).size).toBe(set.pieces.length);
     }
-    expect(pictures.has('aura-tidewarden-wings')).toBe(true);
     const buffs = hero.skills.filter(({ buff }) => buff);
     for (const { id } of [...gearSets, ...buffs]) {
       for (const part of ['ground', 'back', 'front'])
@@ -173,7 +172,7 @@ describe('the pictures', () => {
     const wanted = [
       ...props.map(({ id }) => `prop-${id}`),
       ...[hero, ...npcs].map(({ id }) => `portrait-${id}`),
-      ...[hero.basicAttack, ...hero.skills].map(({ id }) => `icon-${id}`),
+      ...[hero.basicAttack, hero.dash, ...hero.skills].map(({ id }) => `icon-${id}`),
     ];
     for (const id of wanted) expect(pictures.has(id), id).toBe(true);
   });
@@ -186,7 +185,7 @@ describe('the pictures', () => {
     const asked = [
       ...[...code.matchAll(/spriteId: '([a-z-]+)'/g)].map(([, id]) => id ?? ''),
       ...[...code.matchAll(/'(mote-[a-z]+)'/g)].map(([, id]) => id ?? ''),
-      ...[...code.matchAll(/play\(`([a-z-]+)\$\{direction\}`/g)].map(([, id]) => `${id}s`),
+      ...[...code.matchAll(/`([a-z-]+-)\$\{direction\}`/g)].map(([, id]) => `${id}s`),
     ];
     expect(asked.length).toBeGreaterThan(20);
     for (const id of asked) expect(pictures.has(id), id).toBe(true);

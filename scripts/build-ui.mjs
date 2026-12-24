@@ -64,10 +64,19 @@ const SHOWN = {
   'tidewarden-cloak': ['n', rest],
   'sun-buckler': ['w', rest],
   'tide-shield': ['w', rest],
+  'dawn-mantle': ['n', rest],
+  'ember-cloak': ['n', rest],
+  'moon-shawl': ['n', rest],
+  'dawn-mirror': ['w', rest],
+  'ember-ward': ['w', rest],
+  'moon-disc': ['w', rest],
 };
 const WEAPON = ['s', { ...rest, right: { hand: [-9, 20, 0], aim: Math.PI / 2, rise: 0.8 } }];
 const STAFF = ['s', { ...rest, right: { hand: [0, 20, 0], aim: Math.PI / 2, rise: 1.15 } }];
-const WEAPONS = { 'harbor-blade': WEAPON, tidebreaker: WEAPON, 'well-staff': STAFF };
+const WEAPONS = {
+  ...{ 'harbor-blade': WEAPON, tidebreaker: WEAPON, dawnquill: WEAPON, emberfang: WEAPON },
+  ...{ 'well-staff': STAFF, moonsickle: STAFF },
+};
 function gearIcon(id) {
   const { front, back } = drawLayer(null, gear[id], ...(WEAPONS[id] ?? SHOWN[id] ?? ['s', rest]));
   const picture = stack([back, front]);
@@ -95,10 +104,10 @@ const skillIcon = lightIcon(['#10243c', '#1c6478'], -0.42, 0.16, 0.92, [
   [-9.5, -7, 1.6],
   [0, 8, 1.6],
 ]);
-/** The big shield before a blue light. */
-function guardIcon() {
-  const icon = lightIcon(['#101c4c', '#2c5cc0'], 3, 3, 0.1, []);
-  const { front, back } = drawLayer(null, gear['tide-shield'], ...SHOWN['tide-shield']);
+/** A shield before a light. */
+function shieldIcon(id, colours, stars) {
+  const icon = lightIcon(colours, 3, 3, 0.1, stars);
+  const { front, back } = drawLayer(null, gear[id], ...SHOWN[id]);
   const picture = stack([back, front]);
   const { x, y, w, h } = picture.bounds();
   return lay(icon, picture, x + Math.round(w / 2 - ICON / 2), y + Math.round(h / 2 - ICON / 2));
@@ -111,11 +120,96 @@ function swingIcon() {
   return lay(icon, front, x + Math.round(w / 2 - ICON / 2), y + Math.round(h / 2 - ICON / 2));
 }
 
+/** Rays around a small sun, and the blade that catches them. */
+function rallyIcon() {
+  const painter = new Painter(ICON, ICON, ICON / 2, ICON / 2);
+  for (let n = 0; n < 12; n++) {
+    const a = (n / 12) * Math.PI * 2;
+    const at = (far) => [Math.cos(a) * far, Math.sin(a) * far];
+    painter.strand([at(5), at(n % 2 ? 10 : 13.5)], [1.7, 0.4], gold, { shadow: false });
+  }
+  const icon = lay(plate(ICON, '#5c2c14', '#d8862c'), painter.outline(0.4), 0, 0);
+  const at = ['s', { ...rest, right: { hand: [0, 13, 0], aim: 0, rise: 1.57 } }];
+  const { front } = drawLayer(null, gear['harbor-blade'], ...at);
+  const { x, y, w, h } = front.bounds();
+  return lay(icon, front, x + Math.round(w / 2 - ICON / 2), y + Math.round(h / 2 - ICON / 2));
+}
+/** A star of light with a ring that runs away from it. */
+function novaIcon() {
+  const painter = new Painter(ICON, ICON, ICON / 2, ICON / 2);
+  painter.oval([0, 2], 13, 9, 0, glow, { cut: (u, v) => Math.hypot(u, v) < 0.78 });
+  for (const [x, y, wide] of [
+    [0, -13, 3],
+    [0, 12, 3],
+    [-9, 0, 2.4],
+    [9, 0, 2.4],
+    [-6, -7, 1.6],
+    [6, -7, 1.6],
+  ])
+    painter.strand(
+      [
+        [0, 0],
+        [x, y],
+      ],
+      [wide, 0.4],
+      gold,
+      { shadow: false },
+    );
+  painter.oval([0, 0], 3.4, 3.4, 0, glow, { shadow: false });
+  return lay(plate(ICON, '#0c2c44', '#1c8c94'), painter.outline(0.4), 0, 0);
+}
+/** Three gusts, the longest in the middle. */
+function dashIcon() {
+  const painter = new Painter(ICON, ICON, ICON / 2, ICON / 2);
+  for (const [y, from, to] of [
+    [-7, -8, 7],
+    [0, -12, 11],
+    [7, -5, 8],
+  ]) {
+    painter.strand(
+      [
+        [from, y],
+        [to - 5, y],
+      ],
+      [0.5, 2],
+      glow,
+      { shadow: false },
+    );
+    painter.strand(
+      [
+        [to - 5, y - 4],
+        [to, y],
+        [to - 5, y + 4],
+      ],
+      [0.8, 1.9, 0.8],
+      glow,
+      {
+        shadow: false,
+      },
+    );
+  }
+  return lay(plate(ICON, '#143c34', '#2c9470'), painter.outline(0.4), 0, 0);
+}
+
 const pictures = [
   ['portrait-squire', portrait(squire(), ['#1c3f5c', '#5cc8c0'])],
   ['portrait-harbor-guide', portrait(drawPella('s', clips.talk.pose(1)), ['#5c3060', '#f0a08c'])],
   ['icon-crescent-strike', skillIcon],
-  ['icon-bulwark', guardIcon()],
+  [
+    'icon-shield-bash',
+    shieldIcon(
+      'sun-buckler',
+      ['#4c2410', '#d08430'],
+      [
+        [9, -8, 3],
+        [-10, 6, 2],
+      ],
+    ),
+  ],
+  ['icon-bulwark', shieldIcon('tide-shield', ['#101c4c', '#2c5cc0'], [])],
+  ['icon-dawn-rally', rallyIcon()],
+  ['icon-lumen-nova', novaIcon()],
+  ['icon-gale-step', dashIcon()],
   ['icon-sword-swing', swingIcon()],
   ['icon-talk', talk()],
   ['alert', alert()],

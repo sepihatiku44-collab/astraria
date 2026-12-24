@@ -33,3 +33,20 @@ export const mint = material('26505c 3c7f84 66b4a6 98dcc0 cdf6dc f2fff4', {
   shine: 0.2,
   ambient: 0.3,
 });
+
+// The later sets
+export const snow = material('6a5a7c 9c8eac cabfd0 ebe4ea fbf8f8 ffffff', { ambient: 0.42 });
+export const amber = material('9a4a18 dc8a24 ffc850 fff0a4 ffffff', { ambient: 0.5 });
+export const sky = material('22406c 34689c 5698c8 8cc8e4 c8ecf4', { ambient: 0.34 });
+export const char = material('120c18 241a28 3c2e3e 5c4a58 86727c b8a4a4', {
+  shine: 0.5,
+  ambient: 0.2,
+});
+export const scarlet = material('3a0c20 661628 98242e c84234 ea7448 ffb070', { ambient: 0.28 });
+export const magma = material('b02c14 f06a1c ffa83c ffe488 fffbe0', { ambient: 0.5 });
+export const night = material('14122e 221f4c 36336e 544f98 7f7ac0 b4b0e4', { ambient: 0.3 });
+export const silver = material('3c3a5c 6a6890 9c9cc0 c8cce4 eaeefa ffffff', {
+  shine: 0.6,
+  ambient: 0.24,
+});
+export const moonlight = material('6a3cc0 9c70f0 c8a8ff ecdcff ffffff', { ambient: 0.5 });

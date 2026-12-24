@@ -15,6 +15,13 @@ describe('Controls', () => {
     expect(controls.take()).toEqual(NO_INPUT);
   });
 
+  it('dashes once for each press', () => {
+    const controls = new Controls();
+    controls.press('dash', 'ShiftLeft');
+    expect(controls.take().dash).toBe(true);
+    expect(controls.take().dash).toBe(false);
+  });
+
   it('does not lose a tap that is shorter than one step', () => {
     const controls = new Controls();
     for (const action of ['attack', 'interact', 'right'] as const) {

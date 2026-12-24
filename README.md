@@ -30,8 +30,8 @@ npm run preview -w @aetheria/web   # http://localhost:4173
 | --------------- | -------------------- | --------------------------------- |
 | Berjalan        | WASD atau anak panah | Seret di sebelah kiri skrin       |
 | Serang          | Space atau J         | Butang besar, boleh tahan         |
-| Crescent Strike | 1 atau K             | Butang kecil                      |
-| Bulwark         | 2 atau L             | Butang perisai                    |
+| Dash            | Shift atau H         | Butang angin hijau                |
+| Lima skill      | 1 hingga 5           | Lima butang bulat                 |
 | Bercakap        | E atau F             | Butang kuning, apabila berdekatan |
 | Gear            | C atau O             | Butang baju                       |
 | Berhenti        | Esc                  | Butang berhenti                   |
@@ -43,13 +43,14 @@ Semua kekunci komputer boleh ditukar dalam Settings.
 - Skrin tajuk, tetapan (bunyi, gambar, kekunci), menu berhenti
 - Satu bandar kecil, Sunhaven Port, dengan laut, jeti, pokok dan Lumen Well
 - Squire: berjalan 8 arah, perlanggaran, kamera yang mengikut
-- Satu serangan biasa dan satu skill, Crescent Strike, dengan VFX dan bunyi
-- Satu buff, Bulwark: 8 saat, kurang 40% damage, dengan aura perisai dan kiraan masa
+- Satu serangan biasa, dan dash yang membatalkan serangan sendiri dan tidak boleh dipukul semasa bergerak
+- Lima skill, semuanya dengan VFX dan bunyi: Crescent Strike (gelombang), Shield Bash (stun 1.6 saat),
+  Bulwark (kurang 40% damage), Dawn Rally (pukul 35% lebih kuat) dan Lumen Nova (letupan keliling)
 - Satu raksasa, Puddle Puff: nampak pemain, mengejar, memberi amaran di tanah, melompat
 - Satu NPC, Pella, dengan dialog
 - HP, tewas dan bangun semula
-- Gear berlapis: 9 slot, 16 barang yang boleh dicuba. Ia mengubah **rupa sahaja**, belum mengubah kekuatan
-- Aura set: muncul apabila ketujuh-tujuh barang Tidewarden dipakai dan kelihatan
+- Gear berlapis: 9 slot, 37 barang yang boleh dicuba. Ia mengubah **rupa sahaja**, belum mengubah kekuatan
+- Empat set dengan aura sendiri: Tidewarden, Dawnfeather, Emberwyrm dan Moonwhisper
 - Komputer, telefon landscape dan telefon menegak
 
 ## Apa yang belum ada

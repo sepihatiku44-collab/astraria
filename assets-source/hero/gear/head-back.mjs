@@ -1,5 +1,22 @@
 // Headgear and capes.
-import { glow, gold, navy, plum, steel, teal, violet } from '../materials.mjs';
+import {
+  amber,
+  char,
+  glow,
+  gold,
+  magma,
+  moonlight,
+  navy,
+  night,
+  plum,
+  scarlet,
+  silver,
+  sky,
+  snow,
+  steel,
+  teal,
+  violet,
+} from '../materials.mjs';
 
 /** The helm of the Tidewardens: a browband with a crest, and fins like a flying fish. */
 export function tideHelm(rig) {
@@ -165,3 +182,166 @@ export const tidewardenCloak = cape({
   clasp: gold,
   ragged: 1.2,
 });
+export const dawnMantle = cape({
+  ...{ to: 9, wide: 12.4, mat: snow, lining: sky, trim: gold, clasp: amber, ragged: 3 },
+});
+export const emberCloak = cape({
+  ...{ to: 4, wide: 13, mat: scarlet, lining: char, trim: gold, clasp: magma, ragged: 5 },
+});
+export const moonShawl = cape({
+  ...{ to: 7, wide: 12.6, mat: violet, lining: night, trim: silver, clasp: moonlight, ragged: 2 },
+});
+
+/** A feather that bends: root, how far out, how far up, how wide. */
+function feather(rig, root, side, [out, up, wide, back = -3], mat) {
+  const tip = [root[0] + side * out, root[1] + up, root[2] + back];
+  const middle = [root[0] + side * out * 0.62, root[1] + up * 0.36, root[2] + back * 0.5];
+  rig.painter.strand(
+    [root, middle, tip].map((p) => rig.at(p)),
+    [wide * 0.8, wide, 0.5],
+    mat,
+  );
+}
+
+/** A band of gold with two wings that stand up over the ears. */
+export function dawnDiadem(rig) {
+  const [x, y, z] = rig.joints.head;
+  const band = [
+    [y + 7.4, 11.4, 11, z - 0.3, x],
+    [y + 4.6, 12.2, 11.8, z, x],
+  ];
+  rig.add(
+    [0, 0, 0],
+    () => {
+      rig.wrap(band, gold, { light: (a) => (Math.abs(Math.sin(a * 6)) < 0.2 ? -0.16 : 0) });
+      if (rig.fy <= -0.2) return;
+      const front = [x, y + 7.2, z + 12];
+      rig.ball(front, 2.6, 3.2, gold);
+      rig.ball(front, 1.4, 1.9, amber, { shadow: false });
+    },
+    { extra: 12 },
+  );
+  for (const side of [1, -1]) {
+    const root = [x + side * 9.6, y + 8.4, z - 1];
+    rig.add(
+      root,
+      () => {
+        for (const [shape, mat] of [
+          [[15, 6.4, 2.4], sky],
+          [[13.4, 10.6, 2.8], snow],
+          [[10, 14.4, 2.8], snow],
+          [[5.6, 16, 2.4], snow],
+        ])
+          feather(rig, root, side, shape, mat);
+        rig.ball(root, 2.4, 2.4, gold);
+        rig.ball(root, 1.2, 1.2, amber, { shadow: false });
+      },
+      { extra: 12.4 },
+    );
+  }
+}
+
+/** A black helm with the horns of a wyrm. */
+export function emberHorns(rig) {
+  const [x, y, z] = rig.joints.head;
+  const cap = [
+    [y + 13.4, 1.5, 1.5, z - 1, x],
+    [y + 11.6, 7.6, 7.4, z - 0.8, x],
+    [y + 7, 11.9, 11.5, z - 0.3, x],
+    [y + 3, 12.8, 12.4, z, x],
+  ];
+  rig.add(
+    [0, 0, 0],
+    () => {
+      // Points between the eyes and before the ears
+      const low = (a) => y + 4.4 - 2.6 * Math.max(0, 1 - Math.abs(a) * 3.4);
+      rig.wrap([...cap, [y - 4.4, 12.4, 12, z, x]], char, {
+        covers: (a, h) =>
+          h > low(a) || (Math.abs(a) > 1 && h > y - 4.4 + Math.abs(a - Math.sign(a) * 1.5) * 4),
+        folds: (a, h) => Math.sin(h * 1.7 + Math.abs(a) * 3) * 0.16,
+      });
+      rig.wrap(cap, gold, {
+        covers: (a, h) => h < low(a) + 1.9 && h > low(a) && Math.abs(a) < 1.2,
+        shadow: false,
+      });
+      for (const back of [8, 1, -6]) {
+        const root = [x, y + 12.6 - Math.abs(back - 1) * 0.3, z + back];
+        rig.painter.strand(
+          [rig.at(root), rig.at([x, root[1] + 5, z + back - 4])],
+          [1.9, 0.4],
+          scarlet,
+        );
+      }
+      if (rig.fy <= -0.2) return;
+      const gem = [x, y + 7.4, z + 11.6];
+      rig.ball(gem, 2.1, 2.5, gold);
+      rig.ball(gem, 1.2, 1.6, magma, { shadow: false });
+    },
+    { extra: 12 },
+  );
+  for (const side of [1, -1]) {
+    const root = [x + side * 10.4, y + 7.6, z - 0.6];
+    rig.add(
+      root,
+      () => {
+        const horn = [
+          [0, 0, 0],
+          [6.4, 1.6, 0],
+          [9.4, 8, 0.6],
+          [6.8, 14.6, 2],
+        ].map(([out, up, ahead]) => rig.at([root[0] + side * out, root[1] + up, root[2] + ahead]));
+        rig.painter.strand(horn, [3.4, 2.9, 2, 0.4], gold, {
+          light: (t) => Math.sin(t * 30) * 0.14,
+        });
+        rig.ball(root, 3.2, 3.2, char);
+      },
+      { extra: 12.4 },
+    );
+  }
+}
+
+/** A hood with the ears of a cat, and a sickle moon on the brow. */
+export function moonHood(rig) {
+  const [x, y, z] = rig.joints.head;
+  const levels = [
+    [y + 16.6, 1.4, 1.4, z - 1.4, x],
+    [y + 14.4, 9, 8.8, z - 1.2, x],
+    [y + 8.6, 13.8, 13.2, z - 0.8, x],
+    [y, 14.8, 14, z - 0.8, x],
+    [y - 9, 12.4, 11.6, z - 1.4, x],
+  ];
+  rig.add(
+    [0, 0, 0],
+    () => {
+      // Open around the face, lower at the cheeks
+      const covers = (a, h) => h > y + 6.4 - Math.abs(a) * 1.4 || Math.abs(a) > 1.02;
+      rig.wrap(levels, night, { covers, folds: (a, h) => Math.sin(a * 6 + h * 0.3) * 0.12 });
+      rig.wrap(levels, silver, {
+        covers: (a, h) =>
+          covers(a, h) &&
+          (!covers(a - Math.sign(a) * 0.14, h) || (!covers(a, h - 1.5) && Math.abs(a) < 1.02)),
+        shadow: false,
+      });
+      if (rig.fy <= -0.2) return;
+      const [mx, my] = rig.at([x, y + 10.6, z + 11.6]);
+      rig.painter.oval([mx, my], 3, 3, 0, silver, {
+        cut: (u, v) => Math.hypot(u - 0.45, v + 0.3) < 0.72,
+      });
+    },
+    { extra: 12 },
+  );
+  for (const side of [1, -1]) {
+    const root = [x + side * 8, y + 11.6, z - 0.6];
+    rig.add(
+      root,
+      () => {
+        const tip = [root[0] + side * 3.4, root[1] + 10.4, root[2] - 0.6];
+        rig.painter.strand([rig.at(root), rig.at(tip)], [5.2, 0.5], night);
+        if (rig.fy <= -0.2) return;
+        const inner = [root[0] + side * 0.6, root[1] + 1.6, root[2] + 1.6];
+        rig.painter.strand([rig.at(inner), rig.at(tip)], [2.6, 0.3], violet, { shadow: false });
+      },
+      { extra: 12.4 },
+    );
+  }
+}

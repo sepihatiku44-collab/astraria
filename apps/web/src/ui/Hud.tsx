@@ -102,6 +102,13 @@ export function Hud({ game, hud, settings, stopped, onPause, onGear }: Props) {
                 <PixelPicture id={`icon-${skill.id}`} scale={1.5} />
               </Slot>
             ))}
+            <Slot
+              keyName={keyName(keys.dash[0])}
+              label={hud.dash.name}
+              style={cooldownStyle(hud.dash)}
+            >
+              <PixelPicture id={`icon-${hud.dash.id}`} scale={1.5} />
+            </Slot>
           </div>
         </>
       )}
@@ -173,7 +180,8 @@ function Help({ keys }: { keys: Settings['keys'] }) {
       {SKILL_ACTIONS.map((action) => (
         <kbd key={action}>{keyName(keys[action][0])}</kbd>
       ))}{' '}
-      skills <kbd>{keyName(keys.interact[0])}</kbd> talk <kbd>{keyName(keys.gear[0])}</kbd> gear
+      skills <kbd>{keyName(keys.dash[0])}</kbd> dash <kbd>{keyName(keys.interact[0])}</kbd> talk{' '}
+      <kbd>{keyName(keys.gear[0])}</kbd> gear
     </p>
   );
 }

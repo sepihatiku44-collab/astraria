@@ -310,9 +310,10 @@ button.square {
   display: grid;
   justify-items: center;
   gap: 2px;
-  min-width: 104px;
-  padding: 6px 10px 4px;
+  min-width: 92px;
+  padding: 6px 8px 4px;
   background: var(--plate);
+  font-size: 14px;
   white-space: nowrap;
 }
 .slot kbd {
@@ -359,8 +360,8 @@ button.square {
   position: absolute;
   right: var(--safe-right);
   bottom: var(--safe-bottom);
-  width: 196px;
-  height: 184px;
+  width: 234px;
+  height: 234px;
   transform-origin: 100% 100%;
   pointer-events: none;
 }
@@ -368,8 +369,8 @@ button.act {
   position: absolute;
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -386,31 +387,55 @@ button.act[data-pressed] {
   border-color: var(--cream);
   background: rgb(80 76 140 / 0.8);
 }
+/* Two arcs around the thumb: what is needed most is nearest */
 button.act.attack {
   right: 0;
   bottom: 0;
-  width: 96px;
-  height: 96px;
+  width: 92px;
+  height: 92px;
+}
+button.act.dash {
+  right: 112px;
+  bottom: 14px;
+  border-color: #9cf4c0;
 }
 button.act.skill-1 {
-  right: 84px;
-  bottom: 84px;
-  width: 80px;
-  height: 80px;
+  right: 83px;
+  bottom: 83px;
   border-color: #7ff0e0;
 }
 button.act.skill-2 {
-  right: 108px;
-  bottom: 0;
+  right: 14px;
+  bottom: 112px;
+  border-color: #ffc870;
+}
+button.act:is(.skill-3, .skill-4, .skill-5) {
+  width: 58px;
+  height: 58px;
+  min-height: 0;
+}
+button.act.skill-3 {
+  right: 175px;
+  bottom: 81px;
   border-color: #8fb8ff;
+}
+button.act.skill-4 {
+  right: 137px;
+  bottom: 137px;
+  border-color: #ffe070;
+}
+button.act.skill-5 {
+  right: 81px;
+  bottom: 175px;
+  border-color: #c8fff0;
 }
 button.act .picture {
   border-radius: 50%;
 }
 /* Only there when someone is in reach */
 button.act.interact {
-  right: 0;
-  bottom: 192px;
+  right: 244px;
+  bottom: 0;
   display: flex;
   gap: 8px;
   width: auto;
@@ -753,14 +778,29 @@ button.act.interact .picture {
   font-size: 14px;
   line-height: 1.35;
 }
-.shelves p.set {
-  margin-top: 8px;
-  padding: 6px 10px 8px;
+.shelves .set {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 5px 6px 6px 10px;
   background: #1c2f4c;
 }
-.shelves p.set[data-complete='true'] {
+.shelves .set[data-complete='true'] {
   background: #0c5c6c;
+}
+.shelves .set b {
+  display: block;
   color: #fff;
+  font-size: 15px;
+}
+.shelves .set button {
+  flex: none;
+  min-height: 44px;
+  padding: 4px 14px 6px;
+  border-bottom-width: 3px;
+  font-size: 17px;
 }
 .shelves h3 {
   margin: 10px 0 4px;
@@ -824,6 +864,10 @@ button.item small {
 @media (max-width: 600px) {
   .stick-area {
     top: 50%;
+  }
+  button.act.interact {
+    right: 0;
+    bottom: 244px;
   }
   /* The name of the place goes below the buttons */
   .place {

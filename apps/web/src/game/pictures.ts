@@ -46,6 +46,8 @@ export function gamePicture(id: string): Picture {
   return picture;
 }
 
+export const hasPicture = (id: string) => pictures.has(id);
+
 /** The name of a frame in its atlas. */
 export const frameOf = ({ id }: Picture, index = 0) => `${id}_${index}`;
 

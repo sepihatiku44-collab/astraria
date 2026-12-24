@@ -1,5 +1,18 @@
 // Gloves and boots.
-import { cream, darkLeather, gold, leather, steel } from '../materials.mjs';
+import {
+  char,
+  cream,
+  darkLeather,
+  gold,
+  leather,
+  magma,
+  night,
+  scarlet,
+  silver,
+  snow,
+  steel,
+  violet,
+} from '../materials.mjs';
 import { between } from '../rig.mjs';
 
 const glove =
@@ -27,9 +40,12 @@ const glove =
   };
 export const travelGloves = glove(leather, leather, { rim: cream });
 export const tideGauntlets = glove(darkLeather, steel, { rim: gold, wide: 0.6 });
+export const dawnGloves = glove(snow, snow, { rim: gold, wide: 0.2 });
+export const emberClaws = glove(char, scarlet, { rim: gold, wide: 0.9 });
+export const moonGloves = glove(night, violet, { rim: silver, wide: 0.2 });
 
 /** Shoes are big and round: they give the small figure a firm stand. */
-function boot(rig, { shaft, foot, sole, rim, high = 0.72, plate }) {
+function boot(rig, { shaft, foot, sole, rim, high = 0.72, plate, knee: cap = gold }) {
   for (const { knee, ankle } of rig.joints.legs) {
     const side = Math.sign(ankle[0]);
     const heel = [ankle[0], ankle[1] - 0.6, ankle[2] - 0.8];
@@ -52,7 +68,7 @@ function boot(rig, { shaft, foot, sole, rim, high = 0.72, plate }) {
             plate,
             { shadow: false },
           );
-          rig.ball([knee[0], knee[1], knee[2] + 1.8], 2.9, 2.9, gold);
+          rig.ball([knee[0], knee[1], knee[2] + 1.8], 2.9, 2.9, cap);
           rig.ball([knee[0], knee[1] + 0.4, knee[2] + 2], 2.2, 2.2, plate, { shadow: false });
         }
       },
@@ -64,3 +80,9 @@ export const travelBoots = (rig) =>
   boot(rig, { shaft: leather, foot: leather, sole: darkLeather, rim: cream, high: 0.66 });
 export const tideGreaves = (rig) =>
   boot(rig, { shaft: darkLeather, foot: steel, sole: gold, high: 0.9, plate: steel });
+export const dawnBoots = (rig) =>
+  boot(rig, { shaft: snow, foot: snow, sole: gold, rim: gold, high: 0.86 });
+export const emberTreads = (rig) =>
+  boot(rig, { shaft: scarlet, foot: char, sole: gold, high: 0.92, plate: char, knee: magma });
+export const moonSlippers = (rig) =>
+  boot(rig, { shaft: night, foot: violet, sole: silver, rim: silver, high: 0.8 });

@@ -152,14 +152,51 @@ test('Crescent Strike shows light, cools down, and cleans up', async ({ page, ha
   await expect.poll(async () => (await player.status()).sprites, { timeout: 15_000 }).toBe(0);
 });
 
+test('has five skills, and a dash that breaks them off', async ({ page, hasTouch }) => {
+  const errors = watchForErrors(page);
+  const player = await TestPlayer.start(page, hasTouch);
+  const state = async () => (await player.status()).state;
+  for (const [button, id] of [
+    ['skill-1', 'crescent-strike'],
+    ['skill-2', 'shield-bash'],
+    ['skill-3', 'bulwark'],
+    ['skill-4', 'dawn-rally'],
+    ['skill-5', 'lumen-nova'],
+  ] as const) {
+    await player.press(button);
+    await expect.poll(state, id).toBe(id);
+    await player.release(button);
+    if (id !== 'lumen-nova') await expect.poll(state).toBe('idle');
+  }
+  // In the middle of the biggest skill
+  const at = await player.status();
+  await player.tap('dash');
+  await expect.poll(state).toBe('idle');
+  const after = await player.status();
+  expect(Math.hypot(after.x - at.x, after.y - at.y)).toBeGreaterThan(60);
+  await expect.poll(async () => (await player.status()).auras).toBe('dawn-rally');
+  expect(errors).toEqual([]);
+});
+
+test('every set can be worn at once and has its own aura', async ({ page, hasTouch }) => {
+  const errors = watchForErrors(page);
+  const player = await TestPlayer.start(page, hasTouch);
+  await page.getByRole('button', { name: 'Gear' }).click();
+  for (const name of ['Dawnfeather', 'Emberwyrm', 'Moonwhisper', 'Tidewarden']) {
+    await page.getByRole('button', { name: `Wear the whole ${name} set` }).click();
+    await expect.poll(async () => (await player.status()).auras).toBe(name.toLowerCase());
+  }
+  expect(errors).toEqual([]);
+});
+
 test('Bulwark and a complete set shine around the hero', async ({ page, hasTouch }) => {
   const errors = watchForErrors(page);
   const player = await TestPlayer.start(page, hasTouch);
   const auras = async () => (await player.status()).auras;
-  await player.press('skill-2');
+  await player.press('skill-3');
   const effects = page.getByRole('list', { name: 'Active effects' });
   await expect(effects).toContainText('Bulwark');
-  await player.release('skill-2');
+  await player.release('skill-3');
   await expect.poll(auras).toBe('bulwark');
 
   await page.getByRole('button', { name: 'Gear' }).click();
