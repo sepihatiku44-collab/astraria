@@ -14,6 +14,7 @@ const map: MapDefinition = {
   musicCue: null,
   tilesets: ['tiles'],
   backgroundLayers: [],
+  decorations: [],
   solids: [{ x: 0, y: 144, width: 320, height: 16 }],
   oneWayPlatforms: [],
   spawnPoints: [{ id: 'start', x: 16, y: 144 }],
@@ -47,6 +48,7 @@ describe('mapDefinitionSchema', () => {
 it('skillDefinitionSchema rejects negative damage', () => {
   const skill = {
     id: 'cleave',
+    name: 'Cleave',
     classId: 'warrior',
     unlockLevel: 1,
     mpCost: 10,

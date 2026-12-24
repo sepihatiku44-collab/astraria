@@ -1,14 +1,36 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { assetManifestSchema, mapDefinitionSchema } from '@astraria/shared';
-import { foundationAssets, foundationTestMap } from '@astraria/content';
+import {
+  assetManifestSchema,
+  classDefinitionSchema,
+  enemyDefinitionSchema,
+  hitboxDefinitionSchema,
+  mapDefinitionSchema,
+  skillDefinitionSchema,
+} from '@astraria/shared';
+import {
+  actorAssets,
+  cleave,
+  hitboxes,
+  mossling,
+  sunleafMeadow,
+  sunleafMeadowAssets,
+  warrior,
+} from '@astraria/content';
 import { describe, expect, it } from 'vitest';
 
 const ASSET_FOLDER = 'apps/web/src/assets';
 type Atlas = { frames: Record<string, { frame: { w: number; h: number } }> };
 
-// Add every new map and manifest here
-const maps = [foundationTestMap];
-const manifests = [foundationAssets];
+// Add every new piece of content here
+const maps = [sunleafMeadow];
+const manifests = [sunleafMeadowAssets, actorAssets];
+const classes = [warrior];
+const skills = [cleave];
+const enemies = [mossling];
+
+const ids = (list: readonly { id: string }[]) => list.map(({ id }) => id);
+const mapPictures = ids(sunleafMeadowAssets.sprites);
+const actorPictures = ids(actorAssets.sprites);
 
 describe.each(maps)('map $mapId', (map) => {
   it('is valid', () => expect(mapDefinitionSchema.safeParse(map).error).toBeUndefined());
@@ -21,9 +43,42 @@ describe.each(maps)('map $mapId', (map) => {
     }
   });
 
-  it('only uses background pictures that exist', () => {
-    const known = new Set(manifests.flatMap(({ sprites }) => sprites.map(({ id }) => id)));
-    expect(map.backgroundLayers.filter(({ assetId }) => !known.has(assetId))).toEqual([]);
+  it('only uses pictures and enemies that exist', () => {
+    for (const { assetId } of [...map.backgroundLayers, ...map.decorations]) {
+      expect(mapPictures).toContain(assetId);
+    }
+    for (const { enemyId } of map.enemySpawnGroups) expect(ids(enemies)).toContain(enemyId);
+  });
+});
+
+describe('combat data', () => {
+  it('is valid', () => {
+    const errors = [
+      ...hitboxes.map((item) => hitboxDefinitionSchema.safeParse(item).error),
+      ...classes.map((item) => classDefinitionSchema.safeParse(item).error),
+      ...skills.map((item) => skillDefinitionSchema.safeParse(item).error),
+      ...enemies.map((item) => enemyDefinitionSchema.safeParse(item).error),
+    ];
+    expect(errors.filter(Boolean)).toEqual([]);
+  });
+
+  it('uses every ID only once', () => {
+    for (const list of [hitboxes, classes, skills, enemies]) {
+      expect(new Set(ids(list)).size).toBe(list.length);
+    }
+  });
+
+  it('only points to hitboxes, skills, classes and pictures that exist', () => {
+    for (const { skillIds } of classes) {
+      for (const id of skillIds) expect(ids(skills)).toContain(id);
+    }
+    for (const { classId } of skills) expect(ids(classes)).toContain(classId);
+    for (const { attack } of enemies) expect(ids(hitboxes)).toContain(attack.hitboxId);
+    for (const attack of [...classes.flatMap(({ combo }) => combo), ...skills]) {
+      expect(ids(hitboxes)).toContain(attack.hitboxId);
+      expect(actorPictures).toContain(attack.animationId);
+      expect(actorPictures).toContain(attack.vfxId);
+    }
   });
 });
 

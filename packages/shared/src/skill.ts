@@ -4,6 +4,7 @@ import { contentIdSchema } from './ids';
 /** GAME_DESIGN.md section 7. */
 export const skillDefinitionSchema = z.strictObject({
   id: contentIdSchema,
+  name: z.string().min(1),
   classId: contentIdSchema,
   unlockLevel: z.int().min(1).max(200),
   mpCost: z.int().min(0),

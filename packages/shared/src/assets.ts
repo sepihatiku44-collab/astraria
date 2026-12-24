@@ -13,7 +13,10 @@ export const spriteAssetSchema = z
     frameRate: z.number().positive().nullable(),
     /** 0..1 inside the picture. (0.5, 1) = middle of the feet. */
     pivot: z.strictObject({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }),
-    /** Named boxes inside the picture, used by combat from Phase 1. */
+    /**
+     * Named boxes inside the picture. Combat does not read them yet: Phase 1 hitboxes are in
+     * packages/content/src/combat, and Phase 2 joins the two.
+     */
     hitboxes: z.record(
       contentIdSchema,
       z.strictObject({

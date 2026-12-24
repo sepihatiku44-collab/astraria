@@ -1,0 +1,287 @@
+import type {
+  ClassDefinition,
+  EnemyDefinition,
+  HitboxDefinition,
+  MapDefinition,
+  SkillDefinition,
+} from '@astraria/shared';
+import { rollDamage } from '../damage';
+import { createRandom, nextRandom, type Random } from '../random';
+import { specFromComboHit, specFromSkill } from './attack';
+import { bodyBox } from './body';
+import { createEnemy, DEFEATED_MS, hurtEnemy, stepEnemy, type Enemy } from './enemy';
+import type { Emit, GameEvent } from './events';
+import { directionTo, overlaps, placeBox, type Box } from './geometry';
+import {
+  canBeHit,
+  canRespawn,
+  createPlayer,
+  hurtPlayer,
+  PLAYER_ID,
+  RESPAWN_INVULNERABLE_MS,
+  stepPlayer,
+  updateCombo,
+  type Player,
+  type PlayerInput,
+  type PlayerKit,
+} from './player';
+
+/** Enemies do not appear closer to the player than this. */
+const SPAWN_DISTANCE = 120;
+
+export interface WorldContent {
+  map: MapDefinition;
+  playerClass: ClassDefinition;
+  skills: readonly SkillDefinition[];
+  hitboxes: readonly HitboxDefinition[];
+  enemies: readonly EnemyDefinition[];
+}
+
+type MapGroup = MapDefinition['enemySpawnGroups'][number];
+
+interface SpawnGroup {
+  place: MapGroup;
+  definition: EnemyDefinition;
+  hitbox: HitboxDefinition;
+  /** One waiting time for each enemy that still has to come back. */
+  waitingMs: number[];
+  spawned: number;
+}
+
+/**
+ * The whole state of one play area. It knows nothing about pictures, sound, React or the network,
+ * so the browser runs it for offline play and the server can run the same rules in Phase 4.
+ */
+export interface World {
+  readonly map: MapDefinition;
+  readonly kit: PlayerKit;
+  readonly random: Random;
+  readonly groups: SpawnGroup[];
+  player: Player;
+  enemies: Enemy[];
+  tick: number;
+  nextEventId: number;
+}
+
+function find<T extends { id: string }>(list: readonly T[], id: string, kind: string): T {
+  const item = list.find((entry) => entry.id === id);
+  if (!item) throw new Error(`Unknown ${kind} "${id}"`);
+  return item;
+}
+
+export function createWorld(content: WorldContent, seed = 1): World {
+  const { map, playerClass, hitboxes } = content;
+  const kit: PlayerKit = {
+    definition: playerClass,
+    combo: playerClass.combo.map((hit) => specFromComboHit(hit, hitboxes)),
+    skills: playerClass.skillIds.map((id) => {
+      const definition = find(content.skills, id, 'skill');
+      return { definition, spec: specFromSkill(definition, hitboxes) };
+    }),
+  };
+  const world: World = {
+    map,
+    kit,
+    random: createRandom(seed),
+    groups: map.enemySpawnGroups.map((place) => {
+      const definition = find(content.enemies, place.enemyId, 'enemy');
+      return {
+        place,
+        definition,
+        hitbox: find(hitboxes, definition.attack.hitboxId, 'hitbox'),
+        waitingMs: [],
+        spawned: 0,
+      };
+    }),
+    player: createPlayer(kit, spawnPoint(map)),
+    enemies: [],
+    tick: 0,
+    nextEventId: 1,
+  };
+  for (const group of world.groups) {
+    for (let i = 0; i < group.place.maxAlive; i++) {
+      const x = group.place.x + (group.place.width * (i + 0.5)) / group.place.maxAlive;
+      world.enemies.push(spawnEnemy(world, group, x));
+    }
+  }
+  return world;
+}
+
+function spawnPoint(map: MapDefinition): { x: number; y: number } {
+  const spawn = map.spawnPoints[0];
+  if (!spawn) throw new Error(`Map "${map.mapId}" has no spawn point`);
+  return spawn;
+}
+
+/** The bottom of a spawn group's area is the ground it stands on. */
+function spawnEnemy(world: World, group: SpawnGroup, x: number): Enemy {
+  group.spawned++;
+  return createEnemy({
+    id: `${group.place.id}-${group.spawned}`,
+    groupId: group.place.id,
+    definition: group.definition,
+    hitbox: group.hitbox,
+    home: group.place,
+    x,
+    y: group.place.y + group.place.height,
+    facing: nextRandom(world.random) < 0.5 ? -1 : 1,
+  });
+}
+
+/** Runs the world for one step and returns what happened. */
+export function stepWorld(world: World, input: PlayerInput, seconds: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  const emit: Emit = (event) => {
+    events.push({ ...event, eventId: world.nextEventId++, tick: world.tick });
+  };
+  world.tick++;
+
+  if (input.respawn && canRespawn(world.player)) {
+    world.player = createPlayer(world.kit, spawnPoint(world.map));
+    world.player.invulnerableMs = RESPAWN_INVULNERABLE_MS;
+    emit({ type: 'player-respawned' });
+  }
+  const { player } = world;
+  if (stepPlayer(player, world.kit, world.map, input, seconds, emit)) playerHits(world, emit);
+  updateCombo(player);
+
+  const target = canBeTargeted(world) ? player.body : null;
+  for (const enemy of world.enemies) {
+    if (stepEnemy(enemy, target, world.enemies, world.map, seconds, world.random, emit)) {
+      enemyHits(world, enemy, emit);
+    }
+  }
+  if (player.state !== 'defeated' && player.body.y > world.map.height + 40) {
+    player.hp = 0;
+    player.state = 'defeated';
+    player.stateMs = 0;
+    player.attack = null;
+    emit({ type: 'player-defeated' });
+  }
+
+  removeDefeated(world);
+  respawnEnemies(world, seconds * 1000, emit);
+  return events;
+}
+
+function canBeTargeted({ player, map }: World): boolean {
+  const { x, y } = player.body;
+  const inside = (zone: Box) =>
+    x >= zone.x && x <= zone.x + zone.width && y >= zone.y && y <= zone.y + zone.height;
+  return player.state !== 'defeated' && !map.safeZones.some(inside);
+}
+
+function middleOf(a: Box, b: Box): { x: number; y: number } {
+  const middle = (startA: number, sizeA: number, startB: number, sizeB: number) =>
+    (Math.max(startA, startB) + Math.min(startA + sizeA, startB + sizeB)) / 2;
+  return { x: middle(a.x, a.width, b.x, b.width), y: middle(a.y, a.height, b.y, b.height) };
+}
+
+function playerHits(world: World, emit: Emit) {
+  const { player, kit } = world;
+  // The attack may have ended in this very step. Then there is nothing left to do.
+  const attack = player.attack;
+  if (!attack) return;
+  const { spec, hitIds } = attack;
+  const area = placeBox(spec.hitbox, player.body, player.facing);
+  const near = (enemy: Enemy) => Math.abs(enemy.body.x - player.body.x);
+  const targets = world.enemies
+    .filter((enemy) => enemy.state !== 'defeated' && !hitIds.includes(enemy.id))
+    .filter((enemy) => overlaps(area, bodyBox(enemy.body)))
+    .sort((a, b) => near(a) - near(b))
+    .slice(0, Math.max(0, spec.maxTargets - hitIds.length));
+
+  for (const enemy of targets) {
+    hitIds.push(enemy.id);
+    const { stats } = kit.definition;
+    const { damage, critical } = rollDamage(
+      {
+        attack: stats.attack,
+        coefficient: spec.damageCoefficient,
+        defense: enemy.definition.stats.defense,
+        criticalChance: stats.criticalChance,
+      },
+      world.random,
+    );
+    const { staggerMs, poiseDamage, knockback } = spec.hitbox;
+    const point = middleOf(area, bodyBox(enemy.body));
+    emit({
+      type: 'hit',
+      attackerId: PLAYER_ID,
+      targetId: enemy.id,
+      attackId: spec.id,
+      damage,
+      critical,
+      ...point,
+    });
+    // Always away from the attacker's front, so a combo pushes enemies one way
+    const defeated = hurtEnemy(enemy, {
+      damage,
+      direction: player.facing,
+      staggerMs,
+      poiseDamage,
+      knockback,
+    });
+    if (defeated) {
+      emit({ type: 'enemy-defeated', enemyId: enemy.id, x: enemy.body.x, y: enemy.body.y });
+    }
+  }
+}
+
+function enemyHits(world: World, enemy: Enemy, emit: Emit) {
+  const { player, kit } = world;
+  if (!canBeHit(player)) return;
+  const area = placeBox(enemy.hitbox, enemy.body, enemy.facing);
+  const target = bodyBox(player.body);
+  if (!overlaps(area, target)) return;
+  enemy.attackHasHit = true;
+  const { damage, critical } = rollDamage(
+    {
+      attack: enemy.definition.stats.attack,
+      coefficient: enemy.definition.attack.damageCoefficient,
+      defense: kit.definition.stats.defense,
+      criticalChance: 0,
+    },
+    world.random,
+  );
+  emit({
+    type: 'hit',
+    attackerId: enemy.id,
+    targetId: PLAYER_ID,
+    attackId: enemy.definition.attack.id,
+    damage,
+    critical,
+    ...middleOf(area, target),
+  });
+  const { staggerMs, knockback } = enemy.hitbox;
+  const direction = directionTo(enemy.body.x, player.body.x);
+  hurtPlayer(player, { damage, direction, staggerMs, knockback }, emit);
+}
+
+function removeDefeated(world: World) {
+  const gone = (enemy: Enemy) =>
+    (enemy.state === 'defeated' && enemy.stateMs >= DEFEATED_MS) ||
+    enemy.body.y > world.map.height + 40;
+  for (const enemy of world.enemies.filter(gone)) {
+    const group = world.groups.find(({ place }) => place.id === enemy.groupId);
+    group?.waitingMs.push(group.place.respawnMs);
+  }
+  world.enemies = world.enemies.filter((enemy) => !gone(enemy));
+}
+
+function respawnEnemies(world: World, stepMs: number, emit: Emit) {
+  for (const group of world.groups) {
+    group.waitingMs = group.waitingMs.map((ms) => ms - stepMs);
+    if (!group.waitingMs.some((ms) => ms <= 0)) continue;
+    const x = group.place.x + nextRandom(world.random) * group.place.width;
+    // Too close: try another place in the next step
+    if (Math.abs(x - world.player.body.x) < SPAWN_DISTANCE) continue;
+    group.waitingMs.splice(
+      group.waitingMs.findIndex((ms) => ms <= 0),
+      1,
+    );
+    const enemy = spawnEnemy(world, group, x);
+    world.enemies.push(enemy);
+    emit({ type: 'enemy-spawned', enemyId: enemy.id });
+  }
+}

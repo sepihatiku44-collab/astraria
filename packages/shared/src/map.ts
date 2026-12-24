@@ -22,6 +22,15 @@ export const mapDefinitionSchema = z
     backgroundLayers: z.array(
       z.strictObject({ assetId: contentIdSchema, parallax: z.number().min(0).max(1) }),
     ),
+    /** Pictures without collision. x and y are the picture's pivot, usually the middle of its foot. */
+    decorations: z.array(
+      pointSchema.extend({
+        assetId: contentIdSchema,
+        /** back = behind the terrain, front = in front of the characters. */
+        layer: z.enum(['back', 'front']),
+        parallax: z.number().min(0).max(1),
+      }),
+    ),
     /** Blocks from every side. */
     solids: z.array(rectSchema).min(1),
     /** Can be jumped through from below. */

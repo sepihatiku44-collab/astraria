@@ -1,0 +1,62 @@
+import type { ClassDefinition } from '@astraria/shared';
+
+/** Close-range bruiser with a greatsword. All numbers are a first guess and need playtesting. */
+export const warrior: ClassDefinition = {
+  id: 'warrior',
+  name: 'Warrior',
+  body: { width: 18, height: 38 },
+  stats: {
+    maxHp: 120,
+    maxMp: 50,
+    mpPerSecond: 3,
+    attack: 14,
+    defense: 8,
+    criticalChance: 0.08,
+  },
+  movement: {
+    runSpeed: 132,
+    acceleration: 1100,
+    friction: 1300,
+    airAcceleration: 700,
+    jumpSpeed: 375,
+  },
+  combo: [
+    {
+      id: 'warrior-slash-1',
+      startupMs: 80,
+      recoveryMs: 190,
+      cancelFromMs: 210,
+      hitboxId: 'warrior-slash-1',
+      damageCoefficient: 1,
+      maxTargets: 3,
+      lungeSpeed: 70,
+      animationId: 'warrior-slash-1',
+      vfxId: 'slash-1',
+    },
+    {
+      id: 'warrior-slash-2',
+      startupMs: 80,
+      recoveryMs: 210,
+      cancelFromMs: 220,
+      hitboxId: 'warrior-slash-2',
+      damageCoefficient: 1.1,
+      maxTargets: 3,
+      lungeSpeed: 80,
+      animationId: 'warrior-slash-2',
+      vfxId: 'slash-2',
+    },
+    {
+      id: 'warrior-slash-3',
+      startupMs: 140,
+      recoveryMs: 300,
+      cancelFromMs: 420,
+      hitboxId: 'warrior-slash-3',
+      damageCoefficient: 1.7,
+      maxTargets: 4,
+      lungeSpeed: 100,
+      animationId: 'warrior-slash-3',
+      vfxId: 'slash-3',
+    },
+  ],
+  skillIds: ['cleave'],
+};

@@ -1,0 +1,61 @@
+import type { HitboxDefinition } from '@astraria/shared';
+
+/** Boxes are measured from the feet of someone who faces right. y goes down. */
+export const hitboxes: readonly HitboxDefinition[] = [
+  {
+    id: 'warrior-slash-1',
+    x: 0,
+    y: -44,
+    width: 50,
+    height: 42,
+    activeMs: 80,
+    staggerMs: 240,
+    poiseDamage: 10,
+    knockback: { x: 50, up: 0 },
+  },
+  {
+    id: 'warrior-slash-2',
+    x: 0,
+    y: -46,
+    width: 52,
+    height: 44,
+    activeMs: 80,
+    staggerMs: 240,
+    poiseDamage: 10,
+    knockback: { x: 60, up: 0 },
+  },
+  {
+    id: 'warrior-slash-3',
+    x: -4,
+    y: -62,
+    width: 62,
+    height: 64,
+    activeMs: 100,
+    staggerMs: 420,
+    poiseDamage: 20,
+    knockback: { x: 150, up: 170 },
+  },
+  {
+    // A wide spin: also reaches a little behind the Warrior
+    id: 'warrior-cleave',
+    x: -36,
+    y: -48,
+    width: 104,
+    height: 50,
+    activeMs: 140,
+    staggerMs: 520,
+    poiseDamage: 30,
+    knockback: { x: 190, up: 210 },
+  },
+  {
+    id: 'mossling-headbutt',
+    x: 0,
+    y: -24,
+    width: 22,
+    height: 22,
+    activeMs: 220,
+    staggerMs: 260,
+    poiseDamage: 0,
+    knockback: { x: 120, up: 120 },
+  },
+];
