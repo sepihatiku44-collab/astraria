@@ -38,3 +38,7 @@ Di telefon, butang sentuh keluar sendiri.
 - Test: `python3 tests/run.py path/to/luau`
 
 Test guna Roblox API tiruan. Ia tak ganti ujian sebenar dalam Studio.
+
+## Preview dalam browser
+
+`python3 preview/build.py out.html` bina satu page yang jalankan skrip sebenar dalam browser, guna Luau (WebAssembly) dan Roblox API tiruan. Bagus untuk cuba cepat, tapi rasa dalam Roblox boleh berbeza.

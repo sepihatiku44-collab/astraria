@@ -2374,7 +2374,7 @@ local function makeButton(parent: Instance, name: string, text: string, size: nu
 	button.Font = Enum.Font.Arcade
 	button.Text = text
 	button.TextColor3 = Color3.new(1, 1, 1)
-	button.TextSize = 20
+	button.TextSize = math.min(20, math.floor(size * 0.8 / #text)) -- long words get smaller text
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
