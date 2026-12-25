@@ -25,6 +25,8 @@ export const buffDefinitionSchema = z.strictObject({
   critical: z.number().min(0).max(1).optional(),
   /** No monster sees them. It ends with their first blow. */
   hidden: z.literal(true).optional(),
+  /** Friends this near get it too. */
+  radius: z.number().positive().optional(),
 });
 export type BuffDefinition = z.infer<typeof buffDefinitionSchema>;
 
@@ -105,6 +107,10 @@ export const skillDefinitionSchema = z.strictObject({
   slow: z
     .strictObject({ share: z.number().min(0).max(1), durationMs: z.int().positive() })
     .optional(),
+  /** Opens the guard of its targets: every hit of everybody is so much stronger for a while. */
+  breaks: z
+    .strictObject({ share: z.number().min(1).max(2), durationMs: z.int().positive() })
+    .optional(),
   /** At most one of these three. Without them an attack hits its arc at once. */
   shot: shotDefinitionSchema.optional(),
   field: fieldDefinitionSchema.optional(),
@@ -112,10 +118,8 @@ export const skillDefinitionSchema = z.strictObject({
   chain: z
     .strictObject({ jump: z.number().positive(), keeps: z.number().min(0).max(1) })
     .optional(),
-  /** Gives HP to its user and to every player this near. Its strength counts like a hit. */
-  heal: z
-    .strictObject({ coefficient: z.number().positive(), radius: z.number().positive() })
-    .optional(),
+  /** Gives HP to every player this near. 0 = only to its user. Its strength counts like a hit. */
+  heal: z.strictObject({ coefficient: z.number().positive(), radius: distance }).optional(),
   /** How far the attacker steps forward. */
   lunge: distance,
   /** Only for attacks that hit an arc. */

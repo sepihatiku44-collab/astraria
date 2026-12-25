@@ -10,6 +10,10 @@ const HAND_HEIGHT = 22;
 const FIELD_PICTURES: Record<string, { spriteId: string; onlyWaiting: boolean; covers?: true }> = {
   'sanctuary-pulse': { spriteId: 'sanctuary-ground', onlyWaiting: false },
   'snare-trap': { spriteId: 'trap-waits', onlyWaiting: true },
+  'deep-well': { spriteId: 'well-field', onlyWaiting: false, covers: true },
+  thunderhead: { spriteId: 'storm-field', onlyWaiting: false, covers: true },
+  'nine-stars': { spriteId: 'night-field', onlyWaiting: false, covers: true },
+  'telling-light': { spriteId: 'telling-field', onlyWaiting: false, covers: true },
   'dusk-mist': { spriteId: 'mist-field', onlyWaiting: false, covers: true },
 };
 const FADE_MS = 240;

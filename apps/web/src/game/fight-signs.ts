@@ -36,6 +36,8 @@ export class FightSigns {
   private readonly stars: Phaser.GameObjects.Image[] = [];
   /** Around the feet of who cannot leave, or only slowly. */
   private readonly holds: Phaser.GameObjects.Image[] = [];
+  /** A broken shield: every hit on it is stronger. */
+  private readonly guards: Phaser.GameObjects.Image[] = [];
 
   constructor(private readonly scene: Phaser.Scene) {
     this.area = scene.add.graphics().setDepth(DEPTH.warning);
@@ -63,6 +65,13 @@ export class FightSigns {
         .setVisible(state === 'stunned' && monster.stunMs >= STARS_FROM_MS)
         .setFrame(frameOf(picture, turn))
         .setPosition(Math.round(position.x), Math.round(position.y - 34));
+      const open = gamePicture('guard-open');
+      const crack = Math.floor((timeMs / 1000) * (open.frameRate ?? 0)) % open.frames;
+      this.signOf(this.guards, index, 'guard-open')
+        .setVisible(monster.broken !== null && state !== 'dead')
+        .setFrame(frameOf(open, crack))
+        .setOrigin(open.pivot.x, open.pivot.y)
+        .setPosition(Math.round(position.x - 21), Math.round(position.y + 18));
       const holds = this.signOf(this.holds, index, 'hold-vines');
       const hold = gamePicture(monster.slow?.share === 0 ? 'hold-vines' : 'hold-frost');
       const still = Math.floor((timeMs / 1000) * (hold.frameRate ?? 0)) % hold.frames;
@@ -86,7 +95,7 @@ export class FightSigns {
       this.bars.fillStyle(0xffc0b0, 1).fillRect(x, y, left, 1);
     });
     // Signs that are left over from a map with more monsters
-    for (const list of [this.stars, this.alerts, this.holds])
+    for (const list of [this.stars, this.alerts, this.holds, this.guards])
       for (const image of list.slice(monsters.length)) image.setVisible(false);
   }
 

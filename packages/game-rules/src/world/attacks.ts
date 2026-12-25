@@ -2,7 +2,7 @@ import type { SkillDefinition } from '@aetheria/shared';
 import { rollDamage } from '../damage';
 import { directionTo, distanceBetween, groundDistance, isInArc, type Point } from './geometry';
 import { hurtMonster, type Monster } from './monster';
-import { buffShare, criticalOf, heroStats, type Player, type Strike } from './player';
+import { buffShare, criticalOf, giveBuff, heroStats, type Player, type Strike } from './player';
 import type { Zone } from './world';
 
 /** Something that flies. */
@@ -46,6 +46,7 @@ export function strike(zone: Zone, player: Player, done: Strike) {
   const { skill, at, facing, met } = done;
   launch(zone, player.id, done);
   if (skill.heal && !skill.field) heal(zone, player, skill, at);
+  if (done.blow === 0) bless(zone, player, skill, at);
   if (skill.shot || skill.field) return;
   const inArc = zone.monsters
     .filter(
@@ -73,7 +74,7 @@ function isBehind({ position, facing }: Monster, at: Point) {
 export function launch(
   zone: Zone,
   playerId: string,
-  { skill, at, facing, target }: Omit<Strike, 'hidden'>,
+  { skill, at, facing, target }: Omit<Strike, 'hidden' | 'blow'>,
 ) {
   const { shot, field } = skill;
   if (shot) {
@@ -209,6 +210,7 @@ function heal(zone: Zone, player: Player, { heal: gift }: SkillDefinition, at: P
   const { power } = heroStats(zone, player);
   const most = Math.round(power * gift.coefficient * buffShare(player, 'damageDealt'));
   for (const other of zone.players) {
+    if (gift.radius === 0 && other !== player) continue;
     if (other.defeatedMs !== null || groundDistance(at, other.position) > gift.radius) continue;
     const amount = Math.min(most, Math.ceil(heroStats(zone, other).maxHp - other.hp));
     if (amount <= 0) continue;
@@ -216,6 +218,18 @@ function heal(zone: Zone, player: Player, { heal: gift }: SkillDefinition, at: P
     if (other.hp > heroStats(zone, other).maxHp) other.hp = heroStats(zone, other).maxHp;
     zone.events.push({ type: 'healed', playerId: other.id, amount, at: { ...other.position } });
   }
+}
+
+/** Friends who are near get the buff as well. Whoever gives it has it already. */
+function bless(zone: Zone, player: Player, { id, buff }: SkillDefinition, at: Point) {
+  if (!buff?.radius) return;
+  for (const other of zone.players)
+    if (
+      other !== player &&
+      other.defeatedMs === null &&
+      groundDistance(at, other.position) <= buff.radius
+    )
+      giveBuff(zone, other, id, buff);
 }
 
 /** from: the target is pushed away from here. share: of the usual strength. */
@@ -227,12 +241,13 @@ function hitMonster(
   from: Point,
   share = 1,
 ) {
-  if (skill.coefficient === 0 && !skill.slow) return;
+  if (skill.coefficient === 0 && !skill.slow && !skill.breaks) return;
   const stats = heroStats(zone, player);
   const { damage, critical } = rollDamage(
     {
       power: stats.power,
-      coefficient: skill.coefficient * share * buffShare(player, 'damageDealt'),
+      coefficient:
+        skill.coefficient * share * buffShare(player, 'damageDealt') * (monster.broken?.share ?? 1),
       defense: monster.definition.stats.defense,
       criticalChance: criticalOf(zone, player),
     },

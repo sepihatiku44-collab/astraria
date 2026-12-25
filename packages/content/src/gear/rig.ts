@@ -58,6 +58,7 @@ export const heroRig: RigDefinition = {
     cleave: { frames: 6, frameRate: null },
     twin: { frames: 6, frameRate: null },
     thrust: { frames: 6, frameRate: null },
+    fists: { frames: 7, frameRate: null },
   },
   pivot: { x: 64 / 128, y: 92 / 116 },
 };

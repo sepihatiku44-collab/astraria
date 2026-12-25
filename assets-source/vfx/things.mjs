@@ -101,9 +101,9 @@ export const crystals = (
 };
 
 /** A star that falls to the lower right, with its tail of fire. Origin: the star. */
-export const fallingStar = (element, { size = 190, count = 6, radius = 21 } = {}) =>
+export const fallingStar = (element, { size = 190, count = 6, radius = 21, room = 12 } = {}) =>
   cycle(count, (_, i) => {
-    const energy = new Energy(size, size, size - radius - 12, size - radius - 12);
+    const energy = new Energy(size, size, size - radius - room, size - radius - room);
     const back = turn(-Math.PI / 4); // u runs along the way of the fall
     energy.add((x, y) => {
       const [u, v] = back(x, y);

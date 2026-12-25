@@ -20,7 +20,11 @@ export const turned = (name, rate, draw) =>
   );
 
 /** A ball of energy with a tail. angle: the way it flies. Origin: the ball. */
-const bolt = (element, angle, { ball = 4, tail = 24, count = 3, seed = 2, star = false } = {}) => {
+export const bolt = (
+  element,
+  angle,
+  { ball = 4, tail = 24, count = 3, seed = 2, star = false } = {},
+) => {
   const way = (angle * Math.PI) / 180;
   const [cos, sin] = [Math.cos(way), Math.sin(way)];
   const size = Math.ceil((tail + ball * 2) * 2);

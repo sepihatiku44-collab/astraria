@@ -61,3 +61,11 @@ export const honey = material('4e2722 7e4530 b8733e e3a354 f9d081 ffefb8', {
   shine: 0.2,
   ambient: 0.3,
 });
+
+export const saffron = material('4a1c18 8a3a1c c86a24 ee9e3e fdcc76 ffefbc', { ambient: 0.34 });
+export const jade = material('08302e 0e5a4c 1c8c6c 48c094 98e8bc e6ffe8', {
+  shine: 0.4,
+  ambient: 0.34,
+});
+export const cosmos = material('14144a 262a80 404cb8 6a7ee0 a0b4f8 dfe6ff', { ambient: 0.32 });
+export const lilac = material('46305e 72508c a07ab8 caa6da ead0f0 fff2fd', { ambient: 0.4 });

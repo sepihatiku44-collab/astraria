@@ -316,6 +316,205 @@ export const effects = {
       [crackle(1, 0.5, 1200, 195), 0.3, 0.6],
       [boom(0.5, 196), 1.16, 0.7],
     ),
+  // Stillfist: air, wood and one bell
+  palm: () =>
+    layers(
+      0.5,
+      ...[0, 1, 2].flatMap((n) => [
+        [
+          whoosh(0.1, { from: 900 + n * 200, to: 2600, seed: 221 + n, peak: 0.5 }),
+          0.05 + n * 0.115,
+          0.8,
+        ],
+        [thump(230 - n * 26, 90, 0.12, 0.03), 0.09 + n * 0.115, 0.6],
+      ]),
+    ),
+  stonebreaker: () =>
+    layers(
+      1.2,
+      [whoosh(0.28, { from: 240, to: 1100, seed: 225, peak: 0.8 }), 0, 0.6],
+      [thump(260, 44, 0.6, 0.12), 0.28, 1.4],
+      [crackle(0.5, 0.12, 700, 226), 0.29, 1.2],
+      [crackle(0.4, 0.1, 1900, 227), 0.34, 0.5],
+    ),
+  'willow-kicks': () =>
+    layers(
+      1.1,
+      ...Array.from({ length: 6 }, (_, n) => [
+        whoosh(0.17, { from: 600 + n * 60, to: 2100 + n * 160, seed: 228 + n, peak: 0.45 }),
+        0.13 + n * 0.105,
+        1,
+      ]),
+      [thump(160, 70, 0.2, 0.05), 0.68, 0.7],
+    ),
+  'still-breath': () =>
+    room(
+      layers(
+        2.2,
+        [whoosh(0.9, { from: 260, to: 1200, seed: 235, peak: 0.4 }), 0, 0.7],
+        [whoosh(0.9, { from: 1100, to: 240, seed: 236, peak: 0.3 }), 0.8, 0.5],
+        [chime([62, 69, 74, 78], 0.16, 1.4, 0.4), 0.32, 0.6],
+      ),
+      { size: 1.6, amount: 0.44 },
+    ),
+  /** 360 ms, then a bell that is heard in the next valley. */
+  'temple-bell': () =>
+    room(
+      layers(
+        3,
+        [whoosh(0.3, { from: 400, to: 1500, seed: 237 }), 0.04, 0.5],
+        [metal(196, 2.6, 0.9), 0.36, 1.1],
+        [metal(311, 2, 0.6), 0.36, 0.5],
+        [metal(523, 1.4, 0.34), 0.36, 0.3],
+        [thump(130, 40, 0.8, 0.2), 0.36, 1.1],
+      ),
+      { size: 1.8, amount: 0.42 },
+    ),
+  'thousand-palms': () =>
+    room(
+      layers(
+        2.3,
+        [charge(0.34, 200, 1300, 238), 0, 0.4],
+        ...Array.from({ length: 9 }, (_, n) => [
+          thump(250 + ((n * 47) % 80), 90, 0.13, 0.035),
+          0.34 + n * 0.095,
+          0.7,
+        ]),
+        ...Array.from({ length: 9 }, (_, n) => [
+          whoosh(0.1, { from: 1000, to: 2500 + ((n * 310) % 700), seed: 239 + n, peak: 0.5 }),
+          0.31 + n * 0.095,
+          0.6,
+        ]),
+        [boom(0.9, 249), 1.2, 1.2],
+        [thump(190, 34, 0.9, 0.2), 1.2, 1.3],
+        [metal(294, 1, 0.3), 1.2, 0.3],
+      ),
+      { size: 1.4, amount: 0.3 },
+    ),
+  // Starsage: glass, and the weather
+  'star-seed': () =>
+    layers(
+      0.55,
+      [chime([81, 88], 0.05, 0.34, 0.09), 0.16, 0.5],
+      [whoosh(0.24, { from: 500, to: 1700, seed: 251 }), 0.18, 0.5],
+    ),
+  'three-comets': () =>
+    layers(
+      1.2,
+      [charge(0.36, 260, 1500, 252), 0, 0.45],
+      ...[0, 1, 2].flatMap((n) => [
+        [
+          whoosh(0.5, { from: 2300 - n * 200, to: 600, seed: 253 + n, peak: 0.12 }),
+          0.37 + n * 0.05,
+          0.8,
+        ],
+        [chime([86 + n * 5], 0.01, 0.6, 0.16), 0.37 + n * 0.05, 0.4],
+      ]),
+    ),
+  'deep-well': () =>
+    room(
+      layers(
+        3.6,
+        [whoosh(3, { from: 900, to: 120, seed: 256, peak: 0.2 }), 0.36, 1],
+        [thump(90, 28, 1.6, 0.5), 0.4, 1],
+        [chime([57, 53, 50, 45], 0.24, 1.6, 0.5), 0.4, 0.4],
+      ),
+      { size: 1.6, amount: 0.4 },
+    ),
+  thunderhead: () =>
+    layers(
+      5.4,
+      [charge(0.4, 160, 900, 257), 0, 0.35],
+      ...[0, 1, 2, 3].map((n) => [thunder(1.1, 258 + n), 0.8 + n * 1.12, n % 2 ? 0.6 : 0.9]),
+      [whoosh(4, { from: 300, to: 700, seed: 262, peak: 0.4 }), 0.5, 0.35],
+    ),
+  'star-chart': () =>
+    room(
+      layers(
+        2.1,
+        [chime([69, 76, 81, 88, 93, 100], 0.07, 1.3, 0.34), 0.24, 0.7],
+        [whoosh(0.6, { from: 700, to: 3200, seed: 263 }), 0.1, 0.4],
+      ),
+      { size: 1.6, amount: 0.46 },
+    ),
+  /** 620 ms, then 700 ms of night, then a star every 230 ms. */
+  'nine-stars': () =>
+    room(
+      layers(
+        4.6,
+        [charge(1.2, 90, 700, 264), 0.1, 0.5],
+        [chime([93, 88, 85, 81, 76], 0.13, 1, 0.3), 0.3, 0.35],
+        ...Array.from({ length: 9 }, (_, n) => [
+          whoosh(0.22, { from: 3000, to: 500, seed: 265 + n, peak: 0.6 }),
+          1.1 + n * 0.23,
+          0.5,
+        ]),
+        ...Array.from({ length: 9 }, (_, n) => [
+          boom(n === 8 ? 1 : 0.35, 275 + n),
+          1.32 + n * 0.23,
+          n === 8 ? 1.3 : 0.7,
+        ]),
+        [thump(140, 30, 1, 0.24), 3.16, 1.2],
+      ),
+      { size: 1.7, amount: 0.34 },
+    ),
+  // Dawnkeeper: bells as small as a thimble, and a choir of light
+  'wick-light': () =>
+    layers(
+      0.5,
+      [chime([84, 91], 0.04, 0.32, 0.08), 0.12, 0.5],
+      [whoosh(0.2, { from: 700, to: 2100, seed: 285 }), 0.12, 0.4],
+    ),
+  'halo-toss': () =>
+    layers(
+      1,
+      [whoosh(0.5, { from: 900, to: 3000, seed: 286, peak: 0.3 }), 0.2, 0.9],
+      [metal(1568, 0.8, 0.22), 0.25, 0.35],
+      [chime([79, 86, 91], 0.05, 0.6, 0.18), 0.25, 0.45],
+    ),
+  'feather-ward': () =>
+    room(
+      layers(
+        1.7,
+        [whoosh(0.34, { from: 300, to: 1300, seed: 287, peak: 0.5 }), 0.1, 0.9],
+        [whoosh(0.34, { from: 340, to: 1000, seed: 288, peak: 0.5 }), 0.36, 0.8],
+        [chime([67, 74, 79, 83], 0.05, 1.1, 0.34), 0.3, 0.65],
+      ),
+      { size: 1.4, amount: 0.4 },
+    ),
+  'morning-hymn': () =>
+    room(
+      layers(
+        2.8,
+        [chime([62, 66, 69], 0.01, 1.6, 0.6), 0.32, 0.6],
+        [chime([67, 71, 74], 0.01, 1.6, 0.6), 0.74, 0.6],
+        [chime([69, 74, 78, 86], 0.02, 1.8, 0.7), 1.16, 0.7],
+      ),
+      { size: 1.8, amount: 0.5 },
+    ),
+  'telling-light': () =>
+    room(
+      layers(
+        2,
+        [chime([91, 86, 83, 79], 0.09, 1.1, 0.3), 0.26, 0.55],
+        [whoosh(1.2, { from: 1800, to: 500, seed: 289, peak: 0.2 }), 0.3, 0.5],
+      ),
+      { size: 1.5, amount: 0.42 },
+    ),
+  /** 560 ms before the sun is up. */
+  'second-morning': () =>
+    room(
+      layers(
+        3.4,
+        [charge(0.56, 200, 1400, 290), 0, 0.4],
+        [boom(0.8, 291), 0.56, 0.9],
+        [thump(120, 40, 0.9, 0.24), 0.56, 0.9],
+        [chime([62, 69, 74, 78, 81, 86], 0.03, 2.2, 0.8), 0.56, 0.9],
+        [whoosh(1, { from: 400, to: 2400, seed: 292, peak: 0.3 }), 0.5, 0.7],
+        [chime([93, 98, 102], 0.12, 1.2, 0.3), 0.9, 0.3],
+      ),
+      { size: 1.8, amount: 0.46 },
+    ),
   // Duskblade: almost nothing
   smoke: () =>
     layers(

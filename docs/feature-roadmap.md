@@ -12,7 +12,7 @@ at a time, and each one is only called done when it is coded and tested.
 | ----- | --------------------------------------------------------------------------------- | ------------------------ |
 | 1     | One hero, two maps, fighting, EXP, loot, bag, quests, without a server            | Done, see the test plan  |
 | 2     | Accounts, making a hero, saving, seeing other players, local chat                 | Live for friends to test |
-| 3     | Four Callings, attributes, skill trees, gear with strength, Echoes, bosses, party | Begun: eight Callings    |
+| 3     | Four Callings, attributes, skill trees, gear with strength, Echoes, bosses, party | Begun: eleven Callings   |
 | 4     | Guilds, trade, stalls, auction, friends, post                                     | Planned                  |
 | 5     | More zones, Oaths, arena, companions, festivals, mini-games                       | Planned                  |
 | 6     | Wellspring War, keeps, Skyfields. Needs many players and load tests               | Planned, new             |
@@ -39,7 +39,7 @@ GAME_DESIGN.md wins until the owner decides otherwise:
 | Character Customization (face, hair, skin) | The Mirror                                              | 2     | Works: face, hair, three colours |
 | Base Level                                 | Level                                                   | 1     | Works to level 15                |
 | Job Level                                  | Calling Level                                           | 3     | Planned                          |
-| Job Class                                  | Callings: the first four, and nine more below           | 3     | Works: eight of thirteen         |
+| Job Class                                  | Callings: the first four, and nine more below           | 3     | Works: eleven of thirteen        |
 | Job Advancement                            | First Oath, level 20                                    | 5     | Planned                          |
 | Transcendent Class                         | Lumen-touched Calling, after Renewal                    | 7     | Planned                          |
 | Third Job Class                            | Second Oath, level 50                                   | 5     | Planned                          |
@@ -59,7 +59,7 @@ GAME_DESIGN.md wins until the owner decides otherwise:
 
 ### Nine more heroes
 
-On 2026-12-25 the owner also asked for the nine below. Group 1 works. Each of the others needs five skills, a basic
+On 2026-12-25 the owner also asked for the nine below. Groups 1 and 2 work. Each of the others needs five skills, a basic
 attack, a dash, a look, a weapon and effects too. GAME_DESIGN.md has only the four, so these are
 additions. The names are proposals.
 
@@ -83,7 +83,7 @@ Group 3 needs a new part of the rules first: something that fights for a player 
 | ------------------- | ----------------------------------------------- | ----- | -------------------------- |
 | Real-Time Combat    | Combat                                          | 1     | Works                      |
 | Auto Attack         | Steady Hand                                     | 3     | Partly: hold the button    |
-| Active Skill        | Skills, five and a dash for every Calling       | 1     | Works for all eight        |
+| Active Skill        | Skills, five and a dash for every Calling       | 1     | Works for all eleven       |
 | Passive Skill       | Instincts                                       | 3     | Planned                    |
 | Buff and Debuff     | Boons and Hexes                                 | 3     | Three boons work, no hexes |
 | Elemental Damage    | Six Tides: ember, tide, gale, root, dawn, gloom | 3     | Planned                    |

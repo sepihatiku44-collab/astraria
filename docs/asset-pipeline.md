@@ -55,6 +55,20 @@ No code of the game changes for new gear.
 3. `npm run art:world`, then `npm test`. The tests walk every map: each monster, person and portal must be
    reachable, and the start must be safe.
 
+## Adding a skill effect
+
+A skill is seen in this order: a sign that it comes, a very short blow, its body, and smoke that takes its time.
+
+1. Draw its body in `assets-source/vfx`, and play it from one of the `*-effects.ts` files of the game.
+2. Add it to `FINISHES` in `skill-finish.ts` with a tone and a weight. That gives it the white star, splinters,
+   smoke that cools down and ground that glows. Healing and protection have none of these.
+3. Lay colours over the ground (`additive: false`). Added light turns white on bright grass.
+4. Look at it frame by frame while it hits a monster, not only at one picture.
+
+This order, the smoke, the star with a dark edge and the dark moment of the strongest blows follow the craft guide of
+[effekseer-vfx-skill](https://github.com/kanaworksai-hue/effekseer-vfx-skill) (MIT license). Only its advice
+was used: no code, picture or effect was copied, and Effekseer itself is not part of the game.
+
 ## Adding an aura
 
 Draw loops named `aura-<id>-ground`, `-back` and `-front` in `assets-source/vfx/auras.mjs`, and `-wings` if

@@ -26,13 +26,48 @@ const ATTACK_CLIPS: Record<string, { clip: string; before: number; all: number }
   ...uses('twin', 'dance-of-embers'),
   ...uses('thrust', 'skimming-cut', 'behind-you', 'last-light', 'hundred-wings'),
   ...uses('rally', 'unbowed', 'wild-tempo'),
+  // Fists and kicks, and those who point at the sky
+  'open-palm': { clip: 'fists', before: 2, all: 7 },
+  'willow-kicks': { clip: 'fists', before: 2, all: 7 },
+  ...uses('thrust', 'stonebreaker', 'thousand-palms'),
+  ...uses('brace', 'still-breath'),
+  'temple-bell': { clip: 'nova', before: 5, all: 9 },
+  ...uses('cast', 'star-seed', 'three-comets', 'deep-well', 'thunderhead'),
+  ...uses('cast', 'wick-light', 'halo-toss', 'telling-light'),
+  ...uses('rally', 'star-chart', 'nine-stars', 'feather-ward', 'morning-hymn', 'second-morning'),
   'three-swallows': { clip: 'crescent', before: 4, all: 10 },
   crosswind: { clip: 'crescent', before: 4, all: 10 },
   'falling-gate': { clip: 'nova', before: 5, all: 9 },
   'last-verdict': { clip: 'nova', before: 5, all: 9 },
 };
-/** The pictures of a combo, one for each blow, again and again. turns: how far each blow turns them. */
-const BLOWS: Record<string, { frames: readonly (readonly [string, number])[]; turns?: number }> = {
+type Still = readonly [clip: string, frame: number];
+/**
+ * The pictures of a combo, one for each blow, again and again. turns: how far each blow turns them.
+ * ends: how they stand afterwards, when the clip of the attack does not end by itself.
+ */
+const BLOWS: Record<string, { frames: readonly Still[]; turns?: number; ends?: Still }> = {
+  'open-palm': {
+    frames: [
+      ['fists', 2],
+      ['fists', 3],
+      ['fists', 4],
+    ],
+    ends: ['fists', 6],
+  },
+  'willow-kicks': {
+    frames: [
+      ['fists', 4],
+      ['fists', 5],
+    ],
+    ...{ turns: 3, ends: ['fists', 6] },
+  },
+  'thousand-palms': {
+    frames: [
+      ['fists', 2],
+      ['fists', 3],
+    ],
+    ends: ['fists', 3],
+  },
   'skimming-cut': { frames: [['thrust', 2]] },
   'three-swallows': {
     frames: [
@@ -106,6 +141,7 @@ export function playerPose({ facing, attack, dash, walking, hurtMs, defeatedMs }
     if (attack.ageMs < startupMs) {
       return pose(clip, last(before, (attack.ageMs / startupMs) * before));
     }
+    if (blows?.ends) return pose(...blows.ends);
     const share = (since - comboMs) / Math.max(1, attackMs(attack.skill) - startupMs - comboMs);
     return pose(clip, before + last(all - before, share * (all - before)));
   }

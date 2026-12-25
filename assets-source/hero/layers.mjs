@@ -3,6 +3,7 @@
 import { body } from './figure.mjs';
 import {
   bannerPlate,
+  cometRobe,
   dawnRaiment,
   duskCoat,
   emberScale,
@@ -14,7 +15,9 @@ import {
   moonGown,
   squireTunic,
   swallowCoat,
+  templeGi,
   tidewardenPlate,
+  vigilRobe,
 } from './gear/body.mjs';
 import {
   dawnBoots,
@@ -30,6 +33,8 @@ import {
 } from './gear/hands-feet.mjs';
 import {
   bannerCloak,
+  beadString,
+  cometCirclet,
   dawnDiadem,
   dawnMantle,
   emberCloak,
@@ -43,6 +48,7 @@ import {
   swallowTails,
   tideHelm,
   tidewardenCloak,
+  vigilVeil,
 } from './gear/head-back.mjs';
 import {
   dawnMirror,
@@ -52,14 +58,18 @@ import {
   emberWard,
   featherQuiver,
   harborBlade,
+  lanternCrozier,
   leftFang,
   lilyStaff,
+  littleMoon,
   moonDisc,
   moonsickle,
   oathcleaver,
+  orreryStaff,
   pocketGrimoire,
   reedSaber,
   rightFang,
+  riverWraps,
   sparkRod,
   sunBuckler,
   tidebreaker,
@@ -91,6 +101,10 @@ export const gear = {
   ...{ 'right-fang': rightFang, 'left-fang': leftFang, 'ember-vest': emberVest },
   ...{ 'fang-band': fangBand, 'evening-cowl': eveningCowl, 'evening-garb': eveningGarb },
   ...{ 'whisper-dirk': whisperDirk, 'echo-dirk': echoDirk },
+  ...{ 'river-wraps': riverWraps, 'temple-gi': templeGi, 'bead-string': beadString },
+  ...{ 'orrery-staff': orreryStaff, 'little-moon': littleMoon, 'comet-robe': cometRobe },
+  ...{ 'comet-circlet': cometCirclet, 'lantern-crozier': lanternCrozier },
+  ...{ 'vigil-robe': vigilRobe, 'vigil-veil': vigilVeil },
   // Dawnfeather
   ...{ dawnquill, 'dawn-mirror': dawnMirror, 'dawn-diadem': dawnDiadem },
   ...{ 'dawn-raiment': dawnRaiment, 'dawn-gloves': dawnGloves, 'dawn-boots': dawnBoots },
@@ -108,7 +122,7 @@ export const gear = {
 /** What each kind of gear lies on. Only this hides parts of it: other gear is laid over it later. */
 const ON_THE_HEAD = new Set([
   ...['tide-helm', 'stargazer-hat', 'dawn-diadem', 'ember-horns', 'moon-hood'],
-  ...['fang-band', 'evening-cowl'],
+  ...['fang-band', 'evening-cowl', 'comet-circlet', 'vigil-veil'],
 ]);
 
 /** The figure without a head. */

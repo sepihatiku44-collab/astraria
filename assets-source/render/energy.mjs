@@ -28,6 +28,12 @@ export const ELEMENTS = {
   fang: colours('48081c 98142c e03828 ff6c2c ffa850 ffe08c fffbe4'),
   /** The minute after sunset. It is laid over things, not added, so its dark parts stay dark. */
   gloom: colours('160a30 321660 5c2c9c 9450d4 cc88f8 f4ccff ffffff'),
+  /** Breath of the Stillfists: a deep green edge, and a pale heart. */
+  jade: colours('04302c 0a5c4c 12947a 3ccca0 98f0c4 ecffe0 ffffff'),
+  /** Starlight on the blue of the night, with warm hearts. */
+  astral: colours('0a0a44 22208c 464cdc 7698ff b8d0ff fff2c8 ffffff'),
+  /** The hour before the sun: lilac, rose, and then white. */
+  pearl: colours('4c3470 9068b0 d8a0d0 ffd0cc fff0d4 ffffff ffffff'),
   bloom: colours('420c28 98284e e84c74 ff8088 ffb890 ffe6b4 fffdf0'),
 };
 
@@ -125,8 +131,9 @@ export class Energy {
     return this;
   }
 
+  /** element: the name of a ramp, or a list of colours from dark to light. */
   toPicture(element, { dither = 0.8, cut = 0.11 } = {}) {
-    const ramp = ELEMENTS[element];
+    const ramp = Array.isArray(element) ? element : ELEMENTS[element];
     const picture = new Picture(this.width, this.height);
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {

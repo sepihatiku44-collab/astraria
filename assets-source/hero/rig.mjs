@@ -37,14 +37,24 @@ function joint(a, b, first, second, hint) {
 
 /** Where everything of the body is in a pose. See clips.mjs. */
 export function jointsOf(pose) {
-  const { bob = 0, lean = 0, sway = 0, tip = 0, twist = 0, stride = 0, lift = [0, 0] } = pose;
+  const {
+    bob = 0,
+    lean = 0,
+    sway = 0,
+    tip = 0,
+    twist = 0,
+    stride = 0,
+    lift = [0, 0],
+    feet = [],
+  } = pose;
   const [sin, cos] = [Math.sin(twist), Math.cos(twist)];
   const hip = [0, 18.5 + bob, 0];
   const chest = [sway * 0.5, 31 + bob, lean * 1.7];
   const shoulder = (side) => [chest[0] + side * 6.9 * cos, 35.2 + bob, lean * 2 - side * 6.9 * sin];
   const leg = (side, i) => {
     const top = [side * 3.3, 18 + bob, 0];
-    const ankle = [side * 4.9, 3 + lift[i], side * stride];
+    // A kick says where the foot is
+    const ankle = feet[i] ?? [side * 4.9, 3 + lift[i], side * stride];
     return { hip: top, ankle, knee: joint(top, ankle, 8.6, 8.4, [side * 0.35, 0, 1]) };
   };
   const arm = (side, { hand }) => {

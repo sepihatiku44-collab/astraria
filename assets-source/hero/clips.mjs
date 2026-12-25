@@ -405,6 +405,42 @@ export const clips = {
       expression: i < 2 ? 'fierce' : i < 4 ? 'shout' : 'fierce',
     }),
   },
+  // 2 frames of drawing back, then right fist, left fist, a high kick and a turning one
+  fists: {
+    count: 7,
+    frameRate: 12,
+    pose: (i) => ({
+      right: {
+        hand: [
+          [8, 27, 5],
+          [10, 27, -4],
+          [2.5, 31, 16],
+          [8, 28, 3],
+          [10, 27, -5],
+          [13, 28, -3],
+          [8, 25, 6],
+        ][i],
+      },
+      left: {
+        hand: [
+          [-6, 29, 8],
+          [-5, 30, 11],
+          [-9, 28, 1],
+          [-2.5, 31, 16],
+          [-9, 30, 7],
+          [-13, 29, 3],
+          [-8, 26, 7],
+        ][i],
+      },
+      stride: [-3, -4.5, 6, -6, -1, 1, 2][i],
+      feet: [[], [], [], [], [[1.5, 29, 15.5], undefined], [undefined, [-15.5, 21, 7]], []][i],
+      twist: [0.25, 0.5, -0.5, 0.5, 0.2, -0.5, 0.1][i],
+      lean: [0, -0.4, 2, 2, -2.2, -0.8, 0.3][i],
+      bob: [-1.6, -2.4, -1.8, -1.8, 0.4, -0.6, -1][i],
+      wind: [0.2, 0.2, 1, 1, 1.2, 1.4, 0.3][i],
+      expression: i < 2 ? 'fierce' : i < 6 ? 'shout' : 'fierce',
+    }),
+  },
   // Low and long over the ground
   dash: {
     count: 3,

@@ -1,9 +1,12 @@
 import { acolyte } from './classes/acolyte';
 import { apprentice } from './classes/apprentice';
 import { banneret } from './classes/banneret';
+import { dawnkeeper } from './classes/dawnkeeper';
 import { duskblade } from './classes/duskblade';
 import { scout } from './classes/scout';
 import { squire } from './classes/squire';
+import { starsage } from './classes/starsage';
+import { stillfist } from './classes/stillfist';
 import { swiftblade } from './classes/swiftblade';
 import { twinfang } from './classes/twinfang';
 import { props } from './maps/props';
@@ -27,7 +30,11 @@ export { gear, gearSets, harborGuide, heroRig, props, items, puddlePuff, quests,
 /** Everything the first world needs. */
 export const startContent = {
   ...{ maps: [sunhavenPort, clovermeadow], props },
-  heroes: [...[squire, acolyte, scout, apprentice], ...[swiftblade, banneret, twinfang, duskblade]],
+  heroes: [
+    ...[squire, acolyte, scout, apprentice],
+    ...[swiftblade, banneret, twinfang, duskblade],
+    ...[stillfist, starsage, dawnkeeper],
+  ],
   ...{ monsters: [puddlePuff, mossbackBoar], gear, items, quests, levels },
 };
 export const npcs = [harborGuide];

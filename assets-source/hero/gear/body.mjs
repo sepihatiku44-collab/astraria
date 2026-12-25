@@ -3,6 +3,7 @@ import {
   amber,
   char,
   coral,
+  cosmos,
   magma,
   moonlight,
   night,
@@ -14,11 +15,14 @@ import {
   fern,
   fur,
   gold,
+  jade,
   leather,
+  lilac,
   darkLeather,
   linen,
   navy,
   plum,
+  saffron,
   steel,
   teal,
   violet,
@@ -516,4 +520,111 @@ export const swallowCoat = finery({
 export const duskCoat = finery({
   ...{ main: plum, inner: navy, trim: gold, cape: navy, gem: amber },
   ...{ to: 11.4, wide: 9.4, petals: 0 },
+});
+
+/** Bare arms, wide trousers, cloth that crosses over the chest, and a sash with long ends. */
+export function templeGi(rig) {
+  const { hip, chest, neck } = rig.joints;
+  const { wind = 0 } = rig.pose;
+  const up = hip[1] - 18.5;
+  trousers(rig, linen, 1.5, 0.6);
+  for (const { knee, ankle } of rig.joints.legs)
+    rig.add(
+      ankle,
+      () =>
+        rig.limb(between(knee, ankle, 0.56), between(knee, ankle, 0.72), 3.3, 3, saffron, {
+          shadow: false,
+        }),
+      { extra: -1.7 },
+    );
+  skirt(rig, saffron, {
+    ...{ to: 10.4, wide: 9, folds: 0.34, trim: gold },
+    covers: (a, y) => Math.abs(a) > 0.2 + Math.max(0, 20 + up - y) * 0.05,
+  });
+  rig.add(
+    [0, 25, 0],
+    () => {
+      const levels = torso(rig, 1.3);
+      rig.wrap(levels, linen);
+      // The left side lies over the right one
+      const opens = (y) => Math.max(0, y - up - 27) * 0.075;
+      rig.wrap(levels, saffron, {
+        covers: (a, y) => Math.abs(a) > opens(y),
+        folds: (a, y) => Math.sin(a * 5 + y * 0.6) * 0.16,
+      });
+      rig.wrap(levels, cream, {
+        covers: (a, y) => Math.abs(Math.abs(a) - opens(y)) < 0.1 && (y > 27 + up || a > 0),
+        shadow: false,
+      });
+    },
+    { extra: 0.2 },
+  );
+  // Short, torn sleeves
+  for (const { shoulder, elbow } of rig.joints.arms)
+    rig.add(
+      between(shoulder, elbow, 0.4),
+      () => {
+        rig.limb(shoulder, between(shoulder, elbow, 0.5), 3.7, 4, saffron);
+        rig.limb(between(shoulder, elbow, 0.44), between(shoulder, elbow, 0.54), 4.1, 4.1, cream, {
+          shadow: false,
+        });
+      },
+      { extra: 2 },
+    );
+  rig.add(
+    [0, 38, 0],
+    () =>
+      rig.wrap(
+        [
+          [39.6 + up, 4.4, 4.2, neck[2], neck[0]],
+          [37 + up, 6.6, 5.2, chest[2], chest[0]],
+        ],
+        cream,
+        { covers: (a) => Math.abs(a) > 0.5 },
+      ),
+    { extra: 4 },
+  );
+  rig.add(
+    [0, 23, 0],
+    () =>
+      rig.wrap(
+        [
+          [25.2 + up, 6.7, 5.6],
+          [21.8 + up, 7.2, 6],
+        ],
+        jade,
+        { folds: (a, y) => Math.sin(y * 2.4 + a * 2) * 0.2 },
+      ),
+    { extra: 5.6 },
+  );
+  const knot = [4.6, 23 + up, 5.4];
+  rig.add(
+    knot,
+    () => {
+      for (const [out, long] of [
+        [1.4, 12],
+        [5, 10],
+      ]) {
+        const end = [knot[0] + out + wind * 2, knot[1] - long + wind * 5, knot[2] - wind * 9];
+        const middle = [knot[0] + out * 0.7, knot[1] - long * 0.45, knot[2] + 1 - wind * 3];
+        rig.painter.strand(
+          [knot, middle, end].map((p) => rig.at(p)),
+          [1.8, 2.3, 1.9],
+          jade,
+        );
+      }
+      rig.ball(knot, 2.4, 2.2, jade);
+    },
+    { extra: 6.2 },
+  );
+}
+/** As long as the night, with the light of a comet at its hem. */
+export const cometRobe = finery({
+  ...{ main: cosmos, inner: night, trim: gold, cape: snow, gem: amber },
+  ...{ to: 5, wide: 11.6, petals: 2.6 },
+});
+/** White for the day, and lilac for the hour before it. */
+export const vigilRobe = finery({
+  ...{ main: snow, inner: lilac, trim: gold, cape: lilac, gem: amber },
+  ...{ to: 6, wide: 10.6, petals: 0.6 },
 });

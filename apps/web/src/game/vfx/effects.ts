@@ -13,11 +13,21 @@ export class Effects {
   readonly numbers: DamageNumbers;
   readonly screen: ScreenLight;
 
-  constructor(scene: Phaser.Scene, quality: () => VfxQuality, opacity: () => number) {
+  constructor(
+    scene: Phaser.Scene,
+    private readonly quality: () => VfxQuality,
+    opacity: () => number,
+  ) {
     this.sprites = new LiveSprites(scene, quality, opacity);
     this.motes = new Motes(scene, quality, opacity);
     this.numbers = new DamageNumbers(scene);
     this.screen = new ScreenLight(scene);
+  }
+
+  /** False when smoke and the like would take the place of something that matters. */
+  get hasRoom(): boolean {
+    const { extras, maxSprites } = this.quality();
+    return extras && this.sprites.count < maxSprites * 0.6;
   }
 
   /** Plays an animation once at a place. */

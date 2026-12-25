@@ -46,6 +46,8 @@ export interface Monster {
   push: Point;
   /** It walks slowly, or not at all. */
   slow: { share: number; leftMs: number } | null;
+  /** Its guard is open: hits are so much stronger. */
+  broken: { share: number; leftMs: number } | null;
   /** Whom it is after. */
   targetId: string | null;
   /** How much damage each player has done since it was last whole. */
@@ -79,7 +81,7 @@ export function createMonster(
     stuckMs: 0,
     stunMs: 0,
     push: { x: 0, y: 0 },
-    ...{ slow: null, targetId: null, harm: {} },
+    ...{ slow: null, broken: null, targetId: null, harm: {} },
   };
 }
 
@@ -94,6 +96,7 @@ export function stepMonster(zone: Zone, monster: Monster, ms: number) {
   monster.stateMs += ms;
   slide(zone, monster, ms);
   if (monster.slow && (monster.slow.leftMs -= ms) <= 0) monster.slow = null;
+  if (monster.broken && (monster.broken.leftMs -= ms) <= 0) monster.broken = null;
   // While others fight it, one who hides or falls does not send it home
   if (monster.state === 'chase' && !targetOf(zone, monster))
     monster.targetId = nextTarget(zone, monster);
@@ -169,6 +172,7 @@ export function stepMonster(zone: Zone, monster: Monster, ms: number) {
         monster.hp = definition.stats.maxHp;
         monster.harm = {};
         monster.slow = null;
+        monster.broken = null;
         rest();
       }
       return;
@@ -297,7 +301,12 @@ export function hurtMonster(
   monster: Monster,
   damage: number,
   push: Point,
-  { stunMs = 0, light, slow }: Pick<SkillDefinition, 'stunMs' | 'light' | 'slow'> = {},
+  {
+    stunMs = 0,
+    light,
+    slow,
+    breaks,
+  }: Pick<SkillDefinition, 'stunMs' | 'light' | 'slow' | 'breaks'> = {},
 ) {
   if (monster.state === 'dead') return;
   const { harm } = monster;
@@ -310,6 +319,8 @@ export function hurtMonster(
   look(monster, player.position);
   if (slow && !(monster.slow && monster.slow.share < slow.share))
     monster.slow = { share: slow.share, leftMs: slow.durationMs };
+  if (breaks && !(monster.broken && monster.broken.share > breaks.share))
+    monster.broken = { share: breaks.share, leftMs: breaks.durationMs };
   if (monster.hp === 0) {
     enter(monster, 'dead');
     zone.events.push({

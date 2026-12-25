@@ -44,6 +44,7 @@ const HITS: Record<string, { spriteId: string; motes: readonly string[] }> = {
   glimmer: { spriteId: 'hit-spark', motes: PETALS },
   'lumen-bolt': { spriteId: 'hurt-burst', motes: PETALS },
   'thorn-garden': { spriteId: 'hurt-burst', motes: ['mote-petal', 'mote-leaf'] },
+  dawnfall: { spriteId: 'bash-burst', motes: ['mote-gold', 'mote-petal'] },
   'quick-shot': { spriteId: 'hit-spark', motes: ['mote-leaf'] },
   'piercing-shot': { spriteId: 'wind-burst', motes: LEAVES },
   'snare-trap': { spriteId: 'wind-burst', motes: ['mote-leaf'] },
@@ -348,8 +349,8 @@ export class CallingEffects {
           const far = n === 5 ? 0 : 54;
           const [px, py] = [x + Math.cos(way) * far, y + Math.sin(way) * far * SQUASH];
           after(n === 5 ? 0 : 40 + n * 34, () => {
-            const place = { x: px, y: py, depth: standingDepth(py), alpha: n === 5 ? 0.85 : 0.6 };
-            sprites.play({ spriteId: 'dawn-pillar', ...place });
+            const place = { x: px, y: py, depth: standingDepth(py), alpha: n === 5 ? 0.9 : 0.75 };
+            sprites.play({ spriteId: 'dawn-pillar', ...place, additive: false });
             group(rise('mote-gold', 'mote-petal'), 6, px, py - 4);
           });
         }
@@ -412,7 +413,8 @@ export class CallingEffects {
     const look = HITS[skillId];
     if (!look) return false;
     const { effects, group } = this.brush;
-    effects.sprites.play({ spriteId: look.spriteId, x, y: y - 10, depth: DEPTH.effect });
+    const at = { x, y: y - 10, depth: DEPTH.effect, additive: false };
+    effects.sprites.play({ spriteId: look.spriteId, ...at });
     group(spray(...look.motes), 7, x, y - 10);
     return true;
   }

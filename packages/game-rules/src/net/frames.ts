@@ -100,7 +100,8 @@ const angleOf = ({ x, y }: Point) => Math.round(Math.atan2(y, x) * 100) / 100;
 const wayOf = (angle: number): Point => ({ x: Math.cos(angle), y: Math.sin(angle) });
 
 export const frameOfMonster = (monster: Monster): MonsterFrame => {
-  const { id, position, facing, state, hp, goal, strikeFrom, stunMs, stateMs, slow } = monster;
+  const { id, position, facing, state, hp, goal, strikeFrom, stunMs, stateMs, slow, broken } =
+    monster;
   // Where it goes matters only to those who are warned
   const aims = state === 'windup' || state === 'strike';
   const [to, from] = aims ? [goal, strikeFrom] : [position, position];
@@ -108,20 +109,22 @@ export const frameOfMonster = (monster: Monster): MonsterFrame => {
     ...[id, tenth(position.x), tenth(position.y), angleOf(facing), STATES.indexOf(state), hp],
     ...[tenth(to.x), tenth(to.y), tenth(from.x), tenth(from.y)],
     ...[state === 'stunned' ? Math.round(stunMs) : 0, slow ? (slow.share === 0 ? 2 : 1) : 0],
-    Math.round(stateMs),
+    ...[Number(broken !== null), Math.round(stateMs)],
   ];
 };
 
 /** Puts a frame into a monster of the same map. ageMs = how long ago the frame was true. */
 export function applyMonsterFrame(monster: Monster, frame: MonsterFrame, ageMs = 0) {
   const [, x = 0, y = 0, angle = 0, state = 0, hp = 0] = frame;
-  const [toX = 0, toY = 0, fromX = 0, fromY = 0, stunMs = 0, slow = 0, stateMs = 0] =
+  const [toX = 0, toY = 0, fromX = 0, fromY = 0, stunMs = 0, slow = 0, broken = 0, stateMs = 0] =
     frame.slice(6);
   Object.assign(monster, {
     ...{ position: { x, y }, facing: wayOf(angle), state: STATES[state] ?? 'idle', hp },
     ...{ goal: { x: toX, y: toY }, strikeFrom: { x: fromX, y: fromY } },
     ...{ stunMs, stateMs: stateMs + ageMs },
     slow: slow === 0 ? null : { share: slow === 2 ? 0 : 0.5, leftMs: UNTIL_TOLD },
+    // How much stronger hits are is a matter of the server
+    broken: broken === 0 ? null : { share: 1, leftMs: UNTIL_TOLD },
   });
 }
 

@@ -2,8 +2,11 @@
 import {
   amber,
   char,
+  cosmos,
   glow,
   gold,
+  jade,
+  lilac,
   magma,
   moonlight,
   navy,
@@ -414,6 +417,118 @@ export function fangBand(rig) {
         [2, 0.3],
         snow,
       );
+    },
+    { extra: 12 },
+  );
+}
+
+/** White and long, for the hours before the morning. */
+export function vigilVeil(rig) {
+  const [x, y, z] = rig.joints.head;
+  const { wind = 0 } = rig.pose;
+  const levels = [
+    [y + 13.2, 3, 3, z - 1, x],
+    [y + 11.4, 8.6, 8.2, z - 1, x],
+    [y + 6, 13.2, 12.8, z - 0.8, x],
+    [y - 2, 14, 13.4, z - 1.4, x],
+    [y - 13, 12.6, 11.4, z - 3.4 - wind * 3, x],
+    [y - 25 + wind * 4, 13.4, 9.4, z - 5.4 - wind * 9, x],
+  ];
+  const end = levels[5][0];
+  // Free around the face, and over the shoulders it only hangs behind
+  const edge = (h) => 0.98 + Math.max(0, y - 6 - h) * 0.045;
+  const covers = (a, h) =>
+    (h > y + 6.8 - Math.abs(a) * 1.5 || Math.abs(a) > edge(h)) && h > end + Math.cos(a * 6) * 0.8;
+  const under = (a, h) => covers(a, h) && h < y + 2;
+  const folds = (a, h) => Math.sin(a * 8) * 0.34 * Math.min(1, Math.max(0, (y + 5 - h) / 14));
+  rig.add([0, 0, -1], () => rig.wrap(levels, lilac, { covers: under, folds, inside: true }), {
+    layer: 'back',
+    extra: -10,
+  });
+  rig.add(
+    [0, 0, 0],
+    () => {
+      rig.wrap(levels, snow, { covers, folds });
+      rig.wrap(levels, gold, {
+        covers: (a, h) =>
+          covers(a, h) &&
+          (!covers(a - Math.sign(a) * 0.13, h) ||
+            h < end + 2.4 ||
+            (!covers(a, h - 1.6) && Math.abs(a) < 1.02)),
+        shadow: false,
+      });
+      if (rig.fy <= -0.2) return;
+      const sun = [x, y + 8.6, z + 12];
+      rig.ball(sun, 2.4, 2.4, gold);
+      rig.ball(sun, 1.3, 1.3, amber, { shadow: false });
+    },
+    { extra: 12 },
+  );
+}
+
+/** Beads as big as cherries, from one shoulder to the other. */
+export function beadString(rig) {
+  const { chest } = rig.joints;
+  const many = 14;
+  for (let n = 0; n < many; n++) {
+    const a = (n / many) * Math.PI * 2;
+    const front = Math.cos(a);
+    const place = [
+      chest[0] + Math.sin(a) * 7.4,
+      chest[1] + 5.4 - Math.max(0, front) ** 2 * 6.4,
+      chest[2] + front * 6.6 + 0.6,
+    ];
+    rig.add(
+      place,
+      () => {
+        const big = n === 0;
+        rig.ball(place, big ? 2.4 : 1.6, big ? 2.4 : 1.6, big ? gold : jade);
+        if (big) rig.ball(place, 1.2, 1.2, glow, { shadow: false });
+      },
+      { extra: 7.4 },
+    );
+  }
+}
+
+/** A thin band, one star on the brow, and a ring of light that floats behind the head. */
+export function cometCirclet(rig) {
+  const [x, y, z] = rig.joints.head;
+  const middle = [x, y + 3, z - 9];
+  rig.add(
+    middle,
+    () => {
+      const at = rig.at(middle);
+      const wide = Math.max(3, Math.abs(rig.fy) * 17.5);
+      rig.painter.oval(at, wide, 17.5, 0, gold, {
+        cut: (u, v) => Math.hypot(u * (wide / (wide - 2.2)), v * 1.13) < 1,
+      });
+      for (let n = 0; n < 7; n++) {
+        const a = Math.PI + (n / 6) * Math.PI;
+        const far = n % 2 ? 1 : 1.05;
+        const spot = [at[0] + Math.cos(a) * wide * far, at[1] + Math.sin(a) * 17.5 * far];
+        rig.painter.oval(spot, n % 2 ? 1.7 : 2.6, n % 2 ? 1.7 : 2.6, 0, n % 2 ? cosmos : amber);
+      }
+    },
+    { extra: rig.fy < 0 ? 14 : -20, layer: rig.fy < -0.1 ? 'front' : 'back' },
+  );
+  rig.add(
+    [0, 0, 0],
+    () => {
+      rig.wrap(
+        [
+          [y + 8, 11.8, 11.4, z - 0.3, x],
+          [y + 5.8, 12.6, 12.2, z, x],
+        ],
+        gold,
+      );
+      if (rig.fy <= -0.2) return;
+      const [px, py] = rig.at([x, y + 8, z + 12.4]);
+      const star = Array.from({ length: 10 }, (_, n) => {
+        const a = (n / 10) * Math.PI * 2 - Math.PI / 2;
+        const far = n % 2 ? 2 : 4.4;
+        return [px + Math.cos(a) * far, py + Math.sin(a) * far];
+      });
+      rig.painter.shape(star, amber, { bevel: 1.8 });
     },
     { extra: 12 },
   );

@@ -4,11 +4,13 @@ import {
   blade,
   char,
   coral,
+  cosmos,
   cream,
   darkLeather,
   dusk,
   glow,
   gold,
+  jade,
   leather,
   linen,
   magma,
@@ -488,3 +490,75 @@ export const tideShield = kiteShield({
 export const emberWard = kiteShield({
   ...{ metal: char, field: scarlet, back: darkLeather, sign: gold, gem: magma },
 });
+
+/** Cloth around both hands, and a drop of jade on the back of each. */
+export const riverWraps = (rig) => {
+  for (const { elbow, hand } of rig.joints.arms) {
+    const at = (t) => elbow.map((v, i) => v + (hand[i] - v) * t);
+    rig.add(
+      hand,
+      () => {
+        rig.limb(at(0.4), at(0.95), 2.3, 2.3, cream);
+        for (const t of [0.5, 0.74])
+          rig.limb(at(t), at(t + 0.06), 2.5, 2.5, jade, { shadow: false });
+        rig.ball(hand, 3.1, 3, cream);
+        rig.ball([hand[0], hand[1] + 0.6, hand[2] + 1.4], 1.7, 1.5, jade, { shadow: false });
+      },
+      { extra: 1.6, layer: 'auto' },
+    );
+  }
+};
+/** A small sun in two rings, and one planet that is always on its way. */
+export const orreryStaff = (rig) =>
+  wand(rig, { from: -15, to: 18, thick: 1.3, stick: night }, ([x, y], right) => {
+    const { painter } = rig;
+    rig.limb(along(right, 15), along(right, 17.5), 2, 2, gold);
+    const middle = [x, y - 5];
+    painter.oval(middle, 8.6, 8.6, 0, gold, { cut: (u, v) => Math.hypot(u, v) < 0.8 });
+    painter.oval(middle, 10.6, 3.6, -24, silver, {
+      cut: (u, v) => Math.hypot(u, v * 0.9) < 0.76,
+      shadow: false,
+    });
+    painter.oval(middle, 3.6, 3.6, 0, amber, { shadow: false });
+    painter.oval([x + 9.4, y - 9], 2.3, 2.3, 0, cosmos);
+  });
+/** It floats over the open left hand. */
+export const littleMoon = (rig) => {
+  const { hand } = rig.pose.left;
+  const place = [hand[0] - 1.5, hand[1] + 9, hand[2] + 3];
+  rig.add(
+    place,
+    () => {
+      const at = rig.at(place);
+      rig.painter.oval(at, 8, 2.7, 18, gold, { cut: (u, v) => Math.hypot(u, v) < 0.7 });
+      rig.painter.oval(at, 4.4, 4.4, 0, cosmos, { shadow: false });
+      rig.painter.oval([at[0] - 1.2, at[1] - 1.2], 1.5, 1.4, 0, snow, { shadow: false });
+      // The near half of the ring goes before it
+      rig.painter.oval(at, 8, 2.7, 18, gold, {
+        cut: (u, v) => Math.hypot(u, v) < 0.7 || v < 0.1,
+        shadow: false,
+      });
+    },
+    { extra: 2.6, layer: 'auto' },
+  );
+};
+/** A shepherd's staff that carries a lantern. */
+export const lanternCrozier = (rig) =>
+  wand(rig, { from: -15, to: 18, thick: 1.3, stick: snow }, ([x, y], right) => {
+    const { painter } = rig;
+    rig.limb(along(right, 15), along(right, 17.5), 2, 2, gold);
+    const side = rig.at(right.hand)[0] > 0 ? 1 : -1;
+    const hook = [
+      [0, 3],
+      [-1, -7],
+      [4, -13],
+      [10, -10],
+      [10, -5.4],
+    ].map(([dx, dy]) => [x + side * dx, y + dy]);
+    painter.strand(hook, [1.7, 2, 2, 1.7, 1], gold);
+    const [lx, ly] = [x + side * 10, y + 0.6];
+    painter.oval([lx, ly], 4.6, 5.4, 0, gold);
+    painter.oval([lx, ly + 0.2], 3.4, 4.1, 0, amber, { shadow: false });
+    painter.oval([lx, ly + 0.8], 1.4, 2, 0, snow, { shadow: false, light: () => 0.4 });
+    painter.limb([lx - 3.4, ly - 4.6], [lx + 3.4, ly - 4.6], 1.1, 1.1, gold, { shadow: false });
+  });

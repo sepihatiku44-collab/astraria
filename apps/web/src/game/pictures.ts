@@ -17,6 +17,10 @@ import vfx from '../assets/atlases/vfx.json';
 import vfxUrl from '../assets/atlases/vfx.png';
 import vfxBlades from '../assets/atlases/vfx-blades.json';
 import vfxBladesUrl from '../assets/atlases/vfx-blades.png';
+import vfxFinish from '../assets/atlases/vfx-finish.json';
+import vfxFinishUrl from '../assets/atlases/vfx-finish.png';
+import vfxSages from '../assets/atlases/vfx-sages.json';
+import vfxSagesUrl from '../assets/atlases/vfx-sages.png';
 import vfxCallings from '../assets/atlases/vfx-callings.json';
 import vfxCallingsUrl from '../assets/atlases/vfx-callings.png';
 import clovermeadowUrl from '../assets/world/clovermeadow.png';
@@ -35,6 +39,8 @@ const ATLASES: Record<string, [ShortAtlas, string]> = {
   vfx: [vfx, vfxUrl],
   'vfx-callings': [vfxCallings, vfxCallingsUrl],
   'vfx-blades': [vfxBlades, vfxBladesUrl],
+  'vfx-sages': [vfxSages, vfxSagesUrl],
+  'vfx-finish': [vfxFinish, vfxFinishUrl],
 };
 /** The painted ground of each map. */
 const GROUNDS: Record<string, string> = {

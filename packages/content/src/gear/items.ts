@@ -67,6 +67,18 @@ export const gear: readonly GearDefinition[] = [
   item('evening-cowl', 'head', 'Evening Cowl', 'Nobody remembers the face in it.', {
     pressesHair: true,
   }),
+  item('river-wraps', 'weapon', 'River Wraps', 'Cloth, a little jade, and ten thousand mornings.'),
+  item('temple-gi', 'body', 'Temple Gi', 'The sash is tied by somebody who has time.'),
+  item('bead-string', 'accessory-1', 'Bead String', 'One bead for every time you kept calm.'),
+  item('orrery-staff', 'weapon', 'Orrery Staff', 'The small planet is never late.'),
+  item('little-moon', 'offhand', 'Little Moon', 'It follows you home if you let it.'),
+  item('comet-robe', 'body', 'Comet Robe', 'The hem is still a little burnt.'),
+  item('comet-circlet', 'head', 'Comet Circlet', 'It sheds a spark whenever you have an idea.'),
+  item('lantern-crozier', 'weapon', 'Lantern Crozier', 'Its light was lit from another light.'),
+  item('vigil-robe', 'body', 'Vigil Robe', 'Warm enough for a whole night of waiting.'),
+  item('vigil-veil', 'head', 'Vigil Veil', 'It moves a little when nobody breathes.', {
+    pressesHair: true,
+  }),
   item('dawnquill', 'weapon', 'Dawnfeather Quill', 'It writes only one word: morning.'),
   item('dawn-mirror', 'offhand', 'Dawnfeather Mirror', 'It shows the sun, even at night.'),
   item('dawn-diadem', 'head', 'Dawnfeather Diadem', 'The wings beat when you laugh.', {

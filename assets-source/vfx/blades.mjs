@@ -92,7 +92,7 @@ const saw = (element, { radius = 19, count = 4 } = {}) => {
 };
 
 /** A great sword goes all the way round. Origin: the feet of whoever turns. */
-const wheel = (element, { radius = 78, thick = 40, count = 8, arms = 1 } = {}) => {
+export const wheel = (element, { radius = 78, thick = 40, count = 8, arms = 1 } = {}) => {
   const [width, height] = [radius * 2 + 10, Math.round((radius * 2 + 10) * SQUASH)];
   return cycle(count, (t) =>
     new Energy(width, height)
@@ -239,7 +239,7 @@ const swallow = (element, angle, { size = 64, count = 4 } = {}) => {
   });
 };
 
-const sweep = (element, a, [from, to], { radius, thick, size, seed, count = 5 }) =>
+export const sweep = (element, a, [from, to], { radius, thick, size, seed, count = 5 }) =>
   slash(element, {
     ...{ from: a + from, to: a + to, squeeze: SQUASH },
     ...{ radius, thick, size, count, seed },

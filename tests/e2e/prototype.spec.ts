@@ -296,6 +296,24 @@ for (const [calling, basic, skills, aura] of [
     ['fang-flurry', 'cross-rend', 'whirling-fangs', 'wild-tempo', 'dance-of-embers'],
     'wild-tempo',
   ],
+  [
+    'Stillfist',
+    'open-palm',
+    ['stonebreaker', 'willow-kicks', 'still-breath', 'temple-bell', 'thousand-palms'],
+    'still-breath',
+  ],
+  [
+    'Starsage',
+    'star-seed',
+    ['three-comets', 'deep-well', 'thunderhead', 'star-chart', 'nine-stars'],
+    'star-chart',
+  ],
+  [
+    'Dawnkeeper',
+    'wick-light',
+    ['halo-toss', 'feather-ward', 'morning-hymn', 'telling-light', 'second-morning'],
+    'second-morning',
+  ],
   // The last skill ends the hiding, so nothing shines afterwards
   [
     'Duskblade',

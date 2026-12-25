@@ -38,7 +38,7 @@ says whose event it is. `createWorld` and `stepWorld` are the same for a single 
 
 `world/attacks.ts` has what is not a swing. A skill in `packages/content` says which it is: `shot` flies (and may
 `burst`), `field` strikes a place several times or waits there as a trap, `chain` jumps from monster to monster,
-`heal` helps every hero near. `slow` with a share of 0 holds a monster where it is.
+`heal` helps every hero near, or only its user when its radius is 0. `slow` with a share of 0 holds a monster where it is.
 
 The browser picks a target with `findAim`, because a thumb cannot point exactly, and sends only the way to it. The
 rules cut it to the range of the skill. Online, both sides let the same shots fly with `stepAttacks`, but only on the
@@ -120,7 +120,7 @@ result between heroes, and forgets what nobody wears.
 ## Auras and buffs
 
 - A skill can carry a `buff`. The rules start it when the skill lands, count its time and take its share off
-  the damage. The same skill again renews it. A defeat ends it.
+  the damage. The same skill again renews it. A defeat ends it. With a `radius` it also goes to friends near.
 - `completeSet` says whether all pieces of a set are worn and not covered by a costume. A set gives no
   strength yet, only its aura.
 - `AuraView` draws an aura as pictures on the ground, behind the body, before it, and on the back like
@@ -135,6 +135,7 @@ A hero is up to about 15 pictures. The test plan has the numbers for many heroes
 - `combo`: an attack strikes several times. Every blow is an `attack-struck` event with its number, and is
   counted and rolled by itself. `once` = each target is hit only by the first blow that meets it.
 - `leap`: the attack goes to its aim, never farther than allowed and never through a wall.
+- `breaks`: opens the guard of a monster. Until it closes, the hits of everybody are stronger.
 - `ambush`: more damage from behind, or from somebody hidden.
 - A buff can also change the tempo of attacks, the speed of walking and the chance of a critical hit, or hide
   the hero. No monster sees somebody hidden. It turns to another player who hurt it, or goes home. The next

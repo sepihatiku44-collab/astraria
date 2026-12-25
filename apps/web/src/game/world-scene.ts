@@ -571,13 +571,20 @@ export class WorldScene extends Phaser.Scene {
         attacks.struck(event.skillId, { ...event, anchor });
         return;
       case 'shot-burst':
-        attacks.callings.burst(event.skillId, event.at);
+        if (!attacks.sages.burst(event.skillId, event.at))
+          attacks.callings.burst(event.skillId, event.at);
+        attacks.finish.burst(event.skillId, event.at);
         this.playAt('burst', event.at);
         return;
       case 'field-struck': {
         const field = hero.skills.find(({ id }) => id === event.skillId)?.field;
         const radius = field?.radius ?? 0;
-        if (!attacks.blades.fieldStruck(event.skillId, event.at, radius))
+        attacks.finish.fieldStruck(event.skillId, event.at, event.first, radius);
+        const { blades, sages } = attacks;
+        if (
+          !blades.fieldStruck(event.skillId, event.at, radius) &&
+          !sages.fieldStruck(event.skillId, event.at, event.first, radius)
+        )
           attacks.callings.fieldStruck(event.skillId, event.at, event.first, radius);
         return;
       }
@@ -625,7 +632,10 @@ export class WorldScene extends Phaser.Scene {
         this.playAt('hurt', event.at);
         return;
       case 'buff-started':
-        return; // The strike of its skill has already shown it
+        // The strike of its skill has already shown an own one. This one is from a friend
+        if (!hero.skills.some(({ id }) => id === event.buffId))
+          attacks.sages.blessed(event.buffId, event.at);
+        return;
       case 'buff-ended':
         attacks.faded(event.buffId, event.at);
         return;

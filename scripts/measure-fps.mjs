@@ -113,6 +113,9 @@ try {
     ['Swiftblade', '2', '5'],
     ['Twinfang', '1', '5'],
     ['Duskblade', '3', '5'],
+    ['Stillfist', '4', '5'],
+    ['Starsage', '3', '5'],
+    ['Dawnkeeper', '4', '5'],
   ]) {
     await start(calling);
     await page.waitForTimeout(500);

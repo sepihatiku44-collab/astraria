@@ -66,6 +66,7 @@ describe('gear', () => {
     expect(heroes.map(({ id }) => id)).toEqual([
       ...['squire', 'acolyte', 'scout', 'apprentice'],
       ...['swiftblade', 'banneret', 'twinfang', 'duskblade'],
+      ...['stillfist', 'starsage', 'dawnkeeper'],
     ]);
     for (const one of heroes) {
       expect(one.skills, one.id).toHaveLength(5);
@@ -272,7 +273,13 @@ describe('the pictures', () => {
   });
 
   it('every effect that the game asks for exists', () => {
-    const code = ['attack-effects', 'blade-effects', 'calling-effects', 'attack-views']
+    const code = [
+      'attack-effects',
+      'blade-effects',
+      'calling-effects',
+      'sage-effects',
+      'attack-views',
+    ]
       .map((name) => new URL(`../../apps/web/src/game/${name}.ts`, import.meta.url))
       .map((url) => readFileSync(url, 'utf8'))
       .join('\n');

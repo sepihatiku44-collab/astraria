@@ -4,6 +4,8 @@ import { DEPTH } from '../depth';
 
 const DIM_IN_PER_SECOND = 3.5;
 const DIM_OUT_PER_SECOND = 1.6;
+const BLOW_ALPHA = 0.62;
+const BLOW_MS = 70;
 
 /** Darkness behind a big skill, and the flash of its last blow. Covers the whole screen. */
 export class ScreenLight {
@@ -39,6 +41,13 @@ export class ScreenLight {
     this.flashAlpha = alpha;
     this.flashMs = Math.max(1, forMs);
     this.flashLeftMs = forMs;
+  }
+
+  /** The picture of the strongest blow: everything is dark for a moment, and the light goes out of it. */
+  blow(ink: number, light: number) {
+    this.dim(ink, BLOW_ALPHA, BLOW_MS);
+    this.dimPlate.setAlpha(BLOW_ALPHA);
+    this.flash(light, 0.26, 190);
   }
 
   /** Let the light come back at once, for example when the skill was interrupted. */

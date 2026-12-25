@@ -4,6 +4,10 @@ import { frameOf, gamePicture, type Picture } from '../pictures';
 import { takeFree } from './pool';
 import type { VfxQuality } from './quality';
 
+/** What flies apart is thrown: very fast at first, and then the air holds it. */
+const AIR = 3.2;
+/** Splinters are matter: they are laid over the ground, not added to it like light. */
+const isSolid = (spriteId: string) => spriteId.startsWith('chip-');
 /** Lights that live longer than this turn and glitter instead of getting smaller all the time. */
 const LONG_LIFE_MS = 900;
 
@@ -18,6 +22,8 @@ export interface Mote {
   lifeMs: number;
   /** Swings from side to side this far, like a petal. */
   sway: number;
+  /** The air slows it down. */
+  thrown?: true;
 }
 
 interface LiveMote {
@@ -61,11 +67,11 @@ export function moteFrom(cue: MoteShape, x: number, y: number, angle = 0): Mote 
   const { gravity } = cue;
   switch (cue.pattern) {
     case 'burst':
-      return { ...mote, gravity, ...fly(between(0, Math.PI * 2)) };
+      return { ...mote, thrown: true, gravity, ...fly(between(0, Math.PI * 2)) };
     case 'fountain':
-      return { ...mote, gravity, ...fly(-Math.PI * between(0.06, 0.94)) };
+      return { ...mote, thrown: true, gravity, ...fly(-Math.PI * between(0.06, 0.94)) };
     case 'ahead':
-      return { ...mote, gravity, ...fly(angle + between(-1.1, 1.1)) };
+      return { ...mote, thrown: true, gravity, ...fly(angle + between(-1.1, 1.1)) };
     case 'gather': {
       // Starts so far away that it reaches the middle at the end of its life
       const { vx, vy } = fly(between(0, Math.PI * 2));
@@ -99,7 +105,7 @@ export class Motes {
     const picture = gamePicture(mote.spriteId);
     const live = takeFree(this.pool, maxMotes, () => {
       const sprite = this.scene.add.image(0, 0, picture.texture);
-      return { sprite: sprite.setDepth(DEPTH.mote).setBlendMode('ADD'), picture, mote, ageMs: 0 };
+      return { sprite: sprite.setDepth(DEPTH.mote), picture, mote, ageMs: 0 };
     });
     if (!live) return;
     live.picture = picture;
@@ -108,6 +114,7 @@ export class Motes {
     live.sprite
       .setTexture(picture.texture, frameOf(picture))
       .setPosition(Math.round(mote.x), Math.round(mote.y))
+      .setBlendMode(isSolid(mote.spriteId) ? 'NORMAL' : 'ADD')
       .setAlpha(this.opacity())
       .setVisible(true);
   }
@@ -132,12 +139,14 @@ export class Motes {
         mote.lifeMs > LONG_LIFE_MS && progress < 0.85
           ? Math.floor(seconds * (picture.frameRate ?? 1)) % (count - 1)
           : Math.floor(progress * count);
+      // The same way as before after a third of a second, but most of it in the first moment
+      const flown = mote.thrown ? (1.55 * (1 - Math.exp(-AIR * seconds))) / AIR : seconds;
       const swing = mote.sway * Math.sin(seconds * 3.4 + mote.sway);
       sprite
         .setFrame(frameOf(picture, frame))
         .setPosition(
-          Math.round(mote.x + mote.vx * seconds + swing),
-          Math.round(mote.y + mote.vy * seconds + (mote.gravity * seconds * seconds) / 2),
+          Math.round(mote.x + mote.vx * flown + swing),
+          Math.round(mote.y + mote.vy * flown + (mote.gravity * seconds * seconds) / 2),
         );
     }
   }

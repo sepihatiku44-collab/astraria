@@ -56,6 +56,8 @@ export interface Strike {
   target: Point;
   /** They were hidden until now. */
   hidden: boolean;
+  /** Which blow of the attack it is, from 0. */
+  blow: number;
   /** Whom this attack must not hit again. */
   met?: number[];
 }
@@ -360,7 +362,7 @@ function stepAttack(zone: Zone, player: Player, attack: PlayerAttack, ms: number
     const blow = attack.struck++;
     const at = { ...player.position };
     const target = placeOf(player, attack);
-    done = { skill, at, facing: { ...player.facing }, target, hidden: isHidden(player) };
+    done = { skill, at, facing: { ...player.facing }, target, blow, hidden: isHidden(player) };
     if (combo?.once) done.met = attack.met ??= [];
     zone.events.push({
       type: 'attack-struck',

@@ -16,6 +16,7 @@ import { material, Painter, rgb } from '../assets-source/render/paint.mjs';
 import { alert, digits, shadow, sign, talk } from '../assets-source/ui/symbols.mjs';
 import { buildBladeVfx } from '../assets-source/vfx/blades.mjs';
 import { buildCallingVfx } from '../assets-source/vfx/callings.mjs';
+import { buildSageVfx } from '../assets-source/vfx/sages.mjs';
 import { saveAtlas } from './save-atlas.mjs';
 
 const PORTRAIT = 34;
@@ -111,6 +112,7 @@ const LEFT = ['s', { ...rest, left: { hand: [9, 20, 0], aim: -Math.PI / 2, rise:
 const WEAPONS = {
   ...{ 'harbor-blade': WEAPON, tidebreaker: WEAPON, dawnquill: WEAPON, emberfang: WEAPON },
   ...{ 'well-staff': STAFF, moonsickle: STAFF, 'lily-staff': STAFF },
+  ...{ 'orrery-staff': STAFF, 'lantern-crozier': STAFF },
   'spark-rod': ['s', { ...rest, right: { hand: [-4, 20, 0], aim: Math.PI / 2, rise: 0.9 } }],
   ...{ 'reed-saber': WEAPON, oathcleaver: STAFF, 'right-fang': WEAPON, 'whisper-dirk': WEAPON },
   ...{ 'left-fang': LEFT, 'echo-dirk': LEFT },
@@ -295,7 +297,7 @@ function effectIcon(colours, [sprite, frame], { shrink = 1, dx = 0, dy = 0 } = {
   }
   return icon;
 }
-const effects = { ...buildCallingVfx(), ...buildBladeVfx() };
+const effects = { ...buildCallingVfx(), ...buildBladeVfx(), ...buildSageVfx() };
 const [of, ROSE, LEAF, SUN] = [
   (id, frame) => effects[id][0][frame],
   ['#4c1838', '#b8506c'],
@@ -312,6 +314,11 @@ const [SKY, EARTH, DUSK] = [
   ['#0c2860', '#3c78c8'],
   ['#341808', '#94582c'],
   ['#1c1240', '#5c4890'],
+];
+const [JADE, STARRY, PEARL] = [
+  ['#0c3028', '#2c8464'],
+  ['#0c1048', '#3c50b0'],
+  ['#3c2450', '#a878b0'],
 ];
 const callingIcons = {
   // Acolyte
@@ -388,6 +395,39 @@ const callingIcons = {
   'dusk-mist': effectIcon(DUSK, ['mist-field', 0], { shrink: 7 }),
   'veil-of-dusk': effectIcon(DUSK, ['smoke-puff', 3], { shrink: 4 }),
   'last-light': effectIcon(DUSK, ['dusk-moon', 4], { shrink: 4 }),
+  // Stillfist
+  'open-palm': effectIcon(JADE, ['jade-palm', 1], { shrink: 4 }),
+  'reed-bend': dashIcon(['#0c3828', '#3c9c78']),
+  stonebreaker: effectIcon(EARTH, ['jade-spark', 2], { shrink: 2 }),
+  'willow-kicks': effectIcon(JADE, ['willow-wheel', 1], { shrink: 5 }),
+  'still-breath': effectIcon(JADE, ['aura-still-breath-front', 4], { shrink: 3 }, [
+    [of('aura-still-breath-back', 4), 0, 0, 3],
+  ]),
+  'temple-bell': effectIcon(SUN, ['temple-bell', 3], { shrink: 5 }),
+  'thousand-palms': effectIcon(NIGHT, ['jade-palm', 1], { shrink: 5 }, [
+    [of('jade-palm', 1), -8, 3, 7],
+    [of('jade-palm', 1), 8, 3, 7],
+  ]),
+  // Starsage
+  'star-seed': effectIcon(STARRY, ['shot-star-seed-14', 0], { shrink: 2 }),
+  'folded-sky': effectIcon(STARRY, ['astral-ring', 4], { shrink: 6 }),
+  'three-comets': effectIcon(STARRY, ['shot-three-comets-14', 0], { shrink: 3, dx: -5, dy: 4 }, [
+    [of('shot-three-comets-14', 1), 6, -4, 3],
+  ]),
+  'deep-well': effectIcon(DUSK, ['well-field', 0], { shrink: 6 }),
+  thunderhead: effectIcon(STORM, ['storm-bolt-1', 1], { shrink: 5 }, [
+    [of('storm-cloud', 2), 0, -8, 8],
+  ]),
+  'star-chart': effectIcon(STARRY, ['aura-star-chart-ground', 0], { shrink: 3 }),
+  'nine-stars': effectIcon(ROSE, ['night-star', 0], { shrink: 4 }),
+  // Dawnkeeper
+  'wick-light': effectIcon(PEARL, ['shot-wick-light-14', 0], { shrink: 1 }),
+  'lantern-glide': dashIcon(['#4c2c54', '#b888b8']),
+  'halo-toss': effectIcon(SUN, ['shot-halo-toss', 0], { shrink: 2 }),
+  'feather-ward': effectIcon(SKY, ['wings-close', 1], { shrink: 6 }),
+  'morning-hymn': effectIcon(SUN, ['song-note', 0], { shrink: 1 }),
+  'telling-light': effectIcon(PEARL, ['telling-field', 0], { shrink: 5 }),
+  'second-morning': effectIcon(ROSE, ['sunrise', 5], { shrink: 7 }),
 };
 
 const pictures = [
@@ -460,6 +500,33 @@ const pictures = [
         hair: ['bob', '14121f 23223a 353855 4e5678 7683a6 b4c0dc'],
       }),
       ['#1c1038', '#9878d0'],
+    ),
+  ],
+  [
+    'portrait-stillfist',
+    portrait(
+      starter({
+        ...{ body: 'temple-gi', face: 'face-calm', cape: 'bead-string' },
+        hair: ['spiky', '2e1618 4c2622 733c2c 9c5c3c c48758 eabb8a'],
+      }),
+      ['#0c4030', '#6cc8a0'],
+    ),
+  ],
+  [
+    'portrait-starsage',
+    portrait(
+      starter({
+        ...{ body: 'comet-robe', face: 'face-gentle', hat: 'comet-circlet' },
+        hair: ['flowing', '4a4a62 6c7088 9298b0 b9c1d2 dde4ee ffffff'],
+      }),
+      ['#101450', '#6c84e0'],
+    ),
+  ],
+  [
+    'portrait-dawnkeeper',
+    portrait(
+      starter({ ...{ body: 'vigil-robe', face: 'face-gentle', hat: 'vigil-veil' }, hair: ['bob'] }),
+      ['#5c3868', '#e8b8d0'],
     ),
   ],
   ['portrait-harbor-guide', portrait(drawPella('s', clips.talk.pose(1)), ['#5c3060', '#f0a08c'])],
