@@ -14,6 +14,7 @@ import { createRandom, nextRandom, type Random } from '../random';
 import { stepAttacks, strike, type Field, type Shot } from './attacks';
 import { createObstacles, feetOf, isBlocked, moveBody, type Obstacles } from './collision';
 import type { GameEvent } from './events';
+import { stepHelpers, type Helper } from './helper';
 import { directionTo, distanceBetween, type Point } from './geometry';
 import { createMonster, stepMonster, type Monster } from './monster';
 import { portalAt, stepPortals } from './portals';
@@ -47,6 +48,9 @@ export interface Zone {
   /** What flies, and what goes on at a place. */
   shots: Shot[];
   fields: Field[];
+  /** Who fights for the players. */
+  helpers: Helper[];
+  lastHelperId: number;
   drops: Drop[];
   lastDropId: number;
   random: Random;
@@ -88,6 +92,7 @@ function openMap(content: WorldContent, mapId: string, random: Random) {
   return {
     ...{ content, map, gear: content.gear, obstacles, random, monsters },
     ...{ shots: [], fields: [], drops: [], lastDropId: 0 },
+    ...{ helpers: [], lastHelperId: 0 },
   };
 }
 
@@ -151,6 +156,7 @@ export function stepHero(zone: Zone, player: Player, input: PlayerInput, seconds
 export function stepZone(zone: Zone, seconds: number) {
   const ms = seconds * 1000;
   stepAttacks(zone, ms, true);
+  stepHelpers(zone, ms);
   for (const monster of zone.monsters) stepMonster(zone, monster, ms);
   keepApart(zone);
   stepDrops(zone, ms);

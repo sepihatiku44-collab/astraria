@@ -6,12 +6,15 @@ import {
   glow,
   gold,
   jade,
+  lagoon,
   lilac,
   magma,
+  mint,
   moonlight,
   navy,
   night,
   plum,
+  russet,
   scarlet,
   silver,
   sky,
@@ -312,7 +315,7 @@ export function emberHorns(rig) {
 
 /** A hood that is open around the face. */
 const hood =
-  ({ cloth, trim, inner, ears, mask }) =>
+  ({ cloth, trim, inner, ears, mask, sleeps }) =>
   (rig) => {
     const [x, y, z] = rig.joints.head;
     const levels = [
@@ -347,6 +350,20 @@ const hood =
             },
           );
         if (rig.fy <= -0.2) return;
+        if (sleeps) {
+          if (rig.fy < 0.3) return;
+          // The face of a fox who sleeps, with a black nose at the edge
+          for (const side of [1, -1]) {
+            const eye = [
+              [side * 6.4, 12.4],
+              [side * 4.6, 11.2],
+              [side * 2.8, 12.2],
+            ].map(([dx, dy]) => rig.at([x + dx, y + dy, z + 9]));
+            rig.painter.strand(eye, [0.7, 0.8, 0.7], char, { shadow: false });
+          }
+          rig.painter.oval(rig.at([x, y + 7.6, z + 12]), 2, 1.5, 0, char);
+          return;
+        }
         const [mx, my] = rig.at([x, y + 10.6, z + 11.6]);
         rig.painter.oval([mx, my], 3, 3, 0, trim, {
           cut: (u, v) => Math.hypot(u - 0.45, v + 0.3) < 0.72,
@@ -531,5 +548,43 @@ export function cometCirclet(rig) {
       rig.painter.shape(star, amber, { bevel: 1.8 });
     },
     { extra: 12 },
+  );
+}
+/** The hood of somebody who has a fox for a friend. */
+export const foxHood = hood({ cloth: russet, trim: snow, inner: snow, ears: true, sleeps: true });
+/** A flat hat like the water after a stone has fallen in: ring in ring, and a drop that jumps up. */
+export function rippleHat(rig) {
+  const [x, y, z] = rig.joints.head;
+  rig.add(
+    [0, 0, 0],
+    () => {
+      const { painter } = rig;
+      const [mx, my] = rig.at([x, y + 9.4, z - 0.6]);
+      painter.oval([mx, my + 1.2], 18.4, 7, 0, gold);
+      for (const [wide, high, up, mat] of [
+        [18.4, 6.8, 0, lagoon],
+        [14.4, 5.3, 1.6, mint],
+        [13.2, 4.8, 2, lagoon],
+        [9.2, 3.5, 4, mint],
+        [8, 3, 4.4, lagoon],
+        [4, 1.7, 6.2, mint],
+      ])
+        painter.oval([mx, my - up], wide, high, 0, mat, { shadow: false, flat: 0.5 });
+      // Three pearls of light run around the edge
+      for (const a of [0.5, 2.6, 4.7]) {
+        const pearl = rig.at([x + Math.sin(a) * 15.6, y + 9.6, z - 0.6 + Math.cos(a) * 13]);
+        painter.oval(pearl, 1.5, 1.5, 0, glow, { shadow: false });
+      }
+      painter.strand(
+        [
+          [mx, my - 6.6],
+          [mx, my - 11],
+        ],
+        [1.6, 0.8],
+        glow,
+      );
+      painter.oval([mx, my - 14.4], 2.9, 3.1, 0, glow);
+    },
+    { extra: 13 },
   );
 }

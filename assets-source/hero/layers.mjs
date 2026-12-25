@@ -16,8 +16,10 @@ import {
   squireTunic,
   swallowCoat,
   templeGi,
+  thicketCoat,
   tidewardenPlate,
   vigilRobe,
+  wellwaterRobe,
 } from './gear/body.mjs';
 import {
   dawnBoots,
@@ -41,8 +43,10 @@ import {
   emberHorns,
   eveningCowl,
   fangBand,
+  foxHood,
   moonHood,
   moonShawl,
+  rippleHat,
   seaCape,
   stargazerHat,
   swallowTails,
@@ -51,7 +55,9 @@ import {
   vigilVeil,
 } from './gear/head-back.mjs';
 import {
+  acornSling,
   dawnMirror,
+  dipperStaff,
   dawnquill,
   echoDirk,
   emberfang,
@@ -105,6 +111,8 @@ export const gear = {
   ...{ 'orrery-staff': orreryStaff, 'little-moon': littleMoon, 'comet-robe': cometRobe },
   ...{ 'comet-circlet': cometCirclet, 'lantern-crozier': lanternCrozier },
   ...{ 'vigil-robe': vigilRobe, 'vigil-veil': vigilVeil },
+  ...{ 'dipper-staff': dipperStaff, 'wellwater-robe': wellwaterRobe, 'ripple-hat': rippleHat },
+  ...{ 'acorn-sling': acornSling, 'thicket-coat': thicketCoat, 'fox-hood': foxHood },
   // Dawnfeather
   ...{ dawnquill, 'dawn-mirror': dawnMirror, 'dawn-diadem': dawnDiadem },
   ...{ 'dawn-raiment': dawnRaiment, 'dawn-gloves': dawnGloves, 'dawn-boots': dawnBoots },
@@ -123,6 +131,7 @@ export const gear = {
 const ON_THE_HEAD = new Set([
   ...['tide-helm', 'stargazer-hat', 'dawn-diadem', 'ember-horns', 'moon-hood'],
   ...['fang-band', 'evening-cowl', 'comet-circlet', 'vigil-veil'],
+  ...['ripple-hat', 'fox-hood'],
 ]);
 
 /** The figure without a head. */

@@ -57,7 +57,7 @@ Semua kekunci komputer boleh ditukar dalam Settings.
 
 - Skrin tajuk, tetapan (bunyi, gambar, kekunci), menu berhenti
 - Satu bandar kecil, Sunhaven Port, dengan laut, jeti, pokok dan Lumen Well
-- Sebelas Calling (kelas), setiap satu dengan lima skill, serangan biasa, dash, pakaian, VFX dan bunyi sendiri:
+- Tiga belas Calling (kelas), setiap satu dengan lima skill, serangan biasa, dash, pakaian, VFX dan bunyi sendiri:
   - **Squire**, pedang dan perisai: Crescent Strike, Shield Bash, Bulwark, Dawn Rally, Lumen Nova
   - **Acolyte**, cahaya dan penyembuh: Lumen Bolt, Mending Bloom, Thorn Garden, Sanctuary Pulse, Dawnfall
   - **Scout**, pemanah pantas: Piercing Shot, Feather Fan, Snare Trap, Falcon Eye, Falcon Rain
@@ -69,6 +69,10 @@ Semua kekunci komputer boleh ditukar dalam Settings.
   - **Stillfist**, tangan kosong: Stonebreaker, Willow Kicks, Still Breath, Temple Bell, Thousand Palms
   - **Starsage**, ahli sihir bintang: Three Comets, Deep Well, Thunderhead, Star Chart, Nine Stars
   - **Dawnkeeper**, penjaga rakan: Halo Toss, Feather Ward, Morning Hymn, Telling Light, Second Morning
+  - **Wellcaller**, pemanggil roh air: Droplings, Drum Toad, Moonwell, Overflow, Tidewhale
+  - **Beastfriend**, sahabat haiwan: Fetch!, Hedgehog Roll, Honey Treat, Kites Above, Wild Heart
+- Pembantu yang melawan sendiri: roh air Wellcaller datang apabila dipanggil dan pergi selepas seketika; Bramble,
+  rubah Beastfriend, sentiasa ikut dan menjadi besar dengan skill terakhir
 - Setiap pukulan ada bintang kontak, serpihan, asap berwarna yang menyejuk dan tanah yang menyala sekejap
 - Serangan jauh mencari sasaran terdekat sendiri, dan mengikut arah yang ditekan
 - Berjalan 8 arah, perlanggaran, kamera yang mengikut
@@ -79,7 +83,7 @@ Semua kekunci komputer boleh ditukar dalam Settings.
 - Dua quest daripada Pella. Yang pertama membuka pagar, yang kedua memberi Clover Charm
 - HP, tewas dan bangun semula (kemajuan kekal), EXP dan level sehingga 15
 - Syiling dan barang yang jatuh daripada raksasa, beg 20 petak, Clover Tea yang memulihkan HP
-- Gear berlapis: 9 slot, 69 barang yang boleh dicuba dan satu yang mesti diperoleh. Ia mengubah **rupa sahaja**, belum mengubah kekuatan
+- Gear berlapis: 9 slot, 75 barang yang boleh dicuba dan satu yang mesti diperoleh. Ia mengubah **rupa sahaja**, belum mengubah kekuatan
 - Empat set dengan aura sendiri: Tidewarden, Dawnfeather, Emberwyrm dan Moonwhisper
 - Komputer, telefon landscape dan telefon menegak
 

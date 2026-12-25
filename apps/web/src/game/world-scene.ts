@@ -1,5 +1,6 @@
 import { gear, gearSets, heroRig, npcs } from '@aetheria/content';
 import {
+  attacksOf,
   completeSet,
   createFixedStep,
   DIRECTIONS,
@@ -51,7 +52,7 @@ import {
   startGearIds,
   wornAtFirst,
 } from './pictures';
-import { leapHeight, MELT_MS, monsterPose, playerPose } from './poses';
+import { helperPose, leapHeight, MELT_MS, monsterPose, playerPose, pounceHeight } from './poses';
 import { Effects } from './vfx/effects';
 import { AutoQuality, VFX_QUALITY, type VfxQuality } from './vfx/quality';
 
@@ -110,6 +111,8 @@ export interface GameStatus {
   auras: string;
   /** The layers of the hero, from back to front. */
   layers: string;
+  /** Who fights for the hero, how far away they are, and what they do: "id x y state". */
+  helpers: string;
   /** The other players, how far away they are, and what they wear: "name x y layers". */
   others: string;
 }
@@ -139,6 +142,15 @@ interface Friend {
   anchor: Point;
   before: Point;
 }
+
+/** Somebody who fights for a player. */
+interface HelperView {
+  view: ActorView;
+  before: Point;
+  ageMs: number;
+}
+/** A helper that has just come gets solid in this time. */
+const HELPER_COMES_MS = 180;
 
 /** Shows the world of the rules. It holds no rules of its own. */
 export class WorldScene extends Phaser.Scene {
@@ -178,6 +190,7 @@ export class WorldScene extends Phaser.Scene {
   private attackViews!: AttackViews;
   private figures!: FigureTextures;
   private readonly friends = new Map<string, Friend>();
+  private readonly helperViews = new Map<number, HelperView>();
   private ownPlate: NamePlate | null = null;
   private mapView: MapView | null = null;
   private drops!: DropViews;
@@ -245,6 +258,8 @@ export class WorldScene extends Phaser.Scene {
     const { map, monsters } = this.world;
     const people = [...this.monsterViews, ...this.npcViews.values(), ...this.questSigns.values()];
     for (const old of people) old.destroy();
+    for (const { view } of this.helperViews.values()) view.destroy();
+    this.helperViews.clear();
     this.npcViews.clear();
     this.questSigns.clear();
     this.mapView?.destroy();
@@ -419,6 +434,13 @@ export class WorldScene extends Phaser.Scene {
       slowestFrameMs: this.slowestFrameMs,
       auras: this.heroView?.auras.join(' ') ?? '',
       layers: this.heroView && !this.heroView.loading ? this.heroView.sprites.join(' ') : '',
+      helpers: this.world.helpers
+        .filter(({ playerId }) => playerId === player.id)
+        .map(({ definition, position: { x, y }, attack, walking }) => {
+          const way = [x - player.position.x, y - player.position.y].map(Math.round);
+          return [definition.id, ...way, attack?.skill.id ?? (walking ? 'walk' : 'idle')].join(' ');
+        })
+        .join(','),
       others: [...this.friends.entries()]
         .map(([id, { view, anchor }]) => {
           const name = this.world.players.find((other) => other.id === id)?.name ?? '';
@@ -482,6 +504,8 @@ export class WorldScene extends Phaser.Scene {
     };
     for (const { id, position } of this.world.players)
       Object.assign(this.friends.get(id)?.before ?? {}, position);
+    for (const { id, position } of this.world.helpers)
+      Object.assign(this.helperViews.get(id)?.before ?? {}, position);
   }
 
   private talk() {
@@ -577,13 +601,14 @@ export class WorldScene extends Phaser.Scene {
         this.playAt('burst', event.at);
         return;
       case 'field-struck': {
-        const field = hero.skills.find(({ id }) => id === event.skillId)?.field;
+        const field = attacksOf(hero).find(({ id }) => id === event.skillId)?.field;
         const radius = field?.radius ?? 0;
         attacks.finish.fieldStruck(event.skillId, event.at, event.first, radius);
-        const { blades, sages } = attacks;
+        const { blades, sages, callers } = attacks;
         if (
           !blades.fieldStruck(event.skillId, event.at, radius) &&
-          !sages.fieldStruck(event.skillId, event.at, event.first, radius)
+          !sages.fieldStruck(event.skillId, event.at, event.first, radius) &&
+          !callers.fieldStruck(event.skillId, event.at, event.first, radius)
         )
           attacks.callings.fieldStruck(event.skillId, event.at, event.first, radius);
         return;
@@ -599,13 +624,25 @@ export class WorldScene extends Phaser.Scene {
         attacks.monsterHit(event.skillId, event.at, own ? event.damage : null, event.critical);
         if (this.options.settings.get().flashes)
           this.monsterViews[event.monsterId - 1]?.flash(FLASH_MS);
-        const combo = [hero.basicAttack, ...hero.skills].some(
-          (skill) => skill.id === event.skillId && skill.combo,
-        );
-        if (own) this.hitStopMs = HIT_STOP_MS[combo ? 'combo' : strong ? 'heavy' : 'other'];
+        // Helpers strike all the time: only the own blows stop the pictures
+        const skill = [hero.basicAttack, ...hero.skills].find(({ id }) => id === event.skillId);
+        if (own && skill)
+          this.hitStopMs = HIT_STOP_MS[skill.combo ? 'combo' : strong ? 'heavy' : 'other'];
         this.playAt(strong || event.critical ? 'hit-heavy' : 'hit', event.at);
         return;
       }
+      case 'helper-came':
+      case 'helper-left':
+        attacks.callers.puff(event.helperId, event.at);
+        return;
+      case 'helper-started': {
+        const skill = attacksOf(hero).find(({ id }) => id === event.skillId);
+        if (skill) this.playAt(skill.sfxId, event.at);
+        return;
+      }
+      case 'helper-struck':
+        attacks.struck(event.skillId, { ...event, blow: 0, anchor: { ...event.at } });
+        return;
       case 'monster-defeated':
         if (event.helpers.includes(world.player.id)) this.defeated++;
         attacks.monsterDefeated(this.kindOf(event.monsterId), event.at);
@@ -634,7 +671,8 @@ export class WorldScene extends Phaser.Scene {
       case 'buff-started':
         // The strike of its skill has already shown an own one. This one is from a friend
         if (!hero.skills.some(({ id }) => id === event.buffId))
-          attacks.sages.blessed(event.buffId, event.at);
+          if (!attacks.callers.blessed(event.buffId, event.at))
+            attacks.sages.blessed(event.buffId, event.at);
         return;
       case 'buff-ended':
         attacks.faded(event.buffId, event.at);
@@ -759,6 +797,7 @@ export class WorldScene extends Phaser.Scene {
         const pose = monsterPose(monster);
         this.monsterViews[index]?.show(pose, x, y, deltaMs, leapHeight(monster), !gone);
       });
+      this.drawHelpers(mix, deltaMs);
     }
     this.drawFriends(mix, deltaMs);
     this.ownPlate?.show(hero.x, hero.y, deltaMs, !this.mirror);
@@ -813,6 +852,30 @@ export class WorldScene extends Phaser.Scene {
       view.show(playerPose(other), anchor.x, anchor.y, deltaMs, mood);
       this.shine(view, other, anchor, deltaMs);
       plate.show(anchor.x, anchor.y, deltaMs);
+    }
+  }
+
+  private drawHelpers(mix: (from: Point, to: Point) => Point, deltaMs: number) {
+    const { helpers } = this.world;
+    const here = new Set(helpers.map(({ id }) => id));
+    for (const [id, { view }] of this.helperViews) {
+      if (here.has(id)) continue;
+      view.destroy();
+      this.helperViews.delete(id);
+    }
+    for (const helper of helpers) {
+      const { id, definition, position, hurry } = helper;
+      let known = this.helperViews.get(id);
+      if (!known) {
+        const view = new ActorView(this, definition.id);
+        this.helperViews.set(id, (known = { view, before: { ...position }, ageMs: 0 }));
+      }
+      known.ageMs += deltaMs;
+      const { x, y } = mix(known.before, position);
+      // Whoever is in a hurry also moves their feet faster
+      const ms = deltaMs * (hurry?.share ?? 1);
+      known.view.show(helperPose(helper), x, y, ms, pounceHeight(helper));
+      known.view.fade(Math.min(1, known.ageMs / HELPER_COMES_MS));
     }
   }
 

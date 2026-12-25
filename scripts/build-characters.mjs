@@ -2,6 +2,7 @@
 // With a name it draws only that atlas: npm run art:characters -- tide-helm
 import { FOOT_X, FOOT_Y, HEIGHT, WIDTH } from '../assets-source/creatures/view.mjs';
 import * as boar from '../assets-source/creatures/mossback-boar.mjs';
+import { helpers } from '../assets-source/creatures/helpers.mjs';
 import * as puff from '../assets-source/creatures/puddle-puff.mjs';
 import { clips } from '../assets-source/hero/clips.mjs';
 import {
@@ -49,6 +50,17 @@ for (const { id, clips: own } of [puff, boar].filter((creature) => wanted(creatu
     source: `assets-source/creatures/${id}.mjs`,
     sprites: Object.entries(own).flatMap(([name, clip]) =>
       sprites(id, name, clip, [FOOT_X / WIDTH, FOOT_Y / HEIGHT], clip.draw),
+    ),
+    width: 1024,
+  });
+}
+for (const { id, size, clips: own } of helpers.filter((helper) => wanted(helper.id))) {
+  const [width, height, footX, footY] = size;
+  saveAtlas({
+    id,
+    source: 'assets-source/creatures/helpers.mjs',
+    sprites: Object.entries(own).flatMap(([name, clip]) =>
+      sprites(id, name, clip, [footX / width, footY / height], clip.draw),
     ),
     width: 1024,
   });

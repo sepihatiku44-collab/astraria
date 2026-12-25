@@ -1,5 +1,6 @@
 import { directionOf, type Point } from '@aetheria/game-rules';
 import { BladeEffects, type Blow } from './blade-effects';
+import { CallerEffects } from './caller-effects';
 import { CallingEffects } from './calling-effects';
 import { DEPTH, standingDepth } from './depth';
 import { SkillFinish } from './skill-finish';
@@ -95,6 +96,7 @@ const AURA_MOTES: Record<string, readonly string[]> = {
   'feather-ward': ['mote-petal'],
   'morning-hymn': GOLD,
   'second-morning': ['mote-gold', 'mote-petal'],
+  'honey-treat': GOLD,
 };
 /** Hits that stop the pictures for longer and burst brighter. */
 const HEAVY = new Set([
@@ -102,7 +104,8 @@ const HEAVY = new Set([
   ...['piercing-shot', 'ember-orb', 'arc-lightning', 'falling-star'],
   ...['skimming-cut', 'oath-cleave', 'falling-gate', 'last-verdict', 'cross-rend'],
   ...['behind-you', 'last-light', 'stonebreaker', 'temple-bell', 'three-comets', 'halo-toss'],
-  ...['nine-stars', 'second-morning'],
+  ...['nine-stars', 'second-morning', 'overflow', 'call-drum-toad', 'call-tidewhale'],
+  ...['wild-heart', 'toad-stomp', 'whale-song', 'fox-pounce', 'elder-swipe'],
 ]);
 export const isHeavy = (skillId: string) => HEAVY.has(skillId);
 
@@ -121,6 +124,7 @@ export class AttackEffects {
   readonly callings: CallingEffects;
   readonly blades: BladeEffects;
   readonly sages: SageEffects;
+  readonly callers: CallerEffects;
   /** The blow and the smoke of every skill. */
   readonly finish: SkillFinish;
 
@@ -138,6 +142,7 @@ export class AttackEffects {
     this.callings = new CallingEffects(brush);
     this.blades = new BladeEffects(brush);
     this.sages = new SageEffects(brush);
+    this.callers = new CallerEffects(brush);
     this.finish = new SkillFinish(brush);
   }
 
@@ -161,6 +166,7 @@ export class AttackEffects {
     if (this.callings.started(skillId, anchor, startupMs)) return;
     if (this.blades.started(skillId, anchor, startupMs)) return;
     if (this.sages.started(skillId, anchor, startupMs)) return;
+    if (this.callers.started(skillId, anchor, startupMs)) return;
     if (skillId === 'bulwark') {
       for (let ms = 0; ms < startupMs - 40; ms += 40)
         this.after(ms, () =>
@@ -214,6 +220,7 @@ export class AttackEffects {
     if (this.callings.dashed(dashId, { x, y }, facing)) return;
     if (this.blades.dashed(dashId, { x, y }, facing)) return;
     if (this.sages.dashed(dashId, { x, y }, facing)) return;
+    if (this.callers.dashed(dashId, { x, y }, facing)) return;
     const angle = Math.atan2(facing.y, facing.x);
     const { sprites } = this.effects;
     sprites.play({ spriteId: 'dash-ring', x, y, depth: DEPTH.groundLight });
@@ -244,6 +251,7 @@ export class AttackEffects {
     } = one;
     if (this.blades.struck(skillId, one)) return;
     if (this.sages.struck(skillId, { ...one, target })) return;
+    if (this.callers.struck(skillId, { ...one, target })) return;
     if (this.callings.struck(skillId, { x, y }, facing, target)) return;
     if (skillId === 'bulwark') return this.guardRaised(x, y);
     if (skillId === 'shield-bash') return this.bashed(x, y, facing);
@@ -410,7 +418,7 @@ export class AttackEffects {
     const { sprites, numbers } = this.effects;
     const strong = isHeavy(skillId);
     const depth = DEPTH.effect;
-    const kinds = [this.callings, this.blades, this.sages];
+    const kinds = [this.callings, this.blades, this.sages, this.callers];
     if (kinds.some((kind) => kind.hit(skillId, { x, y }))) {
       // It has a light of its own
     } else if (strong) {

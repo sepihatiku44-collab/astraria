@@ -4,29 +4,32 @@ import {
   char,
   coral,
   cosmos,
+  cream,
+  darkLeather,
+  fern,
+  fur,
+  glow,
+  gold,
+  honey,
+  jade,
+  lagoon,
+  leather,
+  lilac,
+  linen,
   magma,
+  mint,
   moonlight,
+  navy,
   night,
+  plum,
+  saffron,
   scarlet,
   silver,
   sky,
   snow,
-  cream,
-  fern,
-  fur,
-  gold,
-  jade,
-  leather,
-  lilac,
-  darkLeather,
-  linen,
-  navy,
-  plum,
-  saffron,
   steel,
   teal,
   violet,
-  glow,
 } from '../materials.mjs';
 import { between } from '../rig.mjs';
 
@@ -627,4 +630,13 @@ export const cometRobe = finery({
 export const vigilRobe = finery({
   ...{ main: snow, inner: lilac, trim: gold, cape: lilac, gem: amber },
   ...{ to: 6, wide: 10.6, petals: 0.6 },
+});
+/** It falls like water, and its edge is a row of small waves. */
+export const wellwaterRobe = finery({
+  ...{ main: lagoon, inner: mint, trim: gold, cape: snow, gem: glow },
+  ...{ to: 7.4, wide: 10.2, petals: 2.8 },
+});
+/** Warm and full of pockets, for long days in the bushes. */
+export const thicketCoat = tunic({
+  ...{ cloth: honey, trim: fern, strap: darkLeather, legs: fern, hood: fur },
 });

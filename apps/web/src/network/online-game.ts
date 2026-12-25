@@ -3,16 +3,19 @@ import {
   applyMonsterFrame,
   applyPlayerFrame,
   applySelfFrame,
+  attacksOf,
   createPlayer,
   createWorld,
   createZone,
   dropOfFrame,
+  helperOfFrame,
   heroOf,
   launch,
   stepAttacks,
   stepPlayer,
   STEPS_PER_SECOND,
   type GameEvent,
+  type HelperFrame,
   type Identity,
   type MonsterFrame,
   type Player,
@@ -52,13 +55,24 @@ const AT_ONCE = -Infinity;
 /** The own hero does these at once. The server says them again, which is then no news. */
 const OWN_NOW = new Set<GameEvent['type']>(['attack-started', 'attack-struck', 'dashed']);
 
+type AnyFrame = MonsterFrame | PlayerFrame | HelperFrame;
+/** What helpers do is shown when they are seen doing it, also those of the own hero. */
+const BY_HELPERS = new Set(
+  startContent.heroes.flatMap((hero) => {
+    const own = new Set([hero.basicAttack, ...hero.skills].map(({ id }) => id));
+    return attacksOf(hero).flatMap(({ id }) => (own.has(id) ? [] : [id]));
+  }),
+);
+const isByHelper = (event: GameEvent) =>
+  event.type.startsWith('helper-') || ('skillId' in event && BY_HELPERS.has(event.skillId));
+
 interface Sample<F> {
   step: number;
   frame: F;
 }
 
 /** What was heard about somebody, from old to new. */
-class Track<F extends MonsterFrame | PlayerFrame> {
+class Track<F extends AnyFrame> {
   private samples: Sample<F>[] = [];
 
   add(step: number, frame: F) {
@@ -86,7 +100,7 @@ class Track<F extends MonsterFrame | PlayerFrame> {
     return { frame: now.frame, ageMs, place };
   }
 }
-const placeOf = (frame: MonsterFrame | PlayerFrame) => [Number(frame[1]), Number(frame[2])];
+const placeOf = (frame: AnyFrame) => [Number(frame[1]), Number(frame[2])];
 
 /** Three digits are enough for a stick. Both sides must use the same number. */
 const short = (value: number) =>
@@ -110,7 +124,9 @@ export class OnlineGame implements GameSource {
   private clock = 0;
   private monsters = new Map<number, Track<MonsterFrame>>();
   private players = new Map<string, Track<PlayerFrame>>();
+  private helpers = new Map<number, Track<HelperFrame>>();
   private events: { step: number; event: GameEvent }[] = [];
+  private helpersLeave: { step: number; id: number }[] = [];
   private inbox: (() => void)[] = [];
   private started = false;
   private offline = false;
@@ -166,6 +182,8 @@ export class OnlineGame implements GameSource {
     Object.assign(world, zone, { players: [player] });
     this.monsters = new Map();
     this.players = new Map();
+    this.helpers = new Map();
+    this.helpersLeave = [];
     this.events = [];
     this.clock = message.step - DELAY;
     this.started = true;
@@ -194,6 +212,8 @@ export class OnlineGame implements GameSource {
       for (const id of gone) this.players.delete(id);
     }
     this.hear(message.step, message);
+    // They are seen until the clock is there
+    for (const id of message.helpersGone ?? []) this.helpersLeave.push({ step: message.step, id });
     if (message.drops) world.drops = message.drops.map((frame) => dropOfFrame(frame, player.id));
     this.answer(message.ack, message.you, true);
     for (const event of message.events ?? []) {
@@ -201,7 +221,7 @@ export class OnlineGame implements GameSource {
       if (own && OWN_NOW.has(event.type)) continue;
       if (own && event.type === 'refused' && event.reason === 'cooldown') continue;
       // What the own hero did is shown at once, and what others did when it can be seen
-      this.events.push({ step: own ? AT_ONCE : message.step, event });
+      this.events.push({ step: own && !isByHelper(event) ? AT_ONCE : message.step, event });
     }
     const ahead = message.step - DELAY - this.clock;
     if (Math.abs(ahead) <= JUMP) {
@@ -230,8 +250,9 @@ export class OnlineGame implements GameSource {
     }
   }
 
-  private hear(step: number, { players = [], monsters = [] }: Partial<TickMessage>) {
+  private hear(step: number, { players = [], monsters = [], helpers = [] }: Partial<TickMessage>) {
     for (const frame of players) trackOf(this.players, frame[0]).add(step, frame);
+    for (const frame of helpers) trackOf(this.helpers, frame[0]).add(step, frame);
     for (const frame of monsters) trackOf(this.monsters, frame[0] ?? 0).add(step, frame);
   }
 
@@ -316,10 +337,9 @@ export class OnlineGame implements GameSource {
 
   /** What others shoot flies here by itself. */
   private launchOfOther(event: GameEvent) {
-    if (event.type !== 'attack-struck') return;
-    const { basicAttack, skills } =
-      this.world.players.find(({ id }) => id === event.playerId)?.hero ?? {};
-    const skill = [basicAttack, ...(skills ?? [])].find((one) => one?.id === event.skillId);
+    if (event.type !== 'attack-struck' && event.type !== 'helper-struck') return;
+    const hero = this.world.players.find(({ id }) => id === event.playerId)?.hero;
+    const skill = hero && attacksOf(hero).find(({ id }) => id === event.skillId);
     if (skill) launch(this.world, event.playerId, { ...event, skill });
   }
 
@@ -337,6 +357,16 @@ export class OnlineGame implements GameSource {
       applyPlayerFrame(content, other, now.frame, now.ageMs);
       other.position = now.place;
     }
+    this.helpersLeave = this.helpersLeave.filter(({ step, id }) => {
+      if (step > this.clock) return true;
+      this.helpers.delete(id);
+      return false;
+    });
+    this.world.helpers = [...this.helpers.values()].flatMap((track) => {
+      const now = track.at(this.clock);
+      const helper = now && helperOfFrame(content, now.frame, now.ageMs);
+      return helper ? [{ ...helper, position: now.place }] : [];
+    });
   }
 
   acceptQuest(questId: string) {
@@ -363,7 +393,7 @@ export class OnlineGame implements GameSource {
   }
 }
 
-function trackOf<K, F extends MonsterFrame | PlayerFrame>(tracks: Map<K, Track<F>>, id: K) {
+function trackOf<K, F extends AnyFrame>(tracks: Map<K, Track<F>>, id: K) {
   let track = tracks.get(id);
   if (!track) tracks.set(id, (track = new Track<F>()));
   return track;

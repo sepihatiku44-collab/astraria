@@ -1,6 +1,7 @@
 import type { SkillDefinition } from '@aetheria/shared';
 import { rollDamage } from '../damage';
 import { directionTo, distanceBetween, groundDistance, isInArc, type Point } from './geometry';
+import { callHelpers, orderHelpers } from './helper';
 import { hurtMonster, type Monster } from './monster';
 import { buffShare, criticalOf, giveBuff, heroStats, type Player, type Strike } from './player';
 import type { Zone } from './world';
@@ -46,7 +47,11 @@ export function strike(zone: Zone, player: Player, done: Strike) {
   const { skill, at, facing, met } = done;
   launch(zone, player.id, done);
   if (skill.heal && !skill.field) heal(zone, player, skill, at);
-  if (done.blow === 0) bless(zone, player, skill, at);
+  if (done.blow === 0) {
+    bless(zone, player, skill, at);
+    if (skill.calls) callHelpers(zone, player, skill.calls);
+    if (skill.orders) orderHelpers(zone, player, skill.orders, done.target);
+  }
   if (skill.shot || skill.field) return;
   const inArc = zone.monsters
     .filter(
@@ -274,10 +279,11 @@ function hitMonster(
 
 /** How far away an attack can be meant to go. null = it needs no aim. */
 export function aimRange(skill: SkillDefinition): number | null {
-  const { shot, field, leap, chain: jumps, reach } = skill;
+  const { shot, field, leap, chain: jumps, orders, reach } = skill;
   if (leap) return leap.range;
   if (shot) return shot.range;
   if (field) return field.range > 0 ? field.range + field.radius * 0.5 : null;
+  if (orders?.range) return orders.range;
   return jumps ? reach : null;
 }
 /** Whoever holds the stick chooses the way: only what is about there counts. */

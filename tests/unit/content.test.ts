@@ -26,9 +26,11 @@ import {
   type MapDefinition,
 } from '@aetheria/shared';
 import {
+  attacksOf as everyAttackOf,
   createWorld,
   DIRECTIONS,
   enterMap,
+  helpersOf,
   heroOf,
   isBlocked,
   layersOf,
@@ -66,7 +68,7 @@ describe('gear', () => {
     expect(heroes.map(({ id }) => id)).toEqual([
       ...['squire', 'acolyte', 'scout', 'apprentice'],
       ...['swiftblade', 'banneret', 'twinfang', 'duskblade'],
-      ...['stillfist', 'starsage', 'dawnkeeper'],
+      ...['stillfist', 'starsage', 'dawnkeeper', 'wellcaller', 'beastfriend'],
     ]);
     for (const one of heroes) {
       expect(one.skills, one.id).toHaveLength(5);
@@ -249,6 +251,9 @@ describe('the pictures', () => {
         ['idle', 'hop', 'windup', 'leap', 'hurt', 'defeated'],
       ]),
       ...npcs.map(({ id }): [string, string[]] => [id, ['idle', 'talk']]),
+      ...heroes
+        .flatMap(helpersOf)
+        .map(({ id }): [string, string[]] => [id, ['idle', 'hop', 'strike']]),
     ];
     for (const [id, names] of clips) {
       for (const name of names) {
@@ -278,6 +283,7 @@ describe('the pictures', () => {
       'blade-effects',
       'calling-effects',
       'sage-effects',
+      'caller-effects',
       'attack-views',
     ]
       .map((name) => new URL(`../../apps/web/src/game/${name}.ts`, import.meta.url))
@@ -294,7 +300,7 @@ describe('the pictures', () => {
     ];
     expect(asked.length).toBeGreaterThan(20);
     for (const id of asked) expect(pictures.has(id), id).toBe(true);
-    const flying = heroes.flatMap((one) => [one.basicAttack, ...one.skills]);
+    const flying = heroes.flatMap(everyAttackOf);
     for (const { id } of flying.filter(({ shot }) => shot))
       for (let turn = 0; turn < 16; turn++)
         expect(

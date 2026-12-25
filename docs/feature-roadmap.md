@@ -12,7 +12,7 @@ at a time, and each one is only called done when it is coded and tested.
 | ----- | --------------------------------------------------------------------------------- | ------------------------ |
 | 1     | One hero, two maps, fighting, EXP, loot, bag, quests, without a server            | Done, see the test plan  |
 | 2     | Accounts, making a hero, saving, seeing other players, local chat                 | Live for friends to test |
-| 3     | Four Callings, attributes, skill trees, gear with strength, Echoes, bosses, party | Begun: eleven Callings   |
+| 3     | Four Callings, attributes, skill trees, gear with strength, Echoes, bosses, party | Begun: thirteen Callings |
 | 4     | Guilds, trade, stalls, auction, friends, post                                     | Planned                  |
 | 5     | More zones, Oaths, arena, companions, festivals, mini-games                       | Planned                  |
 | 6     | Wellspring War, keeps, Skyfields. Needs many players and load tests               | Planned, new             |
@@ -39,7 +39,7 @@ GAME_DESIGN.md wins until the owner decides otherwise:
 | Character Customization (face, hair, skin) | The Mirror                                              | 2     | Works: face, hair, three colours |
 | Base Level                                 | Level                                                   | 1     | Works to level 15                |
 | Job Level                                  | Calling Level                                           | 3     | Planned                          |
-| Job Class                                  | Callings: the first four, and nine more below           | 3     | Works: eleven of thirteen        |
+| Job Class                                  | Callings: the first four, and nine more below           | 3     | Works: all thirteen              |
 | Job Advancement                            | First Oath, level 20                                    | 5     | Planned                          |
 | Transcendent Class                         | Lumen-touched Calling, after Renewal                    | 7     | Planned                          |
 | Third Job Class                            | Second Oath, level 50                                   | 5     | Planned                          |
@@ -72,8 +72,8 @@ additions. The names are proposals.
 | Monk                    | Stillfist   | Fists and kicks, breaks a guard, heals only itself        | 2     |
 | Wizard                  | Starsage    | Slower and wider than the Apprentice: storms over a field | 2     |
 | Priest                  | Dawnkeeper  | Shields and blessings for friends, more than the Acolyte  | 2     |
-| Summoner                | Wellcaller  | Calls spirits that fight for a while. Needs helpers first | 3     |
-| Tamer                   | Beastfriend | A monster that was befriended fights along. Needs helpers | 3     |
+| Summoner                | Wellcaller  | Calls spirits that fight for a while                      | 3     |
+| Tamer                   | Beastfriend | A fox that always fights along, and for a while a big one | 3     |
 
 Group 3 needs a new part of the rules first: something that fights for a player by itself.
 
@@ -83,7 +83,7 @@ Group 3 needs a new part of the rules first: something that fights for a player 
 | ------------------- | ----------------------------------------------- | ----- | -------------------------- |
 | Real-Time Combat    | Combat                                          | 1     | Works                      |
 | Auto Attack         | Steady Hand                                     | 3     | Partly: hold the button    |
-| Active Skill        | Skills, five and a dash for every Calling       | 1     | Works for all eleven       |
+| Active Skill        | Skills, five and a dash for every Calling       | 1     | Works for all thirteen     |
 | Passive Skill       | Instincts                                       | 3     | Planned                    |
 | Buff and Debuff     | Boons and Hexes                                 | 3     | Three boons work, no hexes |
 | Elemental Damage    | Six Tides: ember, tide, gale, root, dawn, gloom | 3     | Planned                    |

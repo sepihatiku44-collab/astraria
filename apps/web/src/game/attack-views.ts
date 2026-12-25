@@ -14,6 +14,7 @@ const FIELD_PICTURES: Record<string, { spriteId: string; onlyWaiting: boolean; c
   thunderhead: { spriteId: 'storm-field', onlyWaiting: false, covers: true },
   'nine-stars': { spriteId: 'night-field', onlyWaiting: false, covers: true },
   'telling-light': { spriteId: 'telling-field', onlyWaiting: false, covers: true },
+  moonwell: { spriteId: 'moonwell-field', onlyWaiting: false, covers: true },
   'dusk-mist': { spriteId: 'mist-field', onlyWaiting: false, covers: true },
 };
 const FADE_MS = 240;

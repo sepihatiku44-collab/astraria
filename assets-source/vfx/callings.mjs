@@ -55,7 +55,7 @@ const vine = material('12302a 1c5038 2e7c44 58a854 9cd470 dcf4a0', { ambient: 0.
 const rose = material('5c1434 98284e dc4870 ff80a0 ffc0cc fff0f0', { ambient: 0.4 });
 
 /** Thorns that break out of the ground, hold on, and wither. Origin: the ground, in the middle. */
-const thorns = (
+export const thorns = (
   seed,
   { width = 156, height = 120, count = 12, stems = 11, reach = 54, tall = 40, roses = true } = {},
 ) => {

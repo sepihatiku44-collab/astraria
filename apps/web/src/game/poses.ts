@@ -1,4 +1,11 @@
-import { attackMs, directionOf, DIRECTIONS, type Monster, type Player } from '@aetheria/game-rules';
+import {
+  attackMs,
+  directionOf,
+  DIRECTIONS,
+  type Helper,
+  type Monster,
+  type Player,
+} from '@aetheria/game-rules';
 import type { Pose } from './clip-clock';
 
 const uses = (clip: string, ...skillIds: string[]) =>
@@ -35,6 +42,12 @@ const ATTACK_CLIPS: Record<string, { clip: string; before: number; all: number }
   ...uses('cast', 'star-seed', 'three-comets', 'deep-well', 'thunderhead'),
   ...uses('cast', 'wick-light', 'halo-toss', 'telling-light'),
   ...uses('rally', 'star-chart', 'nine-stars', 'feather-ward', 'morning-hymn', 'second-morning'),
+  ...uses('cast', 'ladle-toss', 'moonwell', 'call-drum-toad', 'hedgehog-roll'),
+  ...uses('rally', 'call-droplings', 'call-tidewhale', 'honey-treat', 'kites-above'),
+  ...uses('shoot', 'acorn-shot'),
+  ...uses('thrust', 'fetch'),
+  overflow: { clip: 'nova', before: 5, all: 9 },
+  'wild-heart': { clip: 'nova', before: 5, all: 9 },
   'three-swallows': { clip: 'crescent', before: 4, all: 10 },
   crosswind: { clip: 'crescent', before: 4, all: 10 },
   'falling-gate': { clip: 'nova', before: 5, all: 9 },
@@ -188,4 +201,28 @@ export function leapHeight({ state, stateMs, definition }: Monster): number {
   if (state === 'alert') return 9 * Math.sin(Math.PI * Math.min(1, stateMs / 260));
   if (state !== 'strike' || definition.attack.kind !== 'leap') return 0;
   return 30 * Math.sin(Math.PI * Math.min(1, stateMs / definition.attack.strikeMs));
+}
+
+/** A strike of a helper has 6 frames, half of them before the blow. */
+const HELPER_STRIKE = 6;
+
+export function helperPose({ facing, attack, walking }: Helper): Pose {
+  const direction = directionOf(facing);
+  if (!attack) return { clip: walking ? 'hop' : 'idle', direction, frame: null };
+  const { startupMs, recoveryMs } = attack.skill;
+  const { ageMs } = attack;
+  const half = HELPER_STRIKE / 2;
+  const frame =
+    ageMs < startupMs
+      ? last(half, (ageMs / startupMs) * half)
+      : half + last(half, ((ageMs - startupMs) / recoveryMs) * half);
+  return { clip: 'strike', direction, frame };
+}
+
+/** How high above the ground a helper is drawn that jumps at something. */
+export function pounceHeight({ attack }: Helper): number {
+  const { leap, startupMs = 0 } = attack?.skill ?? {};
+  if (!attack || !leap || attack.ageMs >= startupMs) return 0;
+  const share = (attack.ageMs - startupMs + leap.takesMs) / leap.takesMs;
+  return share <= 0 ? 0 : 30 * Math.sin(Math.PI * share);
 }

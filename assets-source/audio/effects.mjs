@@ -65,6 +65,119 @@ function splash() {
   );
 }
 
+/** A drop: a tone that jumps up when the water closes over it. */
+const drip = (from, to) =>
+  tone(
+    0.1,
+    (t) => from + (to - from) * (t / 0.1) ** 1.6,
+    [[1, 1]],
+    (t) => fade(t, 0.1, 0.004, 0.035),
+  );
+/** Water that is thrown and falls. */
+const wash = (time, seed) => {
+  const noise = noiseSource(seed);
+  return band(
+    make(time, (t) => noise() * fade(t, time, 0.012, time * 0.26)),
+    (t) => 420 + 2300 * Math.exp((-t / time) * 3),
+    0.5,
+  );
+};
+/** A deep, rough voice: a row of small beats. */
+const croak = (high, time) =>
+  tone(
+    time,
+    (t) => high * (1 + 0.24 * (t / time)),
+    [
+      [1, 0.5],
+      [2, 0.4],
+      [3, 0.3],
+      [4, 0.2],
+      [5, 0.14],
+    ],
+    (t) => fade(t, time, 0.012, time * 0.5) * (0.4 + 0.6 * Math.sin(t * 160) ** 2),
+  );
+/** A long voice under water that slides from one height to another. */
+const song = (from, to, time) =>
+  tone(
+    time,
+    (t) => {
+      const share = t / time;
+      return from + (to - from) * share * share * (3 - 2 * share) + 5 * Math.sin(t * 28);
+    },
+    [
+      [1, 0.7],
+      [2, 0.2],
+      [3, 0.07],
+    ],
+    (t) => Math.sin(Math.PI * Math.min(1, t / time)) ** 0.7,
+  );
+const pipe = (height, time) =>
+  tone(
+    time,
+    height,
+    [
+      [1, 0.9],
+      [2, 0.06],
+    ],
+    (t) => Math.min(1, t / 0.012, (time - t) / 0.03),
+  );
+const yip = (high, time) =>
+  tone(
+    time,
+    (t) => high * (1 + 0.7 * Math.sin((Math.PI * t) / time)),
+    [
+      [1, 0.5],
+      [2, 0.34],
+      [3, 0.16],
+    ],
+    (t) => fade(t, time, 0.008, time * 0.4),
+  );
+/** A bird of prey, high up. */
+const cry = (high, time) =>
+  tone(
+    time,
+    (t) => high - 900 * (t / time) ** 1.5 + 60 * Math.sin(t * 190),
+    [
+      [1, 0.6],
+      [2, 0.2],
+    ],
+    (t) => Math.min(1, t / 0.03, (time - t) / 0.12),
+  );
+const hum = (time) =>
+  tone(
+    time,
+    (t) => 208 + 16 * Math.sin(t * 9) + 7 * Math.sin(t * 31),
+    [
+      [1, 0.4],
+      [2, 0.34],
+      [3, 0.22],
+      [4, 0.14],
+      [5, 0.1],
+    ],
+    (t) => Math.sin(Math.PI * Math.min(1, t / time)),
+  );
+const growl = (high, time, seed) => {
+  const noise = noiseSource(seed);
+  const breath = band(
+    make(time, (t) => noise() * Math.sin(Math.PI * Math.min(1, t / time)) ** 0.6),
+    () => 620,
+    0.7,
+  );
+  const voice = tone(
+    time,
+    (t) => high * (1.25 - 0.5 * (t / time)) + 9 * Math.sin(t * 130),
+    [
+      [1, 0.5],
+      [2, 0.42],
+      [3, 0.34],
+      [4, 0.22],
+      [6, 0.14],
+    ],
+    (t) => Math.min(1, t / 0.05) * (1 - t / time) ** 0.7 * (0.6 + 0.4 * Math.sin(t * 210)),
+  );
+  return layers(time, [voice, 0, 0.9], [breath, 0, 0.8]);
+};
+
 export const effects = {
   'slash-1': () => slash(900, 2600, 0.19, 1900, 1),
   'slash-2': () => slash(1100, 3000, 0.18, 2150, 2),
@@ -514,6 +627,190 @@ export const effects = {
         [chime([93, 98, 102], 0.12, 1.2, 0.3), 0.9, 0.3],
       ),
       { size: 1.8, amount: 0.46 },
+    ),
+  // Wellcaller: water, and small voices in it
+  'ladle-toss': () =>
+    layers(
+      0.55,
+      [whoosh(0.16, { from: 600, to: 1900, seed: 301 }), 0.08, 0.6],
+      [drip(480, 1050), 0.17, 0.6],
+      [drip(700, 1500), 0.23, 0.4],
+    ),
+  'slip-under': () =>
+    layers(
+      0.7,
+      [wash(0.3, 302), 0, 0.8],
+      [drip(900, 320), 0.02, 0.6],
+      [wash(0.34, 303), 0.22, 0.9],
+      [drip(400, 1200), 0.24, 0.6],
+    ),
+  /** 300 ms, then two of them jump out. */
+  'call-droplings': () =>
+    room(
+      layers(
+        1.5,
+        [whoosh(0.3, { from: 300, to: 1500, seed: 304, peak: 0.8 }), 0, 0.5],
+        [wash(0.5, 305), 0.29, 0.9],
+        ...[0, 1, 2, 3, 4].map((n) => [drip(420 + n * 130, 980 + n * 240), 0.3 + n * 0.08, 0.6]),
+        [chime([76, 81, 88], 0.09, 0.6, 0.16), 0.36, 0.45],
+      ),
+      { size: 1.2, amount: 0.34 },
+    ),
+  'call-drum-toad': () =>
+    room(
+      layers(
+        1.6,
+        [whoosh(0.34, { from: 240, to: 1000, seed: 306, peak: 0.8 }), 0, 0.5],
+        [wash(0.6, 307), 0.35, 1],
+        [thump(190, 62, 0.5, 0.14), 0.36, 1.3],
+        [croak(118, 0.24), 0.62, 0.8],
+        [croak(142, 0.2), 0.92, 0.7],
+      ),
+      { size: 1.2, amount: 0.3 },
+    ),
+  moonwell: () =>
+    room(
+      layers(
+        3,
+        [whoosh(0.4, { from: 1400, to: 360, seed: 308 }), 0.04, 0.4],
+        [wash(0.7, 309), 0.32, 0.7],
+        [chime([62, 69, 74, 81, 86], 0.15, 1.6, 0.5), 0.34, 0.65],
+        ...[0, 1, 2, 3].map((n) => [drip(560 + n * 90, 1200), 0.9 + n * 0.42, 0.35]),
+      ),
+      { size: 1.8, amount: 0.48 },
+    ),
+  overflow: () =>
+    layers(
+      1.4,
+      [charge(0.28, 160, 900, 310), 0, 0.4],
+      [wash(0.8, 311), 0.28, 1.4],
+      [thump(210, 48, 0.5, 0.12), 0.28, 1.2],
+      ...[0, 1, 2, 3, 4].map((n) => [drip(380 + n * 160, 1100 + n * 200), 0.36 + n * 0.07, 0.5]),
+    ),
+  /** 620 ms of rising water, the sea, and then its oldest voice. */
+  'call-tidewhale': () =>
+    room(
+      layers(
+        4,
+        [whoosh(0.66, { from: 120, to: 1100, seed: 312, peak: 0.9 }), 0, 0.9],
+        [boom(1.1, 313), 0.6, 1.1],
+        [wash(1.7, 314), 0.6, 1.5],
+        [thump(150, 32, 1, 0.26), 0.6, 1.3],
+        [song(196, 330, 1.5), 0.95, 0.9],
+        [song(262, 175, 1.1), 2.1, 0.6],
+        [chime([74, 81, 86], 0.12, 1.4, 0.4), 0.8, 0.3],
+      ),
+      { size: 1.9, amount: 0.44 },
+    ),
+  'helper-drop': () => layers(0.35, [drip(760, 1500), 0.2, 0.6]),
+  /** 420 ms: a croak, the jump, and the ground. */
+  'toad-stomp': () =>
+    layers(
+      0.95,
+      [croak(130, 0.18), 0, 0.7],
+      [thump(200, 50, 0.4, 0.1), 0.42, 1.3],
+      [wash(0.35, 316), 0.42, 0.7],
+    ),
+  'whale-song': () =>
+    room(
+      layers(
+        1.9,
+        [song(247, 370, 0.8), 0, 0.8],
+        [wash(0.8, 317), 0.6, 1],
+        [thump(160, 44, 0.5, 0.14), 0.62, 0.9],
+      ),
+      { size: 1.6, amount: 0.4 },
+    ),
+  // Beastfriend: wood, wings and one fox
+  'acorn-shot': () =>
+    layers(
+      0.4,
+      [thump(420, 180, 0.09, 0.02), 0.14, 0.9],
+      [whoosh(0.16, { from: 900, to: 2600, seed: 321 }), 0.15, 0.6],
+      [thump(900, 620, 0.05, 0.01), 0.16, 0.5],
+    ),
+  'hare-hop': () =>
+    layers(
+      0.55,
+      ...[0, 1, 2].flatMap((n) => [
+        [thump(300 + n * 40, 130, 0.1, 0.03), n * 0.115, 0.8],
+        [crackle(0.1, 0.02, 2600, 322 + n), n * 0.115, 0.4],
+      ]),
+      [whoosh(0.3, { from: 600, to: 1700, seed: 325 }), 0, 0.5],
+    ),
+  /** Two fingers between the teeth. */
+  fetch: () =>
+    layers(
+      0.6,
+      [pipe((t) => 1500 + 900 * Math.min(1, t / 0.07), 0.12), 0.02, 0.45],
+      [pipe((t) => 2500 - 700 * (t / 0.2), 0.2), 0.17, 0.5],
+    ),
+  'fox-bite': () =>
+    layers(0.45, [yip(620, 0.1), 0.04, 0.5], [crackle(0.08, 0.016, 1900, 326), 0.21, 1.1]),
+  'fox-pounce': () =>
+    layers(
+      0.8,
+      [yip(700, 0.14), 0, 0.7],
+      [whoosh(0.2, { from: 500, to: 2200, seed: 327 }), 0.05, 0.7],
+      [crackle(0.14, 0.03, 1500, 328), 0.25, 1.3],
+      [thump(240, 60, 0.35, 0.08), 0.26, 1.2],
+    ),
+  'hedgehog-roll': () =>
+    layers(
+      1.2,
+      [whoosh(0.28, { from: 300, to: 1200, seed: 329, peak: 0.8 }), 0, 0.5],
+      ...Array.from({ length: 11 }, (_, n) => [
+        crackle(0.08, 0.018, 700 + ((n * 270) % 900), 330 + n),
+        0.26 + n * 0.066,
+        0.9 - n * 0.05,
+      ]),
+      [thump(210, 90, 0.2, 0.06), 0.26, 0.9],
+    ),
+  'honey-treat': () =>
+    room(
+      layers(
+        2.2,
+        [hum(1.4), 0.1, 0.4],
+        [thump(520, 200, 0.12, 0.03), 0.28, 0.6],
+        [chime([66, 70, 73, 78, 82], 0.09, 1.1, 0.32), 0.3, 0.75],
+      ),
+      { size: 1.3, amount: 0.4 },
+    ),
+  /** 260 ms, then a kite every 260 ms, the first after 380. */
+  'kites-above': () =>
+    layers(
+      2.2,
+      [cry(2300, 0.42), 0.08, 0.5],
+      ...[0, 1, 2, 3].flatMap((n) => [
+        [whoosh(0.26, { from: 3000, to: 700, seed: 342 + n, peak: 0.6 }), 0.4 + n * 0.26, 0.9],
+        [thump(230 - n * 14, 70, 0.22, 0.06), 0.64 + n * 0.26, n === 3 ? 1.2 : 0.8],
+      ]),
+      [cry(2700, 0.3), 0.9, 0.3],
+    ),
+  /** 560 ms of breath, then the whole forest. */
+  'wild-heart': () =>
+    room(
+      layers(
+        3,
+        [whoosh(0.56, { from: 160, to: 900, seed: 346, peak: 0.85 }), 0, 0.8],
+        [growl(108, 1.5, 347), 0.55, 1.5],
+        [boom(0.9, 348), 0.56, 1],
+        [thump(150, 36, 0.9, 0.2), 0.56, 1.3],
+        [crackle(0.9, 0.24, 900, 349), 0.62, 0.7],
+        [chime([62, 69, 74, 81], 0.06, 1.4, 0.4), 0.7, 0.35],
+      ),
+      { size: 1.7, amount: 0.38 },
+    ),
+  'elder-swipe': () =>
+    layers(
+      0.8,
+      [growl(150, 0.26, 350), 0, 0.7],
+      ...[0, 1, 2].map((n) => [
+        whoosh(0.17, { from: 700, to: 3000 + n * 200, seed: 351 + n, peak: 0.4 }),
+        0.22 + n * 0.03,
+        0.9,
+      ]),
+      [thump(210, 70, 0.24, 0.06), 0.28, 0.8],
     ),
   // Duskblade: almost nothing
   smoke: () =>

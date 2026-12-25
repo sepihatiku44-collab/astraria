@@ -130,6 +130,22 @@ result between heroes, and forgets what nobody wears.
 
 A hero is up to about 15 pictures. The test plan has the numbers for many heroes in one place.
 
+## Helpers
+
+Somebody who fights for a player by themselves: the spirits of the Wellcaller, and Bramble, the fox of the
+Beastfriend. The rules are in `world/helper.ts`, the data is with the skills of the Calling.
+
+- `calls`: a skill brings helpers for some time. The same call again renews them. `companion`: a helper that is
+  always there. A call with `instead` changes the companion for a while.
+- A helper walks after its player and strikes what its player fights. An `eager` one also looks for monsters
+  near by itself. It strikes with an attack of the same kind as a
+  hero has. The damage counts for the player. Monsters do not attack helpers.
+- `orders`: a skill sends all or one of them to the aim with an attack of its own.
+- `attacksOf(hero)` gives every attack that can come from a Calling, also those of the helpers. Pictures,
+  sounds and finishes are found by the id of the attack.
+- Online the server moves them and sends them as `HelperFrame`s. Everything about helpers is shown when it
+  is seen, also for the own hero, so nothing is foreseen and corrected.
+
 ## Quick blades and hidden heroes
 
 - `combo`: an attack strikes several times. Every blow is an `attack-struck` event with its number, and is

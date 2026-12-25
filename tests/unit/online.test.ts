@@ -223,6 +223,34 @@ describe('every Calling, seen by others', () => {
       expect(heard.filter(({ type }) => type === 'monster-hit')).toHaveLength(1);
     expect(monster.hp).toBeLessThan(monster.definition.stats.maxHp);
   });
+
+  it('a helper fights on the server, everybody sees it, and it leaves with its player', () => {
+    const { clients, realm, run } = setup(2, { classId: 'beastfriend' });
+    const [a, b] = [at(clients, 0), at(clients, 1)];
+    run(20);
+    for (const { game } of [a, b])
+      expect(game.world.helpers.map(({ definition }) => definition.id)).toEqual([
+        'bramble-fox',
+        'bramble-fox',
+      ]);
+    const monster = at(a.member.zone.monsters, 0);
+    a.member.zone.monsters = [monster];
+    const { position } = a.member.player;
+    Object.assign(position, { x: monster.position.x - 60, y: monster.position.y });
+    monster.state = 'stunned';
+    Object.assign(monster, { stateMs: 0, stunMs: 9000 });
+    // One acorn shows it whom to bite
+    a.press({ attack: true, aim: { x: 60, y: 0 } });
+    run(240);
+    const bites = (events: GameEvent[]) =>
+      events.filter((event) => event.type === 'helper-struck' && event.playerId === uuid(1));
+    expect(bites(a.heard).length).toBeGreaterThan(0);
+    expect(bites(b.heard)).toHaveLength(bites(a.heard).length);
+    expect(monster.hp).toBeLessThan(monster.definition.stats.maxHp);
+    realm.leave(a.member);
+    run(30);
+    expect(b.game.world.helpers.map(({ playerId }) => playerId)).toEqual([uuid(2)]);
+  });
 });
 
 describe('the server decides', () => {

@@ -84,7 +84,7 @@ export type LeapDefinition = z.infer<typeof leapDefinitionSchema>;
  * One attack. It hits everything inside an arc in front of the attacker, once, startupMs after it
  * began. Pictures and effects never decide who is hit.
  */
-export const skillDefinitionSchema = z.strictObject({
+const attackDefinitionSchema = z.strictObject({
   id: contentIdSchema,
   name: z.string().min(1).max(40),
   description: z.string().min(1).max(160),
@@ -131,6 +131,51 @@ export const skillDefinitionSchema = z.strictObject({
   buff: buffDefinitionSchema.optional(),
   sfxId: contentIdSchema,
 });
+
+/**
+ * Somebody who follows a player and fights for them. Nothing can hurt it, and what it does counts as
+ * done by its player, with their strength.
+ */
+export const helperDefinitionSchema = z.strictObject({
+  /** Also the name of its pictures. */
+  id: contentIdSchema,
+  name: z.string().min(1).max(40),
+  /** Never wider than a player: wherever they stand, it can stand too. */
+  radius: z.number().positive().max(8),
+  moveSpeed: speed,
+  /** It goes for monsters that are this near to its player. */
+  sees: z.number().positive(),
+  /** It also begins fights. The others only join in. */
+  eager: z.literal(true).optional(),
+  /** cooldownMs = its rest between two attacks. */
+  attack: attackDefinitionSchema,
+});
+export type HelperDefinition = z.infer<typeof helperDefinitionSchema>;
+
+export const skillDefinitionSchema = attackDefinitionSchema.extend({
+  /** Helpers come. The same skill again sends the old ones away. */
+  calls: z
+    .strictObject({
+      helper: helperDefinitionSchema,
+      count: z.int().min(1).max(3),
+      lastsMs: z.int().positive(),
+      /** The companion makes room for them meanwhile. */
+      instead: z.literal(true).optional(),
+    })
+    .optional(),
+  /** What all helpers of the player do now. */
+  orders: z
+    .strictObject({
+      /** How far away the player can point. 0 = each does it where it is. */
+      range: distance,
+      attack: attackDefinitionSchema.optional(),
+      /** They walk and attack faster for a while. */
+      hurry: z
+        .strictObject({ share: z.number().min(1).max(2), durationMs: z.int().positive() })
+        .optional(),
+    })
+    .optional(),
+});
 export type SkillDefinition = z.infer<typeof skillDefinitionSchema>;
 
 /** A quick way out of danger. It also breaks off an attack, and nothing can hit during it. */
@@ -169,6 +214,8 @@ export const classDefinitionSchema = z.strictObject({
   }),
   basicAttack: skillDefinitionSchema,
   dash: dashDefinitionSchema,
+  /** A helper that is always there. */
+  companion: helperDefinitionSchema.optional(),
   /** In the order of the hotbar. */
   skills: z.array(skillDefinitionSchema).length(SKILLS_PER_CLASS),
 });

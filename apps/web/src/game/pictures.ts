@@ -1,6 +1,18 @@
 import { assetManifests, startContent } from '@aetheria/content';
 import type { SpriteAsset } from '@aetheria/shared';
 import type Phaser from 'phaser';
+import brambleFox from '../assets/atlases/bramble-fox.json';
+import brambleFoxUrl from '../assets/atlases/bramble-fox.png';
+import dropling from '../assets/atlases/dropling.json';
+import droplingUrl from '../assets/atlases/dropling.png';
+import drumToad from '../assets/atlases/drum-toad.json';
+import drumToadUrl from '../assets/atlases/drum-toad.png';
+import elderBramble from '../assets/atlases/elder-bramble.json';
+import elderBrambleUrl from '../assets/atlases/elder-bramble.png';
+import tidewhale from '../assets/atlases/tidewhale.json';
+import tidewhaleUrl from '../assets/atlases/tidewhale.png';
+import vfxCallers from '../assets/atlases/vfx-callers.json';
+import vfxCallersUrl from '../assets/atlases/vfx-callers.png';
 import harborGuide from '../assets/atlases/harbor-guide.json';
 import harborGuideUrl from '../assets/atlases/harbor-guide.png';
 import hero from '../assets/atlases/hero.json';
@@ -36,6 +48,12 @@ const ATLASES: Record<string, [ShortAtlas, string]> = {
   props: [props, propsUrl],
   'puddle-puff': [puddlePuff, puddlePuffUrl],
   ui: [ui, uiUrl],
+  'bramble-fox': [brambleFox, brambleFoxUrl],
+  dropling: [dropling, droplingUrl],
+  'drum-toad': [drumToad, drumToadUrl],
+  'elder-bramble': [elderBramble, elderBrambleUrl],
+  tidewhale: [tidewhale, tidewhaleUrl],
+  'vfx-callers': [vfxCallers, vfxCallersUrl],
   vfx: [vfx, vfxUrl],
   'vfx-callings': [vfxCallings, vfxCallingsUrl],
   'vfx-blades': [vfxBlades, vfxBladesUrl],

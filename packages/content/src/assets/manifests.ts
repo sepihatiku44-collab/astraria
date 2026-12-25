@@ -1,5 +1,11 @@
 import { assetManifestSchema, type AssetManifest } from '@aetheria/shared';
 import gear from './atlases/gear.json';
+import brambleFox from './atlases/bramble-fox.json';
+import dropling from './atlases/dropling.json';
+import drumToad from './atlases/drum-toad.json';
+import elderBramble from './atlases/elder-bramble.json';
+import tidewhale from './atlases/tidewhale.json';
+import vfxCallers from './atlases/vfx-callers.json';
 import harborGuide from './atlases/harbor-guide.json';
 import hero from './atlases/hero.json';
 import mossbackBoar from './atlases/mossback-boar.json';
@@ -17,6 +23,12 @@ export const assetManifests = [
   harborGuide,
   hero,
   mossbackBoar,
+  brambleFox,
+  dropling,
+  drumToad,
+  elderBramble,
+  tidewhale,
+  vfxCallers,
   props,
   puddlePuff,
   ui,

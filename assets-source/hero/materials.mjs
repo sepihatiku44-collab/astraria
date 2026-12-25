@@ -69,3 +69,7 @@ export const jade = material('08302e 0e5a4c 1c8c6c 48c094 98e8bc e6ffe8', {
 });
 export const cosmos = material('14144a 262a80 404cb8 6a7ee0 a0b4f8 dfe6ff', { ambient: 0.32 });
 export const lilac = material('46305e 72508c a07ab8 caa6da ead0f0 fff2fd', { ambient: 0.4 });
+
+/** The coat of a fox. */
+export const russet = material('4a1c18 8a3818 c8602c f08c3c ffbc6c ffe4b0', { ambient: 0.36 });
+export const lagoon = material('0c2c50 14507c 2480ac 48b4d0 90e0e4 e0fcf4', { ambient: 0.34 });

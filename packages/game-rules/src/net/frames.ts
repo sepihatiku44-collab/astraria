@@ -2,6 +2,7 @@ import type { Appearance, CharacterState, SkillDefinition, WornGear } from '@aet
 import type { Drop } from '../progress/loot';
 import type { GameEvent } from '../world/events';
 import type { Point } from '../world/geometry';
+import { attacksOf as allAttacksOf, helpersOf, type Helper } from '../world/helper';
 import type { Monster, MonsterState } from '../world/monster';
 import { tempoOf, type ActiveBuff, type Player } from '../world/player';
 import type { WorldContent, Zone } from '../world/world';
@@ -11,6 +12,19 @@ import type { WorldContent, Zone } from '../world/world';
  * the age of what somebody does: everyone counts it on their own, so it is no reason to send a frame.
  */
 export type MonsterFrame = readonly number[];
+/** It has its place where the others have it. skillId = '' while it does not attack. */
+export type HelperFrame = readonly [
+  id: number,
+  x: number,
+  y: number,
+  angle: number,
+  walking: number,
+  hurry: number,
+  playerId: string,
+  helperId: string,
+  skillId: string,
+  ageMs: number,
+];
 export type DropFrame = readonly [
   id: number,
   itemId: string | null,
@@ -69,6 +83,7 @@ export interface ZoneMessage {
   cards: PlayerCard[];
   players: PlayerFrame[];
   monsters: MonsterFrame[];
+  helpers: HelperFrame[];
   drops: DropFrame[];
 }
 /** Only what has changed since the last message. */
@@ -82,6 +97,9 @@ export interface TickMessage {
   /** Players who are not here any more. */
   gone?: string[];
   monsters?: MonsterFrame[];
+  helpers?: HelperFrame[];
+  /** Helpers who are not here any more. */
+  helpersGone?: number[];
   drops?: DropFrame[];
   events?: GameEvent[];
 }
@@ -126,6 +144,35 @@ export function applyMonsterFrame(monster: Monster, frame: MonsterFrame, ageMs =
     // How much stronger hits are is a matter of the server
     broken: broken === 0 ? null : { share: 1, leftMs: UNTIL_TOLD },
   });
+}
+
+export const frameOfHelper = (helper: Helper): HelperFrame => {
+  const { id, position, facing, walking, hurry, playerId, definition, attack } = helper;
+  return [
+    ...([id, tenth(position.x), tenth(position.y), angleOf(facing)] as const),
+    ...([Number(walking), Number(hurry !== null), playerId, definition.id] as const),
+    ...([attack?.skill.id ?? '', Math.round(attack?.ageMs ?? 0)] as const),
+  ];
+};
+
+/** Who that is, as far as a browser needs to know. null = content that it does not have. */
+export function helperOfFrame(
+  { heroes }: WorldContent,
+  [id, x, y, angle, walking, hurry, playerId, helperId, skillId, began]: HelperFrame,
+  ageMs = 0,
+): Helper | null {
+  const definition = heroes.flatMap(helpersOf).find((one) => one.id === helperId);
+  if (!definition) return null;
+  const skill = heroes.flatMap(allAttacksOf).find((one) => one.id === skillId);
+  const position = { x, y };
+  return {
+    ...{ id, playerId, definition, position, facing: wayOf(angle), walking: walking === 1 },
+    attack: skill
+      ? { skill, ageMs: began + ageMs, struck: true, target: position, leapt: 1 }
+      : null,
+    ...{ order: null, targetId: null, restMs: 0, leftMs: null, instead: false, stuckMs: 0 },
+    hurry: hurry ? { share: 1, leftMs: UNTIL_TOLD } : null,
+  };
 }
 
 const attacksOf = ({ hero }: Player) => [hero.basicAttack, ...hero.skills];
@@ -245,7 +292,7 @@ export const dropOfFrame = (
 });
 
 /** The same for two frames that differ only in their age. */
-export const newsOf = (frame: MonsterFrame | PlayerFrame | DropFrame) =>
+export const newsOf = (frame: MonsterFrame | PlayerFrame | HelperFrame | DropFrame) =>
   JSON.stringify(frame.slice(0, -1));
 
 export const zoneMessage = (
@@ -260,6 +307,7 @@ export const zoneMessage = (
     cards: others.map(cardOf),
     players: others.map((other) => frameOfPlayer(other)),
     monsters: zone.monsters.map(frameOfMonster),
+    helpers: zone.helpers.map(frameOfHelper),
     drops: zone.drops.filter(({ ownerId }) => ownerId === player.id).map(frameOfDrop),
   };
 };

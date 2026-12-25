@@ -1,4 +1,5 @@
 // Portraits, icons, numbers and signs: npm run ui. Portraits and icons are cut out of the other art.
+import { helpers } from '../assets-source/creatures/helpers.mjs';
 import { clips } from '../assets-source/hero/clips.mjs';
 import {
   drawBody,
@@ -15,6 +16,7 @@ import { Picture } from '../assets-source/render/picture.mjs';
 import { material, Painter, rgb } from '../assets-source/render/paint.mjs';
 import { alert, digits, shadow, sign, talk } from '../assets-source/ui/symbols.mjs';
 import { buildBladeVfx } from '../assets-source/vfx/blades.mjs';
+import { buildCallerVfx } from '../assets-source/vfx/callers.mjs';
 import { buildCallingVfx } from '../assets-source/vfx/callings.mjs';
 import { buildSageVfx } from '../assets-source/vfx/sages.mjs';
 import { saveAtlas } from './save-atlas.mjs';
@@ -112,7 +114,8 @@ const LEFT = ['s', { ...rest, left: { hand: [9, 20, 0], aim: -Math.PI / 2, rise:
 const WEAPONS = {
   ...{ 'harbor-blade': WEAPON, tidebreaker: WEAPON, dawnquill: WEAPON, emberfang: WEAPON },
   ...{ 'well-staff': STAFF, moonsickle: STAFF, 'lily-staff': STAFF },
-  ...{ 'orrery-staff': STAFF, 'lantern-crozier': STAFF },
+  ...{ 'orrery-staff': STAFF, 'lantern-crozier': STAFF, 'dipper-staff': STAFF },
+  'acorn-sling': WEAPON,
   'spark-rod': ['s', { ...rest, right: { hand: [-4, 20, 0], aim: Math.PI / 2, rise: 0.9 } }],
   ...{ 'reed-saber': WEAPON, oathcleaver: STAFF, 'right-fang': WEAPON, 'whisper-dirk': WEAPON },
   ...{ 'left-fang': LEFT, 'echo-dirk': LEFT },
@@ -297,7 +300,22 @@ function effectIcon(colours, [sprite, frame], { shrink = 1, dx = 0, dy = 0 } = {
   }
   return icon;
 }
-const effects = { ...buildCallingVfx(), ...buildBladeVfx(), ...buildSageVfx() };
+/** Somebody who can be called, a part of them or all of them. */
+function creatureIcon(id, colours, { direction = 's', shrink = 1, more = [[0, 0]] }) {
+  const icon = plate(ICON, ...colours);
+  const { clips: own } = helpers.find((helper) => helper.id === id);
+  const picture = own.idle.draw(direction, 0);
+  const { x, y, w, h } = picture.bounds();
+  const middle = (from, size, off) => Math.round(from + size / 2 - (ICON * shrink) / 2 - off);
+  for (const [dx, dy] of more) lay(icon, picture, middle(x, w, dx), middle(y, h, dy), shrink);
+  return icon;
+}
+const effects = {
+  ...buildCallingVfx(),
+  ...buildBladeVfx(),
+  ...buildSageVfx(),
+  ...buildCallerVfx(),
+};
 const [of, ROSE, LEAF, SUN] = [
   (id, frame) => effects[id][0][frame],
   ['#4c1838', '#b8506c'],
@@ -428,6 +446,27 @@ const callingIcons = {
   'morning-hymn': effectIcon(SUN, ['song-note', 0], { shrink: 1 }),
   'telling-light': effectIcon(PEARL, ['telling-field', 0], { shrink: 5 }),
   'second-morning': effectIcon(ROSE, ['sunrise', 5], { shrink: 7 }),
+  // Wellcaller. Who can be called is on the icon
+  'ladle-toss': effectIcon(ICE, ['shot-ladle-toss-14', 0], { shrink: 2 }),
+  'slip-under': dashIcon(['#0c2c54', '#3c9cc0']),
+  'call-droplings': creatureIcon('dropling', ICE, {
+    more: [
+      [-8, 5],
+      [7, -1],
+    ],
+  }),
+  'call-drum-toad': creatureIcon('drum-toad', LEAF, { shrink: 1.35 }),
+  moonwell: effectIcon(NIGHT, ['moonwell-field', 0], { shrink: 5 }),
+  overflow: effectIcon(STORM, ['brook-geyser', 5], { shrink: 5 }),
+  'call-tidewhale': creatureIcon('tidewhale', DUSK, { direction: 'se', shrink: 2.7 }),
+  // Beastfriend
+  'acorn-shot': effectIcon(LEAF, ['shot-acorn-shot', 2], { shrink: 1 }),
+  'hare-hop': dashIcon(['#28480c', '#90b83c']),
+  fetch: effectIcon(EARTH, ['paw-mark', 3], { shrink: 2.4 }),
+  'hedgehog-roll': effectIcon(LEAF, ['shot-hedgehog-roll', 0], { shrink: 1.5 }),
+  'honey-treat': effectIcon(SUN, ['honey-comb', 6], { shrink: 4 }),
+  'kites-above': effectIcon(SKY, ['kite-dive', 1], { shrink: 5 }),
+  'wild-heart': creatureIcon('elder-bramble', FIRE, { direction: 'se', shrink: 2.9 }),
 };
 
 const pictures = [
@@ -527,6 +566,26 @@ const pictures = [
     portrait(
       starter({ ...{ body: 'vigil-robe', face: 'face-gentle', hat: 'vigil-veil' }, hair: ['bob'] }),
       ['#5c3868', '#e8b8d0'],
+    ),
+  ],
+  [
+    'portrait-wellcaller',
+    portrait(
+      starter({
+        ...{ body: 'wellwater-robe', face: 'face-calm', hat: 'ripple-hat' },
+        hair: ['twin-tails', '14443e 206a58 389478 62bc98 9ae0bc d8fae4'],
+      }),
+      ['#0c3c5c', '#70d0d8'],
+    ),
+  ],
+  [
+    'portrait-beastfriend',
+    portrait(
+      starter({
+        ...{ body: 'thicket-coat', face: 'face-lively', hat: 'fox-hood' },
+        hair: ['windblown', '2e1618 4c2622 733c2c 9c5c3c c48758 eabb8a'],
+      }),
+      ['#24481c', '#b8cc60'],
     ),
   ],
   ['portrait-harbor-guide', portrait(drawPella('s', clips.talk.pose(1)), ['#5c3060', '#f0a08c'])],

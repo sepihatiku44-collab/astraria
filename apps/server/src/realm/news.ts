@@ -3,11 +3,13 @@ import {
   cardOf,
   concerns,
   frameOfDrop,
+  frameOfHelper,
   frameOfMonster,
   frameOfPlayer,
   frameOfSelf,
   newsOf,
   type GameEvent,
+  type HelperFrame,
   type MonsterFrame,
   type Player,
   type PlayerFrame,
@@ -20,6 +22,7 @@ export class News {
   private readonly cards = new Map<string, string>();
   private readonly players = new Map<string, Told>();
   private readonly monsters = new Map<number, Told>();
+  private readonly helpers = new Map<number, Told>();
   private drops = '';
   private book = '';
 
@@ -62,6 +65,15 @@ export class News {
       .filter((frame) => isNewFrame(this.monsters, frame[0] ?? 0, frame));
     if (monsters.length > 0) message.monsters = monsters;
 
+    const helpers = zone.helpers
+      .map(frameOfHelper)
+      .filter((frame) => isNewFrame(this.helpers, frame[0], frame));
+    if (helpers.length > 0) message.helpers = helpers;
+    const helping = new Set(zone.helpers.map(({ id }) => id));
+    const helpersGone = [...this.helpers.keys()].filter((id) => !helping.has(id));
+    for (const id of helpersGone) this.helpers.delete(id);
+    if (helpersGone.length > 0) message.helpersGone = helpersGone;
+
     const drops = zone.drops.filter(({ ownerId }) => ownerId === player.id).map(frameOfDrop);
     const dropsNow = drops.map(newsOf).join();
     if (dropsNow !== this.drops) message.drops = drops;
@@ -83,7 +95,11 @@ interface Told {
   ageMs: number;
 }
 /** Also news: the same thing has begun again, like a second swing at the same place. */
-function isNewFrame<K>(told: Map<K, Told>, id: K, frame: MonsterFrame | PlayerFrame): boolean {
+function isNewFrame<K>(
+  told: Map<K, Told>,
+  id: K,
+  frame: MonsterFrame | PlayerFrame | HelperFrame,
+): boolean {
   const now = { text: newsOf(frame), ageMs: Number(frame.at(-1)) };
   const before = told.get(id);
   told.set(id, now);

@@ -4,18 +4,18 @@
 
 ## What is checked
 
-| Part               | How                                                                                                                                                                              |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rules              | Unit tests: walking, collision, attacks, cooldowns, monsters, buffs, shots, traps, places, lightning, healing, aiming, defeat, gear, layers, loot, levels, quests, portals       |
-| Content            | Unit tests: schemas, references, maps can be walked, the start is safe                                                                                                           |
-| Pictures           | Unit tests: every clip, direction and frame exists, for every layer of every gear                                                                                                |
-| Secrets            | `npm run check:secrets`, and the build stops at secret `VITE_` values                                                                                                            |
-| The game in a page | Browser tests: title, walking, talking, both quests to the end, gear, fighting, all skills of the eleven Callings, buff, auras, defeat, pause, settings, turning the phone, keys |
-| The realm          | Unit tests with `OnlineGame` and `Realm` in one process: prediction, every skill of every Calling, late messages, portals, cheating, chat, blocking, ten players in one fight    |
-| The server         | Unit tests over real sockets: tokens, heroes, two players, a second window, a lost connection, eight players in one fight, saving                                                |
-| Storage            | The same unit tests for the store in memory and in PostgreSQL 16. For PostgreSQL also: row level security, and that players can write nothing                                    |
-| Playing together   | Browser tests with two browsers and a real server: making heroes, seeing each other, chat, coming back, taking over, a cut line                                                  |
-| Speed              | `npm run measure`, `npx tsx scripts/measure-crowd.ts`                                                                                                                            |
+| Part               | How                                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rules              | Unit tests: walking, collision, attacks, cooldowns, monsters, buffs, shots, traps, helpers, places, lightning, healing, aiming, defeat, gear, layers, loot, levels, quests, portals         |
+| Content            | Unit tests: schemas, references, maps can be walked, the start is safe                                                                                                                      |
+| Pictures           | Unit tests: every clip, direction and frame exists, for every layer of every gear                                                                                                           |
+| Secrets            | `npm run check:secrets`, and the build stops at secret `VITE_` values                                                                                                                       |
+| The game in a page | Browser tests: title, walking, talking, both quests to the end, gear, fighting, all skills of the thirteen Callings, helpers, buff, auras, defeat, pause, settings, turning the phone, keys |
+| The realm          | Unit tests with `OnlineGame` and `Realm` in one process: prediction, every skill of every Calling, helpers, late messages, portals, cheating, chat, blocking, ten players in one fight      |
+| The server         | Unit tests over real sockets: tokens, heroes, two players, a second window, a lost connection, eight players in one fight, saving                                                           |
+| Storage            | The same unit tests for the store in memory and in PostgreSQL 16. For PostgreSQL also: row level security, and that players can write nothing                                               |
+| Playing together   | Browser tests with two browsers and a real server: making heroes, seeing each other, chat, coming back, taking over, a cut line                                                             |
+| Speed              | `npm run measure`, `npx tsx scripts/measure-crowd.ts`                                                                                                                                       |
 
 The browser tests play with keys on a desktop size, and with fingers on three phone sizes: iPhone 14
 sideways and upright, Pixel 7 sideways.

@@ -4,7 +4,7 @@ import { dropLoot } from '../progress/loot';
 import { noteDefeat } from '../progress/quests';
 import { rollDamage } from '../damage';
 import { nextRandom } from '../random';
-import { isBlocked, moveBody } from './collision';
+import { isBlocked, moveBody, walkTo } from './collision';
 import { directionTo, distanceBetween, groundDistance, type Point } from './geometry';
 import { heroStats, hurtPlayer, isHidden, type Player } from './player';
 import type { Zone } from './world';
@@ -234,28 +234,9 @@ function look(monster: Monster, target: Point) {
   if (way.x !== 0 || way.y !== 0) monster.facing = way;
 }
 
-/** Turns away a little when something is in the way, so corners do not stop it. */
-const TURNS = [0, 0.7, -0.7, 1.3, -1.3];
-
 function walk(zone: Zone, monster: Monster, speed: number, ms: number) {
-  const { position, definition, goal } = monster;
-  const left = distanceBetween(position, goal);
-  if (left < 0.5) return;
-  const way = Math.min(left, (speed * (monster.slow?.share ?? 1) * ms) / 1000);
-  if (way === 0) return;
-  const { x, y } = directionTo(position, goal);
-  for (const turn of TURNS) {
-    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-    const next = { x: x * cos - y * sin, y: x * sin + y * cos };
-    const ahead = { x: position.x + next.x * way, y: position.y + next.y * way };
-    if (isBlocked(zone.obstacles, ahead, definition.radius)) continue;
-    Object.assign(position, ahead);
-    monster.facing = next;
-    if (turn === 0) monster.stuckMs = Math.max(0, monster.stuckMs - ms);
-    else monster.stuckMs += ms * 0.5;
-    return;
-  }
-  monster.stuckMs += ms;
+  const pace = speed * (monster.slow?.share ?? 1);
+  walkTo(zone.obstacles, monster, monster.definition.radius, monster.goal, pace, ms);
 }
 
 /** The warning on the ground is what counts, also when something stopped the monster. */
@@ -341,6 +322,8 @@ export function hurtMonster(
   }
 }
 
+/** Nobody is fighting it. */
+export const isCalm = ({ state }: Monster) => CALM.has(state);
 const CALM = new Set<MonsterState>(['idle', 'patrol', 'alert', 'return']);
 const harmBy = ({ harm }: Monster, playerId: string | null) => harm[playerId ?? ''] ?? 0;
 

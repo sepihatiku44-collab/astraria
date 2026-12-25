@@ -1,5 +1,5 @@
 import { GROUND, type GroundCode, type MapDefinition, type PropDefinition } from '@aetheria/shared';
-import { overlaps, type Box, type Point } from './geometry';
+import { directionTo, distanceBetween, overlaps, type Box, type Point } from './geometry';
 
 /** Everything that stops feet. Built once for each map. */
 export interface Obstacles {
@@ -102,4 +102,36 @@ export function moveBody(
     }
   }
   return moved;
+}
+
+/** Turns away a little when something is in the way, so corners do not stop anyone. */
+const TURNS = [0, 0.7, -0.7, 1.3, -1.3];
+
+/** One step on the way to a goal, for everybody who walks without a player. */
+export function walkTo(
+  obstacles: Obstacles,
+  body: { position: Point; facing: Point; stuckMs: number },
+  radius: number,
+  goal: Point,
+  speed: number,
+  ms: number,
+) {
+  const { position } = body;
+  const left = distanceBetween(position, goal);
+  if (left < 0.5) return;
+  const way = Math.min(left, (speed * ms) / 1000);
+  if (way === 0) return;
+  const { x, y } = directionTo(position, goal);
+  for (const turn of TURNS) {
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    const next = { x: x * cos - y * sin, y: x * sin + y * cos };
+    const ahead = { x: position.x + next.x * way, y: position.y + next.y * way };
+    if (isBlocked(obstacles, ahead, radius)) continue;
+    Object.assign(position, ahead);
+    body.facing = next;
+    if (turn === 0) body.stuckMs = Math.max(0, body.stuckMs - ms);
+    else body.stuckMs += ms * 0.5;
+    return;
+  }
+  body.stuckMs += ms;
 }

@@ -86,6 +86,7 @@ export class TestPlayer {
       ...{ nearest, sprites, motes, sound: data.sound ?? '' },
       drop: drop ? ([dropX, dropY] as const) : null,
       ...{ map: data.map ?? '', layers: data.layers ?? '', auras: data.auras ?? '' },
+      helpers: data.helpers ?? '',
     };
   }
 

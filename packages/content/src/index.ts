@@ -1,6 +1,7 @@
 import { acolyte } from './classes/acolyte';
 import { apprentice } from './classes/apprentice';
 import { banneret } from './classes/banneret';
+import { beastfriend } from './classes/beastfriend';
 import { dawnkeeper } from './classes/dawnkeeper';
 import { duskblade } from './classes/duskblade';
 import { scout } from './classes/scout';
@@ -9,6 +10,7 @@ import { starsage } from './classes/starsage';
 import { stillfist } from './classes/stillfist';
 import { swiftblade } from './classes/swiftblade';
 import { twinfang } from './classes/twinfang';
+import { wellcaller } from './classes/wellcaller';
 import { props } from './maps/props';
 import { sunhavenPort } from './maps/sunhaven-port';
 import { items } from './items/items';
@@ -34,6 +36,7 @@ export const startContent = {
     ...[squire, acolyte, scout, apprentice],
     ...[swiftblade, banneret, twinfang, duskblade],
     ...[stillfist, starsage, dawnkeeper],
+    ...[wellcaller, beastfriend],
   ],
   ...{ monsters: [puddlePuff, mossbackBoar], gear, items, quests, levels },
 };

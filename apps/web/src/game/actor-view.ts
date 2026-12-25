@@ -45,6 +45,12 @@ export class ActorView {
     this.shadow.destroy();
   }
 
+  /** 0 = not seen, 1 = solid. */
+  fade(share: number) {
+    this.image.setAlpha(share);
+    this.shadow.setAlpha(share);
+  }
+
   /** Turns white for a moment. */
   flash(ms: number) {
     this.flashMs = ms;

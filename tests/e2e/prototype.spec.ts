@@ -314,6 +314,18 @@ for (const [calling, basic, skills, aura] of [
     ['halo-toss', 'feather-ward', 'morning-hymn', 'telling-light', 'second-morning'],
     'second-morning',
   ],
+  [
+    'Wellcaller',
+    'ladle-toss',
+    ['call-droplings', 'call-drum-toad', 'moonwell', 'overflow', 'call-tidewhale'],
+    '',
+  ],
+  [
+    'Beastfriend',
+    'acorn-shot',
+    ['fetch', 'hedgehog-roll', 'honey-treat', 'kites-above', 'wild-heart'],
+    'honey-treat',
+  ],
   // The last skill ends the hiding, so nothing shines afterwards
   [
     'Duskblade',
@@ -349,6 +361,28 @@ for (const [calling, basic, skills, aura] of [
     expect(await player.defeated()).toBeGreaterThanOrEqual(1);
     expect(errors).toEqual([]);
   });
+
+test('who is called comes, follows, and fights alone', async ({ page, hasTouch }) => {
+  const errors = watchForErrors(page);
+  const player = await TestPlayer.start(page, hasTouch, 'Wellcaller');
+  const names = async () => (await player.status()).helpers.replace(/ [^,]*/g, '');
+  expect(await names()).toBe('');
+  await player.tap('skill-1');
+  await expect.poll(names).toBe('dropling,dropling');
+  await player.walk(TO_GARDEN.slice(1, 4));
+  expect(await names()).toBe('dropling,dropling');
+  // New ones for the fight, still away from the monsters. The skill hurts nobody by itself
+  await expect(async () => {
+    await player.tap('skill-1');
+    expect((await player.status()).state).toBe('call-droplings');
+  }).toPass({ timeout: 14_000, intervals: [300] });
+  await player.walk(TO_GARDEN.slice(4));
+  // Nobody presses anything any more. How much it hurts is a matter of the unit tests
+  await expect
+    .poll(async () => (await player.status()).helpers, { timeout: 15_000, intervals: [50] })
+    .toContain('dropling-spit');
+  expect(errors).toEqual([]);
+});
 
 test('every set can be worn at once and has its own aura', async ({ page, hasTouch }) => {
   const errors = watchForErrors(page);

@@ -79,6 +79,16 @@ export const gear: readonly GearDefinition[] = [
   item('vigil-veil', 'head', 'Vigil Veil', 'It moves a little when nobody breathes.', {
     pressesHair: true,
   }),
+  item('dipper-staff', 'weapon', 'Dipper Staff', 'It is always a little full.'),
+  item('wellwater-robe', 'body', 'Wellwater Robe', 'It dries at once, and drips at once.'),
+  item('ripple-hat', 'head', 'Ripple Hat', 'Three rings, as if somebody had thrown a stone.', {
+    pressesHair: true,
+  }),
+  item('acorn-sling', 'weapon', 'Acorn Sling', 'The best acorns are the ones that come back.'),
+  item('thicket-coat', 'body', 'Thicket Coat', 'Five pockets, and somebody asleep in one.'),
+  item('fox-hood', 'head', 'Fox Hood', 'Bramble gave the fur. Bramble has enough.', {
+    pressesHair: true,
+  }),
   item('dawnquill', 'weapon', 'Dawnfeather Quill', 'It writes only one word: morning.'),
   item('dawn-mirror', 'offhand', 'Dawnfeather Mirror', 'It shows the sun, even at night.'),
   item('dawn-diadem', 'head', 'Dawnfeather Diadem', 'The wings beat when you laugh.', {

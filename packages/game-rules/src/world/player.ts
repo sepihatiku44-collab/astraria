@@ -412,7 +412,7 @@ function endHiding({ events }: Zone, player: Player) {
 
 /** Where a field is put: never farther away than the skill allows, whatever was asked for. */
 function placeOf({ position, facing }: Player, { skill, aim }: PlayerAttack): Point {
-  const range = skill.field?.range ?? 0;
+  const range = skill.field?.range ?? skill.orders?.range ?? 0;
   const way = aim ?? { x: facing.x * range * 0.6, y: facing.y * range * 0.6 };
   const share = Math.min(1, range / (Math.hypot(way.x, way.y) || 1));
   return { x: position.x + way.x * share, y: position.y + way.y * share };

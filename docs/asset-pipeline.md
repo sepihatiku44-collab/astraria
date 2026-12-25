@@ -7,7 +7,7 @@ the project owner calls it final.
 | Folder                    | Makes                                                             | Command                  |
 | ------------------------- | ----------------------------------------------------------------- | ------------------------ |
 | `assets-source/hero`      | The figure, its gear, and Pella                                   | `npm run art:characters` |
-| `assets-source/creatures` | Puddle Puff, Mossback Boar                                        | `npm run art:characters` |
+| `assets-source/creatures` | Monsters, and helpers                                             | `npm run art:characters` |
 | `assets-source/world`     | The ground of each map, water, props                              | `npm run art:world`      |
 | `assets-source/vfx`       | Light, sparks, waves                                              | `npm run art:vfx`        |
 | `assets-source/ui`        | Numbers and signs. Icons and portraits are cut from the other art | `npm run art:ui`         |

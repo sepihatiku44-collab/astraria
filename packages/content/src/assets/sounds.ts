@@ -42,6 +42,13 @@ export const sounds: SoundManifest = {
     ...['halo-toss', 'feather-ward', 'morning-hymn', 'telling-light'].map((id) => sfx(id, 0.7)),
     ...['thousand-palms', 'nine-stars', 'second-morning'].map((id) => sfx(id, 0.9)),
     ...['star-seed', 'wick-light'].map((id) => sfx(id, 0.45)),
+    ...['call-droplings', 'call-drum-toad', 'moonwell', 'overflow'].map((id) => sfx(id, 0.7)),
+    ...['fetch', 'hedgehog-roll', 'honey-treat', 'kites-above'].map((id) => sfx(id, 0.7)),
+    ...['call-tidewhale', 'wild-heart'].map((id) => sfx(id, 0.95)),
+    ...['ladle-toss', 'acorn-shot', 'slip-under', 'hare-hop'].map((id) => sfx(id, 0.5)),
+    // Helpers are heard often, so they are quieter than their player
+    ...['helper-drop', 'fox-bite'].map((id) => sfx(id, 0.3)),
+    ...['toad-stomp', 'whale-song', 'fox-pounce', 'elder-swipe'].map((id) => sfx(id, 0.5)),
     sfx('palm', 0.5),
     sfx('great-swing', 0.6),
     sfx('smoke', 0.5),

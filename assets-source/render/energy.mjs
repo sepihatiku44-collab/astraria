@@ -34,6 +34,10 @@ export const ELEMENTS = {
   astral: colours('0a0a44 22208c 464cdc 7698ff b8d0ff fff2c8 ffffff'),
   /** The hour before the sun: lilac, rose, and then white. */
   pearl: colours('4c3470 9068b0 d8a0d0 ffd0cc fff0d4 ffffff ffffff'),
+  /** Water out of a deep well: nearly black at the edge, so it shows on grass and on stone. */
+  brook: colours('062038 0c4870 1c86b4 48c4dc 9cf0e8 f0fffa ffffff'),
+  /** Young leaves with the sun behind them. */
+  meadow: colours('12300c 28641a 5ca42c 9cdc4c d8f890 fcffe0 ffffff'),
   bloom: colours('420c28 98284e e84c74 ff8088 ffb890 ffe6b4 fffdf0'),
 };
 

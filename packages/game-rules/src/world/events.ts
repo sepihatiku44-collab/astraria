@@ -38,6 +38,19 @@ export type GameEvent =
   /** From the user to each target in turn. */
   | { type: 'chained'; playerId: string; skillId: string; points: Point[] }
   | { type: 'healed'; playerId: string; amount: number; at: Point }
+  /** at = the place of the helper. */
+  | { type: 'helper-came'; playerId: string; helperId: string; at: Point }
+  | { type: 'helper-left'; playerId: string; helperId: string; at: Point }
+  | { type: 'helper-started'; playerId: string; skillId: string; at: Point; facing: Point }
+  /** The moment in which its attack hits. */
+  | {
+      type: 'helper-struck';
+      playerId: string;
+      skillId: string;
+      at: Point;
+      facing: Point;
+      target: Point;
+    }
   | { type: 'monster-defeated'; monsterId: number; helpers: string[]; at: Point }
   | { type: 'monster-alerted'; monsterId: number; at: Point }
   /** It leaps or begins to charge. */

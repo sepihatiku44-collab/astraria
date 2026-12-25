@@ -11,12 +11,14 @@ import {
   glow,
   gold,
   jade,
+  lagoon,
   leather,
   linen,
   magma,
   mint,
   moonlight,
   navy,
+  honey,
   night,
   scarlet,
   silver,
@@ -561,4 +563,63 @@ export const lanternCrozier = (rig) =>
     painter.oval([lx, ly + 0.2], 3.4, 4.1, 0, amber, { shadow: false });
     painter.oval([lx, ly + 0.8], 1.4, 2, 0, snow, { shadow: false, light: () => 0.4 });
     painter.limb([lx - 3.4, ly - 4.6], [lx + 3.4, ly - 4.6], 1.1, 1.1, gold, { shadow: false });
+  });
+/** A ladle for a well: the bowl is as big as a head, and water stands higher than its rim. */
+export const dipperStaff = (rig) =>
+  wand(rig, { from: -15, to: 18, thick: 1.3, stick: wood }, ([x, y], right) => {
+    const { painter } = rig;
+    rig.limb(along(right, 14.5), along(right, 17), 2, 2, gold);
+    // A ring of silver holds the bowl
+    painter.oval([x, y - 4], 8.6, 8.6, 0, gold, {
+      cut: (u, v) => Math.hypot(u, v) < 0.76 || v < -0.4,
+    });
+    painter.shape(
+      [
+        [x - 6.6, y - 6],
+        [x + 6.6, y - 6],
+        [x + 4.6, y + 0.6],
+        [x - 4.6, y + 0.6],
+      ],
+      lagoon,
+      { bevel: 3 },
+    );
+    painter.oval([x, y - 6.2], 7, 2.6, 0, gold);
+    painter.oval([x, y - 6.8], 5.4, 2, 0, glow, { shadow: false });
+    // One drop never falls back
+    painter.strand(
+      [
+        [x + 0.8, y - 17],
+        [x, y - 12.4],
+      ],
+      [0.4, 2.6],
+      glow,
+    );
+  });
+/** A fork of hazel with a band of moss, and an acorn in it. */
+export const acornSling = (rig) =>
+  wand(rig, { from: -4, to: 7, thick: 1.6, stick: wood }, ([x, y]) => {
+    const { painter } = rig;
+    for (const side of [1, -1])
+      painter.strand(
+        [
+          [x, y + 3],
+          [x + side * 6, y - 1],
+          [x + side * 6.4, y - 9],
+        ],
+        [1.8, 1.9, 1.5],
+        wood,
+      );
+    painter.strand(
+      [
+        [x - 6.4, y - 7.4],
+        [x, y - 4.4],
+        [x + 6.4, y - 7.4],
+      ],
+      [0.9, 1.3, 0.9],
+      jade,
+    );
+    for (const side of [1, -1]) painter.oval([x + side * 6.4, y - 9.4], 1.9, 1.9, 0, gold);
+    painter.oval([x, y - 5.4], 3, 3.8, 0, honey);
+    painter.oval([x, y - 8], 3.6, 2.2, 0, leather);
+    painter.limb([x, y - 10], [x + 0.6, y - 12], 0.8, 0.6, leather);
   });

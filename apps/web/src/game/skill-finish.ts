@@ -1,5 +1,5 @@
 import { startContent } from '@aetheria/content';
-import type { Point } from '@aetheria/game-rules';
+import { attacksOf, type Point } from '@aetheria/game-rules';
 import type { Blow } from './blade-effects';
 import type { Brush } from './calling-effects';
 import { DEPTH, standingDepth } from './depth';
@@ -78,6 +78,18 @@ export const FINISHES: Readonly<Record<string, Finish>> = Object.fromEntries([
   ...finish('rose', 'air', 1, 'wick-light'),
   ...finish('rose', 'air', 2, 'halo-toss', 'telling-light'),
   ...finish('sun', 'ring', 3, 'second-morning'),
+  // Wellcaller, and those who come
+  ...finish('sea', 'air', 1, 'ladle-toss', 'dropling-spit'),
+  ...finish('sea', 'air', 2, 'moonwell', 'whale-song'),
+  ...finish('sea', 'ring', 2, 'call-drum-toad', 'overflow', 'toad-stomp', 'spirit-overflow'),
+  ...finish('sea', 'ring', 3, 'call-tidewhale'),
+  // Beastfriend, and Bramble
+  ...finish('leaf', 'air', 1, 'acorn-shot'),
+  ...finish('sun', 'air', 1, 'fox-bite'),
+  ...finish('leaf', 'air', 2, 'hedgehog-roll', 'kites-above'),
+  ...finish('sun', 'ring', 2, 'fox-pounce'),
+  ...finish('ember', 'cut', 2, 'elder-swipe'),
+  ...finish('leaf', 'ring', 3, 'wild-heart'),
 ]);
 /** [darkness, light] of the strongest blows. */
 const BLOW_COLOURS: Record<Tone, readonly [number, number]> = {
@@ -94,10 +106,7 @@ const CHIPS: MoteShape = {
   ...{ speed: [90, 260], lifeMs: [320, 620] },
 };
 
-const allSkills = startContent.heroes.flatMap(({ basicAttack, skills }) => [
-  basicAttack,
-  ...skills,
-]);
+const allSkills = startContent.heroes.flatMap(attacksOf);
 /** What strikes many times leaves a small mark each time, or nobody would see who is hit. */
 const strikesOften = new Set(
   allSkills.filter(({ combo, field }) => combo || field).map(({ id }) => id),

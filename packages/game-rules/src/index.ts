@@ -14,6 +14,7 @@ export * from './world/attacks';
 export * from './world/collision';
 export * from './world/events';
 export * from './world/geometry';
+export * from './world/helper';
 export * from './world/interaction';
 export * from './world/monster';
 export * from './world/player';

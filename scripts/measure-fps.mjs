@@ -116,6 +116,8 @@ try {
     ['Stillfist', '4', '5'],
     ['Starsage', '3', '5'],
     ['Dawnkeeper', '4', '5'],
+    ['Wellcaller', '4', '5'],
+    ['Beastfriend', '4', '5'],
   ]) {
     await start(calling);
     await page.waitForTimeout(500);
