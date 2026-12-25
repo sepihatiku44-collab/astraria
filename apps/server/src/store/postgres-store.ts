@@ -7,6 +7,7 @@ import {
 } from '@aetheria/shared';
 import pg from 'pg';
 import { z } from 'zod';
+import { tlsFor } from './supabase-ca';
 import {
   StaleSave,
   type AuditKind,
@@ -28,6 +29,7 @@ export class PostgresStore implements CharacterStore {
   constructor(connectionString: string) {
     this.pool = new pg.Pool({
       ...{ connectionString, max: 8, connectionTimeoutMillis: 5000 },
+      ...tlsFor(connectionString),
       ...{ idleTimeoutMillis: 30_000, statement_timeout: 8000 },
     });
     // A lost idle connection is replaced by the next query. Without a listener it would end the server

@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { developmentTokens, supabaseTokens, type Tokens } from './accounts/tokens';
 import type { ServerConfig } from './config';
 import { characterRoutes } from './http/characters';
+import { pageRoutes } from './http/page';
 import { createRealmRoom, Pace } from './realm/realm-room';
 import { Visits } from './realm/visits';
 import { createOriginPolicy } from './security/origins';
@@ -67,6 +68,7 @@ export async function startServer(
       });
       const isPlaying = (id: string) => visits.isPlaying(id);
       app.use(characterRoutes({ tokens, store, isPlaying }));
+      if (config.PAGE_DIR) app.use(pageRoutes(config.PAGE_DIR));
     },
   });
   server.define(ROOM_NAME, createRealmRoom(tokens, visits, pace));

@@ -10,8 +10,9 @@ import { useGame } from './use-game';
 import { useHash } from './use-hash';
 
 const settings = createSettingsStore();
-/** Empty = this copy of the page has no server, and is for one player. */
-const serverUrl = import.meta.env.VITE_SERVER_URL;
+/** Empty = this copy of the page has no server, and is for one player. "/" = the server of this page. */
+const { VITE_SERVER_URL } = import.meta.env;
+const serverUrl = VITE_SERVER_URL === '/' ? window.location.origin : VITE_SERVER_URL;
 const connect = async () => {
   const { connectOnline } = await import('../network/online');
   return connectOnline(serverUrl ?? '', readCloudConfig(import.meta.env));

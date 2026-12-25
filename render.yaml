@@ -1,0 +1,35 @@
+# Aetheria Online on Render (https://render.com): one free service for the page and the game server.
+# How to use it is in docs/online.md. There are no secrets in here: Render asks for them.
+services:
+  - type: web
+    name: aetheria-online
+    runtime: node
+    plan: free
+    region: singapore
+    branch: claude/dreamy-maxwell-uxdm79
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci --include=dev && npm run build && node scripts/compress-page.mjs
+    startCommand: node apps/server/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
+      - key: NODE_ENV
+        value: production
+      - key: PAGE_DIR
+        value: apps/web/dist
+      - key: SUPABASE_URL
+        value: https://hcwdwlvtaegiqsfvlgzj.supabase.co
+      # The page. These three are public: everybody who opens the game can read them
+      - key: VITE_SERVER_URL
+        value: /
+      - key: VITE_SUPABASE_URL
+        value: https://hcwdwlvtaegiqsfvlgzj.supabase.co
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_x_j-l0U2PhaPtms92WIPVg_8_HQzidn
+      # Supabase: Connect, Session pooler. As it is shown, with [YOUR-PASSWORD] in it
+      - key: DATABASE_URL
+        sync: false
+      # The password of the role aetheria_server
+      - key: DATABASE_PASSWORD
+        sync: false

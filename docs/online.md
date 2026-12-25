@@ -59,9 +59,22 @@ TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres npm test
 
 Without `TEST_DATABASE_URL` those tests are skipped. CI always runs them.
 
-## Real accounts
+## On the internet
 
-**Not done yet**: this has never run against a real Supabase project.
+`render.yaml` describes one free service at Render that sends the page and runs the game. The tables are in
+the Supabase project "Aetheria Online". **Nobody has played there yet.**
+
+1. In Supabase, SQL Editor: `alter role aetheria_server with login password '...'`, with a new password
+2. In Supabase, Authentication, Sign In / Providers, Email: turn "Confirm email" off, only while friends test.
+   Supabase sends no mail to others without a mail service of our own
+3. In Render: New, Blueprint, this repository. It asks for two things: `DATABASE_URL` is the address under
+   Connect, Session pooler, in Supabase, as it is shown. `DATABASE_PASSWORD` is the password of step 1
+
+The connection to Supabase is encrypted, and checked with its certificate (`supabase-ca.ts`). A free service sleeps
+after 15 minutes without players, and needs about a minute to wake up. Before the game is open to everybody:
+a mail service, "Confirm email" on again, and a captcha.
+
+## Accounts in a project of your own
 
 1. Make a Supabase project and run the files in `database/migrations`, in order. Never `local-auth.sql`
 2. Give the role a password: `alter role aetheria_server with login password '...'`

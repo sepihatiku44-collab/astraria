@@ -195,7 +195,8 @@ test('plays both quests, from the first puff to the Clover Charm', async ({ page
 
   await player.talk();
   await player.read('Take reward');
-  await expect(page.locator('.vitals')).toContainText('Level 2');
+  // More if one blow defeated several
+  await expect(page.locator('.vitals')).toContainText(/Level [2-4]/);
   await player.talk();
   await player.read('Accept');
   await expect(tracker).toContainText('The First Expedition');

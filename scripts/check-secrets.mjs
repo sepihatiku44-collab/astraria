@@ -13,7 +13,8 @@ const PATTERNS = [
   ['Google API key', /\bAIza[\w-]{35}/],
   ['Slack token', /\bxox[abprs]-[\w-]{10,}/],
   ['API secret key', /\bsk[-_][\w-]{24,}/],
-  ['database password', /\bpostgres(?:ql)?:\/\/[^\s:/@]+:[^\s@]+@/],
+  // [YOUR-PASSWORD] is the gap that Supabase shows
+  ['database password', /\bpostgres(?:ql)?:\/\/[^\s:/@]+:(?!\[YOUR-PASSWORD\]@)[^\s@]+@/],
   // Vite puts every VITE_ variable in the public browser bundle
   ['secret with a VITE_ prefix', /\bVITE_\w*(?:SECRET|SERVICE_ROLE|PASSWORD|PRIVATE)\w*/],
 ];

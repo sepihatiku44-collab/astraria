@@ -129,19 +129,41 @@ export class TestPlayer {
     }
   }
 
-  /** Walks from place to place. */
+  /** Walks from place to place, and steps aside when a fence or a lamp is in the way. */
   async walk(way: readonly (readonly [number, number])[]) {
     for (const [x, y] of way) {
       const end = Date.now() + 25_000; // slow computers play in slow motion
+      const around = this.detour();
       for (;;) {
         const at = await this.status();
         if (Math.hypot(x - at.x, y - at.y) < NEAR) break;
         if (Date.now() > end) throw new Error(`Stuck at ${at.x}, ${at.y} on the way to ${x}, ${y}`);
+        if (await around(at, x - at.x, y - at.y)) continue;
         await this.lean(...this.towards(x - at.x, y - at.y));
         await this.page.waitForTimeout(40);
       }
     }
     await this.stand();
+  }
+
+  /** Steps aside when the hero has not moved for a moment. true = it did, so look again. */
+  private detour() {
+    let moved = { x: NaN, y: NaN, since: Date.now() };
+    let aside = 1;
+    return async (at: { x: number; y: number }, dx: number, dy: number) => {
+      const same = Math.hypot(at.x - moved.x, at.y - moved.y) < 4;
+      if (!same) moved = { x: at.x, y: at.y, since: Date.now() };
+      if (Date.now() - moved.since < 700) return false;
+      // To one side, then further to the other
+      const side = Math.sign(aside);
+      await this.lean(
+        ...((Math.abs(dy) > Math.abs(dx) ? [side, 0] : [0, side]) as [number, number]),
+      );
+      await this.page.waitForTimeout(Math.abs(aside) * 400);
+      aside = -side * (Math.abs(aside) + 1);
+      moved = { x: NaN, y: NaN, since: Date.now() };
+      return true;
+    };
   }
 
   /** Keys only know eight ways. Small sideways steps go first, or a hero who went too far gets stuck. */
@@ -218,14 +240,18 @@ export class TestPlayer {
   /** Goes to the nearest monster and hits it until one is defeated. */
   async fight(withSkill = false, kind = '') {
     const before = await this.defeated();
-    const end = Date.now() + 40_000;
+    const end = Date.now() + 60_000;
+    let around = this.detour();
     while ((await this.defeated()) === before) {
       if (Date.now() > end) throw new Error('No monster was defeated');
       const hp = await this.hp();
       if (hp === 0) throw new Error('The hero was defeated');
       if (hp < 75) await this.sip();
-      const { nearest } = await this.status(kind);
+      const { nearest, x, y } = await this.status(kind);
       const far = Math.hypot(nearest.dx, nearest.dy);
+      // Close to a monster it is right to stand still
+      if (far < 75) around = this.detour();
+      else if (await around({ x, y }, nearest.dx, nearest.dy)) continue;
       await this.lean(nearest.dx, nearest.dy);
       if (withSkill && far < 75) {
         await this.tap('skill-3'); // A shield, then the strongest that is ready
