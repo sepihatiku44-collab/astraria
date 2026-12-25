@@ -1,44 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { findAim, stepAttacks } from './attacks';
 import { distanceBetween } from './geometry';
-import type { Monster } from './monster';
-import { createPlayer, type Player } from './player';
-import { play, press, testWorld, typesOf } from './test-world';
-import { heroOf, type World } from './world';
+import { lost, play, press, standoff, typesOf } from './test-world';
 
 const [BALL, TRAP, RAIN, SPARK, MEND] = [1, 2, 3, 4, 5];
 
-/** Somebody who fights from far away looks to the right. Monsters stand still where they are put. */
-function archery(...places: (readonly [number, number])[]) {
-  const world = testWorld({
-    props: [],
-    monsterGroups: places.map((_, i) => ({
-      ...{ id: `m${i}`, monsterId: 'blob', x: 450, y: 128, count: 1, radius: 1 },
-    })),
-  });
-  const archer = heroOf(world.content, 'archer');
-  const make = (id: string) =>
-    createPlayer({ id, name: id, look: archer.look }, archer, world.map.spawn, {});
-  const player = make('me');
-  world.player = player;
-  world.players = [player];
-  player.facing = { x: 1, y: 0 };
-  const { x, y } = player.position;
-  world.monsters.forEach((monster, i) => {
-    const [dx = 0, dy = 0] = places[i] ?? [];
-    monster.position = { x: x + dx, y: y + dy };
-    monster.home = { ...monster.position };
-    // It can bear a lot, and does not come nearer
-    Object.assign(monster, { state: 'stunned', stateMs: 0, stunMs: 60_000, hp: 1000 });
-    monster.definition = { ...monster.definition, chaseSpeed: 0, patrolSpeed: 0, aggroRange: 0 };
-  });
-  return { world, player, monsters: world.monsters, join: (id: string) => joined(world, make(id)) };
-}
-function joined(world: World, player: Player) {
-  world.players.push(player);
-  return player;
-}
-const lost = (monsters: readonly Monster[]) => monsters.map(({ hp }) => 1000 - hp);
+const archery = (...places: (readonly [number, number])[]) => standoff('archer', ...places);
 
 describe('a shot', () => {
   it('flies, and hurts the first one it meets only once', () => {

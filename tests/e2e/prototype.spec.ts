@@ -278,17 +278,40 @@ for (const [calling, basic, skills, aura] of [
     ['ember-orb', 'arc-lightning', 'frost-ring', 'star-veil', 'falling-star'],
     'star-veil',
   ],
+  [
+    'Swiftblade',
+    'reed-cut',
+    ['skimming-cut', 'three-swallows', 'crosswind', 'still-water', 'hundred-wings'],
+    'still-water',
+  ],
+  [
+    'Banneret',
+    'broad-swing',
+    ['oath-cleave', 'millwheel', 'falling-gate', 'unbowed', 'last-verdict'],
+    'unbowed',
+  ],
+  [
+    'Twinfang',
+    'twin-bite',
+    ['fang-flurry', 'cross-rend', 'whirling-fangs', 'wild-tempo', 'dance-of-embers'],
+    'wild-tempo',
+  ],
+  // The last skill ends the hiding, so nothing shines afterwards
+  [
+    'Duskblade',
+    'quiet-cut',
+    ['thrown-thorns', 'behind-you', 'dusk-mist', 'veil-of-dusk', 'last-light'],
+    '',
+  ],
 ] as const)
-  test(`the ${calling} fights from far away with skills of their own`, async ({
-    page,
-    hasTouch,
-  }) => {
+  test(`the ${calling} fights with skills of their own`, async ({ page, hasTouch }) => {
     const errors = watchForErrors(page);
     const player = await TestPlayer.start(page, hasTouch, calling);
     const state = async () => (await player.status()).state;
     const tryOut = async (button: Parameters<TestPlayer['press']>[0], id: string) => {
       await player.press(button);
-      await expect.poll(state, id).toBe(id);
+      // Some skills are over in half a second
+      await expect.poll(state, { message: id, intervals: [50] }).toBe(id);
       await player.release(button);
       await expect.poll(state).toBe('idle');
     };
@@ -303,7 +326,6 @@ for (const [calling, basic, skills, aura] of [
         return Math.hypot(x - at.x, y - at.y);
       })
       .toBeGreaterThan(60);
-    // Nobody has to stand next to a monster for this
     await player.walk(TO_GARDEN.slice(1));
     await player.fight(true);
     expect(await player.defeated()).toBeGreaterThanOrEqual(1);

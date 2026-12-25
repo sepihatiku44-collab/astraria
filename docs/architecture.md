@@ -107,7 +107,8 @@ the body when it was drawn. So the order never has to change while playing.
 
 `wear` and `takeOff` are rules. The browser only asks for them, and online the server decides. Gear has no stats yet.
 
-Gear is downloaded when it is first worn. Until it is there, the old clothes stay on.
+Gear is downloaded when it is first worn. Until it is there, the old clothes stay on. In the choice of a Calling
+what all of them wear at first is loaded one after the other.
 
 ## Faces, hair and colours
 
@@ -128,6 +129,17 @@ result between heroes, and forgets what nobody wears.
   effects leave only the ground, and "Reduced motion" holds auras still.
 
 A hero is up to about 15 pictures. The test plan has the numbers for many heroes in one place.
+
+## Quick blades and hidden heroes
+
+- `combo`: an attack strikes several times. Every blow is an `attack-struck` event with its number, and is
+  counted and rolled by itself. `once` = each target is hit only by the first blow that meets it.
+- `leap`: the attack goes to its aim, never farther than allowed and never through a wall.
+- `ambush`: more damage from behind, or from somebody hidden.
+- A buff can also change the tempo of attacks, the speed of walking and the chance of a critical hit, or hide
+  the hero. No monster sees somebody hidden. It turns to another player who hurt it, or goes home. The next
+  blow that hurts ends the hiding.
+- A browser foresees all of this for its own hero with the same rules. The server decides who is hurt.
 
 ## Security
 

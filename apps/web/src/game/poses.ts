@@ -1,4 +1,4 @@
-import { attackMs, directionOf, type Monster, type Player } from '@aetheria/game-rules';
+import { attackMs, directionOf, DIRECTIONS, type Monster, type Player } from '@aetheria/game-rules';
 import type { Pose } from './clip-clock';
 
 const uses = (clip: string, ...skillIds: string[]) =>
@@ -18,7 +18,58 @@ const ATTACK_CLIPS: Record<string, { clip: string; before: number; all: number }
   ...uses('rally', 'mending-bloom', 'sanctuary-pulse', 'dawnfall', 'frost-ring', 'star-veil'),
   ...uses('rally', 'falling-star', 'falcon-eye'),
   ...uses('shoot', 'quick-shot', 'piercing-shot', 'feather-fan', 'falcon-rain'),
-  ...uses('brace', 'snare-trap'),
+  ...uses('brace', 'snare-trap', 'dusk-mist', 'veil-of-dusk', 'still-water'),
+  // Blades
+  ...uses('swing', 'reed-cut', 'quiet-cut'),
+  ...uses('cleave', 'broad-swing', 'millwheel', 'oath-cleave'),
+  ...uses('twin', 'twin-bite', 'fang-flurry', 'cross-rend', 'whirling-fangs', 'thrown-thorns'),
+  ...uses('twin', 'dance-of-embers'),
+  ...uses('thrust', 'skimming-cut', 'behind-you', 'last-light', 'hundred-wings'),
+  ...uses('rally', 'unbowed', 'wild-tempo'),
+  'three-swallows': { clip: 'crescent', before: 4, all: 10 },
+  crosswind: { clip: 'crescent', before: 4, all: 10 },
+  'falling-gate': { clip: 'nova', before: 5, all: 9 },
+  'last-verdict': { clip: 'nova', before: 5, all: 9 },
+};
+/** The pictures of a combo, one for each blow, again and again. turns: how far each blow turns them. */
+const BLOWS: Record<string, { frames: readonly (readonly [string, number])[]; turns?: number }> = {
+  'skimming-cut': { frames: [['thrust', 2]] },
+  'three-swallows': {
+    frames: [
+      ['crescent', 5],
+      ['swing', 1],
+      ['crescent', 6],
+    ],
+  },
+  'hundred-wings': {
+    frames: [
+      ['swing', 2],
+      ['thrust', 2],
+      ['swing', 1],
+      ['crescent', 5],
+    ],
+    turns: 3,
+  },
+  millwheel: { frames: [['cleave', 2]], turns: 8 },
+  'twin-bite': {
+    frames: [
+      ['twin', 2],
+      ['twin', 3],
+    ],
+  },
+  'fang-flurry': {
+    frames: [
+      ['twin', 2],
+      ['twin', 3],
+    ],
+  },
+  'dance-of-embers': {
+    frames: [
+      ['twin', 2],
+      ['twin', 3],
+    ],
+    turns: 5,
+  },
 };
 const DASH_FRAME_MS = 80;
 const DEFEATED_FRAME_MS = 140;
@@ -37,10 +88,25 @@ export function playerPose({ facing, attack, dash, walking, hurtMs, defeatedMs }
       before: 2,
       all: 6,
     };
+    const { combo } = attack.skill;
+    const blows = BLOWS[attack.skill.id];
+    const since = attack.ageMs - startupMs;
+    const comboMs = combo ? combo.strikes * combo.everyMs : 0;
+    if (combo && blows && since >= 0 && since < comboMs) {
+      const blow = since / combo.everyMs;
+      const [picture, frame] = blows.frames[Math.floor(blow) % blows.frames.length] ?? [
+        clip,
+        before,
+      ];
+      // Who spins looks to all sides, one after the other
+      const steps = Math.floor(blow * (blows.turns ?? 0));
+      const turned = DIRECTIONS[(DIRECTIONS.indexOf(direction) + steps) % DIRECTIONS.length];
+      return { clip: picture, direction: turned ?? direction, frame };
+    }
     if (attack.ageMs < startupMs) {
       return pose(clip, last(before, (attack.ageMs / startupMs) * before));
     }
-    const share = (attack.ageMs - startupMs) / (attackMs(attack.skill) - startupMs);
+    const share = (since - comboMs) / Math.max(1, attackMs(attack.skill) - startupMs - comboMs);
     return pose(clip, before + last(all - before, share * (all - before)));
   }
   if (hurtMs > 0) return pose('hurt', 0);

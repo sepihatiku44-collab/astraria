@@ -6,8 +6,9 @@ import type {
   QuestDefinition,
 } from '@aetheria/shared';
 import type { GameEvent } from './events';
-import { NO_INPUT, type PlayerInput } from './player';
-import { createWorld, stepWorld, STEPS_PER_SECOND, type World } from './world';
+import type { Monster } from './monster';
+import { createPlayer, NO_INPUT, type PlayerInput } from './player';
+import { createWorld, heroOf, stepWorld, STEPS_PER_SECOND, type World } from './world';
 
 /** A small world with round numbers, so tuning the real content breaks no test of the rules. */
 const map: MapDefinition = {
@@ -126,6 +127,46 @@ const archer: ClassDefinition = {
   ],
 };
 
+/** Everything that quick and hidden blades do. */
+const fencer: ClassDefinition = {
+  ...hero,
+  ...{ id: 'fencer', name: 'Fencer', startGear: {} },
+  basicAttack: { ...hero.basicAttack, id: 'stab', maxTargets: 1, knockback: 0, ambush: 2 },
+  skills: [
+    {
+      ...{ id: 'flurry', name: 'Flurry', description: 'For tests.', sfxId: 'wave' },
+      ...{ ...quick, recoveryMs: 500, reach: 60, arc: 360, coefficient: 0.5 },
+      ...{ maxTargets: 8, knockback: 0, lunge: 0 },
+      combo: { strikes: 4, everyMs: 100, way: 0 },
+    },
+    {
+      ...{ id: 'skim', name: 'Skim', description: 'For tests.', sfxId: 'wave' },
+      ...{ ...quick, recoveryMs: 400, reach: 30, arc: 360, coefficient: 1 },
+      ...{ maxTargets: 8, knockback: 0, lunge: 0 },
+      combo: { strikes: 5, everyMs: 50, way: 100, once: true },
+    },
+    {
+      ...{ id: 'behind', name: 'Behind', description: 'For tests.', sfxId: 'wave' },
+      ...{ ...quick, reach: 40, arc: 140, coefficient: 1 },
+      ...{ maxTargets: 1, knockback: 0, lunge: 0, ambush: 2 },
+      leap: { range: 150, beyond: 20, takesMs: 0 },
+    },
+    {
+      ...{ id: 'veil', name: 'Veil', description: 'For tests.', sfxId: 'guard' },
+      ...{ ...quick, ...shootsFar, coefficient: 0, maxTargets: 0 },
+      buff: {
+        ...{ durationMs: 3000, damageTaken: 1, damageDealt: 1, healing: 0, hidden: true },
+        ...{ tempo: 2, haste: 1.5, critical: 1 },
+      },
+    },
+    {
+      ...{ id: 'reel', name: 'Reel', description: 'For tests.', sfxId: 'wave' },
+      ...{ ...quick, reach: 90, arc: 360, coefficient: 0.5 },
+      ...{ maxTargets: 8, knockback: -60, lunge: 0 },
+    },
+  ],
+};
+
 export const blob: MonsterDefinition = {
   ...{ id: 'blob', name: 'Blob', radius: 9, stats: { maxHp: 60, power: 60, defense: 0 } },
   ...{ patrolSpeed: 20, chaseSpeed: 60, patrolRadius: 40, aggroRange: 90, leashRange: 200 },
@@ -180,7 +221,7 @@ export const testWorld = (change: Partial<MapDefinition> = {}, seed = 1) =>
     {
       maps: [{ ...map, ...change }, cave],
       props: [{ id: 'pole', solids: [{ x: -4, y: -4, width: 8, height: 8 }] }],
-      heroes: [hero, archer],
+      heroes: [hero, archer, fencer],
       monsters: [blob],
       gear: testGear,
       items: [
@@ -195,6 +236,41 @@ export const testWorld = (change: Partial<MapDefinition> = {}, seed = 1) =>
     },
     seed,
   );
+
+/**
+ * Somebody of this kind looks to the right. Monsters stand still where they are put, seen from there,
+ * and can bear a lot.
+ */
+export function standoff(classId: string, ...places: (readonly [number, number])[]) {
+  const world = testWorld({
+    props: [],
+    monsterGroups: places.map((_, i) => ({
+      ...{ id: `m${i}`, monsterId: 'blob', x: 450, y: 128, count: 1, radius: 1 },
+    })),
+  });
+  const fighter = heroOf(world.content, classId);
+  const make = (id: string) =>
+    createPlayer({ id, name: id, look: fighter.look }, fighter, world.map.spawn, {});
+  const player = make('me');
+  world.player = player;
+  world.players = [player];
+  player.facing = { x: 1, y: 0 };
+  const { x, y } = player.position;
+  world.monsters.forEach((monster, i) => {
+    const [dx = 0, dy = 0] = places[i] ?? [];
+    monster.position = { x: x + dx, y: y + dy };
+    monster.home = { ...monster.position };
+    Object.assign(monster, { state: 'stunned', stateMs: 0, stunMs: 60_000, hp: 1000 });
+    monster.definition = { ...monster.definition, chaseSpeed: 0, patrolSpeed: 0, aggroRange: 0 };
+  });
+  const join = (id: string) => {
+    const other = make(id);
+    world.players.push(other);
+    return other;
+  };
+  return { world, player, monsters: world.monsters, join };
+}
+export const lost = (monsters: readonly Monster[]) => monsters.map(({ hp }) => 1000 - hp);
 
 /** Plays for some seconds and returns everything that happened. */
 export function play(world: World, seconds: number, input: Partial<PlayerInput> = {}): GameEvent[] {

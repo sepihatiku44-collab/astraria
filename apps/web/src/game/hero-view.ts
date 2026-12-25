@@ -2,7 +2,7 @@ import { gear, heroRig } from '@aetheria/content';
 import { layersOf } from '@aetheria/game-rules';
 import type { Appearance, WornGear } from '@aetheria/shared';
 import type Phaser from 'phaser';
-import { addShadow, setMood, type Mood } from './actor-view';
+import { addShadow, HIDDEN_ALPHA, setMood, type Mood } from './actor-view';
 import { AuraView, type AuraStyle, type AuraWish } from './aura-view';
 import { ClipClock, type Pose } from './clip-clock';
 import { standingDepth } from './depth';
@@ -93,6 +93,8 @@ export class HeroView {
   /** Another face, hair or colour. */
   setLook(look: Appearance) {
     if (look === this.look) return;
+    // Rather nobody for a moment than somebody else
+    if (!hasGear(this.scene, look.face) && !hasGear(this.scene, look.hair)) this.undress();
     this.look = look;
     const { wanted } = this;
     this.wanted = null;
@@ -114,12 +116,12 @@ export class HeroView {
       this.textures.release(texture);
     }
     this.layers = [];
+    this.portrait = null;
   }
 
   private wear(worn: WornGear) {
     this.shown = worn;
     this.undress();
-    this.portrait = null;
     this.layers = layersOf(heroRig, this.look, worn, gear).flatMap(({ layer, sprite, gearId }) => {
       const atlas = layerTexture(sprite);
       // Most gear has nothing behind the body, and pictures can fail to load
@@ -153,8 +155,9 @@ export class HeroView {
     }
     this.setAura.turn(['nw', 'n', 'ne'].includes(pose.direction));
     const [px, py] = [Math.round(x), Math.round(y)];
-    this.figure.setPosition(px, py).setDepth(standingDepth(y));
-    this.shadow.setPosition(px, py);
+    const alpha = mood === 'hidden' ? HIDDEN_ALPHA : 1;
+    this.figure.setPosition(px, py).setDepth(standingDepth(y)).setAlpha(alpha);
+    this.shadow.setPosition(px, py).setAlpha(alpha);
   }
 
   /** The head from the front as the address of a picture, or null while it is loading. */

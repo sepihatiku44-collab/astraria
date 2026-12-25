@@ -307,13 +307,111 @@ export const clips = {
       };
     },
   },
+  // Both hands on the grip. 2 frames up behind the shoulder, then all the weight comes round
+  cleave: {
+    count: 6,
+    frameRate: 12,
+    pose: (i) => {
+      const aim = [2.2, 2.6, 0.25, -1.1, -1.5, -0.6][i];
+      const height = [33, 37, 27, 22, 21, 21][i];
+      const right = swing(
+        aim,
+        height,
+        [9, 8, 13, 12, 11, 10][i],
+        [0.9, 1.1, 0, -0.2, -0.25, -0.4][i],
+      );
+      const [x, y, z] = right.hand;
+      const back = 4.6 * Math.cos(right.rise);
+      const left = [
+        x - Math.sin(aim) * back - 1,
+        y - Math.sin(right.rise) * 4.6,
+        z - Math.cos(aim) * back + 1,
+      ];
+      return {
+        right,
+        left: { hand: i < 5 ? left : [-10, 22, 3] },
+        stride: [-4, -6, 8, 9, 7, 3][i],
+        lean: [-0.9, -1.3, 2.2, 2.4, 1.6, 0.5][i],
+        twist: [0.45, 0.65, -0.3, -0.6, -0.55, -0.15][i],
+        bob: [-0.8, 0.2, -2, -2.6, -1.8, -0.4][i],
+        wind: [0.2, 0.2, 1.3, 1.2, 0.7, 0.25][i],
+        expression: i < 2 ? 'fierce' : i < 4 ? 'shout' : 'fierce',
+      };
+    },
+  },
+  // 2 frames with both arms open, then the right hand cuts, then the left, then both are crossed
+  twin: {
+    count: 6,
+    frameRate: 12,
+    pose: (i) => {
+      const other = ({ hand: [x, y, z], aim, rise }) => ({ hand: [-x, y, z], aim: -aim, rise });
+      const open = swing(1.9, 28, 11, 0.5);
+      const across = swing(-0.9, 25, 13, -0.1);
+      const crossed = swing(-0.35, 24, 12, 0.35);
+      const [right, left] = [
+        [swing(1.3, 24, 11, 0.2), swing(1.3, 24, 11, 0.2)],
+        [open, open],
+        [across, open],
+        [open, across],
+        [crossed, crossed],
+        [swing(0.5, 21, 9, -0.4), swing(0.5, 21, 9, -0.4)],
+      ][i];
+      return {
+        right,
+        left: other(left),
+        stride: [-2, -4, 7, -7, 6, 2][i],
+        lean: [-0.4, -0.8, 1.8, 1.8, 2, 0.4][i],
+        twist: [0, 0, -0.5, 0.5, 0, 0][i],
+        bob: [-0.8, -1.6, -1.6, -1.6, -2.4, -0.4][i],
+        wind: [0.2, 0.2, 1, 1, 0.8, 0.25][i],
+        expression: i < 2 ? 'fierce' : i < 5 ? 'shout' : 'smile',
+      };
+    },
+  },
+  // 2 frames low and back, then the point goes ahead and the body follows it
+  thrust: {
+    count: 6,
+    frameRate: 12,
+    pose: (i) => ({
+      right: {
+        hand: [
+          [11, 24, -4],
+          [11, 25, -7],
+          [4, 28, 16],
+          [4, 28, 16],
+          [7, 26, 12],
+          [10, 22, 5],
+        ][i],
+        aim: [0.3, 0.15, 0, 0, -0.2, 0.3][i],
+        rise: [-0.1, 0, 0.05, 0.05, -0.1, -0.4][i],
+      },
+      left: {
+        hand: [
+          [-7, 26, 9],
+          [-6, 27, 11],
+          [-12, 27, -7],
+          [-12, 27, -8],
+          [-12, 24, -4],
+          [-11, 22, 1],
+        ][i],
+        aim: [-0.5, -0.4, -2.4, -2.5, -1.8, -0.5][i],
+        rise: [0, 0.1, 0.2, 0.2, 0, -0.5][i],
+      },
+      stride: [-3, -5, 10, 11, 7, 2][i],
+      twist: [0.4, 0.6, -0.4, -0.45, -0.2, 0][i],
+      lean: [0, -0.4, 3, 3.1, 1.8, 0.4][i],
+      bob: [-2, -3, -3, -3, -1.6, -0.4][i],
+      wind: [0.2, 0.2, 1.4, 1.3, 0.7, 0.25][i],
+      expression: i < 2 ? 'fierce' : i < 4 ? 'shout' : 'fierce',
+    }),
+  },
   // Low and long over the ground
   dash: {
     count: 3,
     frameRate: 12,
     pose: (i) => ({
       right: { hand: [12, [21, 23, 22][i], [-4, -8, -4][i]], aim: 2.5, rise: [0.1, 0.25, 0][i] },
-      left: { hand: [-8, [24, 25, 24][i], [7, 9, 5][i]] },
+      left: { hand: [-8, [24, 25, 24][i], [7, 9, 5][i]], aim: -2.5, rise: 0.1 },
       stride: [7, 10, 6][i],
       lift: [[1, 2, 0][i], [2, 4, 1][i]],
       bob: [-2.6, -3.2, -1.8][i],

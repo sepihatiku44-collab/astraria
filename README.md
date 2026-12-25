@@ -57,11 +57,15 @@ Semua kekunci komputer boleh ditukar dalam Settings.
 
 - Skrin tajuk, tetapan (bunyi, gambar, kekunci), menu berhenti
 - Satu bandar kecil, Sunhaven Port, dengan laut, jeti, pokok dan Lumen Well
-- Empat Calling (kelas), setiap satu dengan lima skill, serangan biasa, dash, pakaian, VFX dan bunyi sendiri:
+- Lapan Calling (kelas), setiap satu dengan lima skill, serangan biasa, dash, pakaian, VFX dan bunyi sendiri:
   - **Squire**, pedang dan perisai: Crescent Strike, Shield Bash, Bulwark, Dawn Rally, Lumen Nova
   - **Acolyte**, cahaya dan penyembuh: Lumen Bolt, Mending Bloom, Thorn Garden, Sanctuary Pulse, Dawnfall
   - **Scout**, pemanah pantas: Piercing Shot, Feather Fan, Snare Trap, Falcon Eye, Falcon Rain
   - **Apprentice**, ahli sihir: Ember Orb, Arc Lightning, Frost Ring, Star Veil, Falling Star
+  - **Swiftblade**, pendekar pedang: Skimming Cut, Three Swallows, Crosswind, Still Water, Hundred Wings
+  - **Banneret**, kesatria pedang besar: Oath Cleave, Millwheel, Falling Gate, Unbowed, Last Verdict
+  - **Twinfang**, dua bilah: Fang Flurry, Cross Rend, Whirling Fangs, Wild Tempo, Dance of Embers
+  - **Duskblade**, pembunuh senyap: Thrown Thorns, Behind You, Dusk Mist, Veil of Dusk, Last Light
 - Serangan jauh mencari sasaran terdekat sendiri, dan mengikut arah yang ditekan
 - Berjalan 8 arah, perlanggaran, kamera yang mengikut
 - Dash membatalkan serangan sendiri dan tidak boleh dipukul semasa bergerak
@@ -71,7 +75,7 @@ Semua kekunci komputer boleh ditukar dalam Settings.
 - Dua quest daripada Pella. Yang pertama membuka pagar, yang kedua memberi Clover Charm
 - HP, tewas dan bangun semula (kemajuan kekal), EXP dan level sehingga 15
 - Syiling dan barang yang jatuh daripada raksasa, beg 20 petak, Clover Tea yang memulihkan HP
-- Gear berlapis: 9 slot, 45 barang yang boleh dicuba dan satu yang mesti diperoleh. Ia mengubah **rupa sahaja**, belum mengubah kekuatan
+- Gear berlapis: 9 slot, 59 barang yang boleh dicuba dan satu yang mesti diperoleh. Ia mengubah **rupa sahaja**, belum mengubah kekuatan
 - Empat set dengan aura sendiri: Tidewarden, Dawnfeather, Emberwyrm dan Moonwhisper
 - Komputer, telefon landscape dan telefon menegak
 

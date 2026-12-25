@@ -204,6 +204,15 @@ export const fernJerkin = tunic({
   ...{ cloth: fern, trim: cream, strap: darkLeather, legs: darkLeather, hood: scarlet },
 });
 
+/** For somebody who is always too warm. */
+export const emberVest = tunic({
+  ...{ cloth: scarlet, trim: amber, strap: darkLeather, legs: char, hood: amber },
+});
+/** For the minute after sunset. */
+export const eveningGarb = tunic({
+  ...{ cloth: night, trim: violet, strap: silver, legs: char, hood: violet },
+});
+
 /** Plates over a coat, with a drop of light on the cloth in front. */
 const plateArmour =
   ({ under, metal, rim, sash, gem, lining, strap, spikes = false }) =>
@@ -333,6 +342,11 @@ const plateArmour =
 export const tidewardenPlate = plateArmour({
   ...{ under: navy, metal: steel, rim: gold, sash: teal, gem: glow },
   ...{ lining: plum, strap: darkLeather },
+});
+/** What a Banneret wears under the flag. */
+export const bannerPlate = plateArmour({
+  ...{ under: char, metal: silver, rim: gold, sash: scarlet, gem: amber },
+  ...{ lining: scarlet, strap: darkLeather },
 });
 /** Forged in the fire below the mountain. It is still warm. */
 export const emberScale = plateArmour({
@@ -492,6 +506,11 @@ export function lanternRobe(rig) {
 export const lilyHabit = finery({
   ...{ main: cream, inner: coral, trim: gold, cape: snow, gem: glow, bow: coral },
   ...{ to: 9, wide: 9, petals: 0.9 },
+});
+/** Light and long, for somebody who is never where the wind is. */
+export const swallowCoat = finery({
+  ...{ main: sky, inner: snow, trim: silver, cape: navy, gem: glow },
+  ...{ to: 9.6, wide: 9.2, petals: 1.6 },
 });
 /** The colour of the sky just after the sun is gone. */
 export const duskCoat = finery({

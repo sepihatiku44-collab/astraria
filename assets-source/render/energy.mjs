@@ -23,6 +23,11 @@ export const ELEMENTS = {
   wind: colours('04281c 0c5c38 18a858 4ce47c a4fc9c f2ffdc ffffff'),
   /** Feathers in the first light: never dark, so they also show on pale stone. */
   dawn: colours('8c5a34 d89a4c f6c878 ffe6b4 fff6e2 ffffff ffffff'),
+  /** The edge of a quick blade: deep blue outside, so it also shows on pale stone. */
+  sky: colours('0c2060 1c48a0 2c84d8 58bcf4 a4e8ff ecfcff ffffff'),
+  fang: colours('48081c 98142c e03828 ff6c2c ffa850 ffe08c fffbe4'),
+  /** The minute after sunset. It is laid over things, not added, so its dark parts stay dark. */
+  gloom: colours('160a30 321660 5c2c9c 9450d4 cc88f8 f4ccff ffffff'),
   bloom: colours('420c28 98284e e84c74 ff8088 ffb890 ffe6b4 fffdf0'),
 };
 

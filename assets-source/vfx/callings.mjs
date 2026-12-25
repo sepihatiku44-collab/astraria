@@ -11,7 +11,7 @@ const cycle = (count, draw) => Array.from({ length: count }, (_, i) => draw(i / 
 const SQUASH = 0.74;
 /** What flies is drawn in so many directions, because a turned pixel picture gets rough. */
 const SHOT_TURNS = 16;
-const turned = (name, rate, draw) =>
+export const turned = (name, rate, draw) =>
   Object.fromEntries(
     Array.from({ length: SHOT_TURNS }, (_, n) => [
       `${name}-${n}`,
@@ -182,7 +182,7 @@ const flurry = (element, { width = 230, count = 9 } = {}) =>
       .toPicture(element);
   });
 
-const aura = (id, { ground, back, front, wide, extra }) => ({
+export const aura = (id, { ground, back, front, wide, extra }) => ({
   [`aura-${id}-ground`]: [ground, 10, MIDDLE],
   [`aura-${id}-back`]: [back, 12, wide],
   [`aura-${id}-front`]: [front, 12, wide],

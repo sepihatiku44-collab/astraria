@@ -3,7 +3,7 @@ import type { Drop } from '../progress/loot';
 import type { GameEvent } from '../world/events';
 import type { Point } from '../world/geometry';
 import type { Monster, MonsterState } from '../world/monster';
-import type { ActiveBuff, Player } from '../world/player';
+import { tempoOf, type ActiveBuff, type Player } from '../world/player';
 import type { WorldContent, Zone } from '../world/world';
 
 /**
@@ -47,7 +47,7 @@ export interface SelfFrame extends Pick<
   'position' | 'facing' | 'walking' | 'hp' | 'dash' | 'cooldowns' | 'safeMs' | 'hurtMs'
 > {
   defeatedMs: number | null;
-  attack: { skillId: string; ageMs: number; struck: boolean; aim: Point | null } | null;
+  attack: { skillId: string; ageMs: number; struck: number; aim: Point | null } | null;
   waiting: { skillId: string; leftMs: number; aim: Point | null } | null;
   buffs: { id: string; leftMs: number }[];
 }
@@ -156,7 +156,9 @@ export function applyPlayerFrame(
   ageMs = 0,
 ) {
   const [, x, y, angle, doing, skill, hp, hurt, safe, buffs, began] = frame;
-  const age = began + ageMs;
+  const active = buffs.flatMap((id) => buffOf(content, id, UNTIL_TOLD) ?? []);
+  const fast = doing === DOING.attack ? tempoOf({ buffs: active }) : 1;
+  const age = began + ageMs * fast;
   const facing = wayOf(angle);
   const definition = attacksOf(player)[skill];
   Object.assign(player, {
@@ -164,12 +166,12 @@ export function applyPlayerFrame(
     dash: doing === DOING.dash ? { ageMs: age, way: facing } : null,
     attack:
       doing === DOING.attack && definition
-        ? { skill: definition, ageMs: age, struck: true, aim: null }
+        ? { skill: definition, ageMs: age, struck: 1, aim: null }
         : null,
     defeatedMs: doing === DOING.defeated ? age : null,
     hurtMs: hurt ? HURT_SHOWN_MS : 0,
     safeMs: safe ? UNTIL_TOLD : 0,
-    buffs: buffs.flatMap((id) => buffOf(content, id, UNTIL_TOLD) ?? []),
+    buffs: active,
   });
 }
 

@@ -21,11 +21,11 @@ const DIRECTIONS = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
 export const MIDDLE = [0.5, 0.5];
 /** How flat circles on the ground look. */
 const SQUASH = 0.74;
-const eight = (name, rate, draw) =>
+export const eight = (name, rate, draw) =>
   Object.fromEntries(DIRECTIONS.map((id, i) => [`${name}-${id}`, [draw(i * 45), rate, MIDDLE]]));
 
 /** The light that leaves the blade and runs outwards over the ground. angle: the way it flies. */
-const wave = (element, angle, { reach = 104, size = 236, count = 8 } = {}) =>
+export const wave = (element, angle, { reach = 104, size = 236, count = 8 } = {}) =>
   Array.from({ length: count }, (_, i) => {
     const t = i / (count - 1);
     const radius = lerp(40, reach, 1 - (1 - t) ** 1.8);

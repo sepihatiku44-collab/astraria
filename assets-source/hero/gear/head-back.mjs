@@ -192,6 +192,13 @@ export const moonShawl = cape({
   ...{ to: 7, wide: 12.6, mat: violet, lining: night, trim: silver, clasp: moonlight, ragged: 2 },
 });
 
+export const swallowTails = cape({
+  ...{ to: 8, wide: 10.4, mat: navy, lining: sky, trim: silver, clasp: glow, ragged: 6 },
+});
+export const bannerCloak = cape({
+  ...{ to: 3, wide: 13.4, mat: scarlet, lining: char, trim: gold, clasp: gold, ragged: 2.4 },
+});
+
 /** A feather that bends: root, how far out, how far up, how wide. */
 function feather(rig, root, side, [out, up, wide, back = -3], mat) {
   const tip = [root[0] + side * out, root[1] + up, root[2] + back];
@@ -300,48 +307,114 @@ export function emberHorns(rig) {
   }
 }
 
-/** A hood with the ears of a cat, and a sickle moon on the brow. */
-export function moonHood(rig) {
+/** A hood that is open around the face. */
+const hood =
+  ({ cloth, trim, inner, ears, mask }) =>
+  (rig) => {
+    const [x, y, z] = rig.joints.head;
+    const levels = [
+      [y + 18.4, 1.4, 1.4, z - 1.4, x],
+      [y + 15.6, 9.6, 9.2, z - 1.2, x],
+      [y + 8.6, 13.8, 13.2, z - 0.8, x],
+      [y, 14.8, 14, z - 0.8, x],
+      [y - 9, 12.4, 11.6, z - 1.4, x],
+    ];
+    rig.add(
+      [0, 0, 0],
+      () => {
+        // Open around the face, lower at the cheeks
+        const covers = (a, h) => h > y + 6.4 - Math.abs(a) * 1.4 || Math.abs(a) > 1.02;
+        rig.wrap(levels, cloth, { covers, folds: (a, h) => Math.sin(a * 6 + h * 0.3) * 0.12 });
+        rig.wrap(levels, trim, {
+          covers: (a, h) =>
+            covers(a, h) &&
+            (!covers(a - Math.sign(a) * 0.14, h) || (!covers(a, h - 1.5) && Math.abs(a) < 1.02)),
+          shadow: false,
+        });
+        if (mask)
+          rig.wrap(
+            [
+              [y - 3.4, 12.9, 12.6, z, x],
+              [y - 11, 9, 8.6, z, x],
+            ],
+            mask,
+            {
+              covers: (a, h) => Math.abs(a) < 1.2 && h < y - 4.6 + Math.abs(a) * 1.6,
+              folds: (a, h) => Math.sin(h * 1.4 + a) * 0.16,
+            },
+          );
+        if (rig.fy <= -0.2) return;
+        const [mx, my] = rig.at([x, y + 10.6, z + 11.6]);
+        rig.painter.oval([mx, my], 3, 3, 0, trim, {
+          cut: (u, v) => Math.hypot(u - 0.45, v + 0.3) < 0.72,
+        });
+      },
+      { extra: 12 },
+    );
+    for (const side of ears ? [1, -1] : []) {
+      const root = [x + side * 8, y + 11.6, z - 0.6];
+      rig.add(
+        root,
+        () => {
+          const tip = [root[0] + side * 3.4, root[1] + 10.4, root[2] - 0.6];
+          rig.painter.strand([rig.at(root), rig.at(tip)], [5.2, 0.5], cloth);
+          if (rig.fy <= -0.2) return;
+          const inside = [root[0] + side * 0.6, root[1] + 1.6, root[2] + 1.6];
+          rig.painter.strand([rig.at(inside), rig.at(tip)], [2.6, 0.3], inner, { shadow: false });
+        },
+        { extra: 12.4 },
+      );
+    }
+  };
+/** With the ears of a cat, and a sickle moon on the brow. */
+export const moonHood = hood({ cloth: night, trim: silver, inner: violet, ears: true });
+/** Only the eyes are seen. */
+export const eveningCowl = hood({ cloth: night, trim: violet, mask: plum });
+
+/** A band of cloth with a knot at the back and one tooth in front. */
+export function fangBand(rig) {
   const [x, y, z] = rig.joints.head;
-  const levels = [
-    [y + 16.6, 1.4, 1.4, z - 1.4, x],
-    [y + 14.4, 9, 8.8, z - 1.2, x],
-    [y + 8.6, 13.8, 13.2, z - 0.8, x],
-    [y, 14.8, 14, z - 0.8, x],
-    [y - 9, 12.4, 11.6, z - 1.4, x],
+  const { wind = 0 } = rig.pose;
+  const band = [
+    [y + 9, 12.6, 12.2, z - 0.4, x],
+    [y + 5.4, 13.8, 13.4, z, x],
   ];
+  const knot = [x, y + 6, z - 13];
+  rig.add(
+    knot,
+    () => {
+      for (const [side, long] of [
+        [1, 13],
+        [-1, 10],
+      ]) {
+        const end = [x + side * 5, knot[1] - long * (1 - wind * 0.5), knot[2] - 3 - wind * 9];
+        const middle = [x + side * 4, knot[1] - 3, knot[2] - 3 - wind * 3];
+        rig.painter.strand(
+          [knot, middle, end].map((p) => rig.at(p)),
+          [1.6, 2.4, 1.4],
+          scarlet,
+        );
+      }
+      rig.ball(knot, 2.4, 2.2, scarlet);
+    },
+    { extra: 12, layer: 'auto' },
+  );
   rig.add(
     [0, 0, 0],
     () => {
-      // Open around the face, lower at the cheeks
-      const covers = (a, h) => h > y + 6.4 - Math.abs(a) * 1.4 || Math.abs(a) > 1.02;
-      rig.wrap(levels, night, { covers, folds: (a, h) => Math.sin(a * 6 + h * 0.3) * 0.12 });
-      rig.wrap(levels, silver, {
-        covers: (a, h) =>
-          covers(a, h) &&
-          (!covers(a - Math.sign(a) * 0.14, h) || (!covers(a, h - 1.5) && Math.abs(a) < 1.02)),
-        shadow: false,
-      });
+      rig.wrap(band, scarlet, { folds: (a, h) => Math.sin(a * 9 + h) * 0.16 });
       if (rig.fy <= -0.2) return;
-      const [mx, my] = rig.at([x, y + 10.6, z + 11.6]);
-      rig.painter.oval([mx, my], 3, 3, 0, silver, {
-        cut: (u, v) => Math.hypot(u - 0.45, v + 0.3) < 0.72,
-      });
+      const [px, py] = rig.at([x, y + 7, z + 13.2]);
+      rig.painter.oval([px, py - 0.6], 2.6, 2.2, 0, gold);
+      rig.painter.strand(
+        [
+          [px, py],
+          [px + 0.6, py + 5],
+        ],
+        [2, 0.3],
+        snow,
+      );
     },
     { extra: 12 },
   );
-  for (const side of [1, -1]) {
-    const root = [x + side * 8, y + 11.6, z - 0.6];
-    rig.add(
-      root,
-      () => {
-        const tip = [root[0] + side * 3.4, root[1] + 10.4, root[2] - 0.6];
-        rig.painter.strand([rig.at(root), rig.at(tip)], [5.2, 0.5], night);
-        if (rig.fy <= -0.2) return;
-        const inner = [root[0] + side * 0.6, root[1] + 1.6, root[2] + 1.6];
-        rig.painter.strand([rig.at(inner), rig.at(tip)], [2.6, 0.3], violet, { shadow: false });
-      },
-      { extra: 12.4 },
-    );
-  }
 }

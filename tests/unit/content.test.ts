@@ -63,7 +63,10 @@ it('all content is valid', () => {
 
 describe('gear', () => {
   it('every Calling has five skills, a look and clothes that exist, and names of its own', () => {
-    expect(heroes.map(({ id }) => id)).toEqual(['squire', 'acolyte', 'scout', 'apprentice']);
+    expect(heroes.map(({ id }) => id)).toEqual([
+      ...['squire', 'acolyte', 'scout', 'apprentice'],
+      ...['swiftblade', 'banneret', 'twinfang', 'duskblade'],
+    ]);
     for (const one of heroes) {
       expect(one.skills, one.id).toHaveLength(5);
       expect(isKnownLook(one.look), one.id).toBe(true);
@@ -72,6 +75,19 @@ describe('gear', () => {
     }
     const ids = heroes.flatMap((one) => attacksOf(one).map(({ id }) => id));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('all blows of a combo and every leap fit into the time of the attack', () => {
+    for (const skill of heroes.flatMap((one) => [one.basicAttack, ...one.skills])) {
+      const { combo, leap, startupMs, recoveryMs } = skill;
+      if (combo) {
+        const lasts = combo.strikes * combo.everyMs;
+        expect(lasts, skill.id).toBeLessThan(recoveryMs);
+        // Even twice as fast there are not two blows in one step
+        expect(combo.everyMs, skill.id).toBeGreaterThan(33);
+      }
+      if (leap) expect(leap.takesMs, skill.id).toBeLessThanOrEqual(startupMs);
+    }
   });
 
   it('the rig has the clips that were drawn', () => {
@@ -256,21 +272,28 @@ describe('the pictures', () => {
   });
 
   it('every effect that the game asks for exists', () => {
-    const code = ['attack-effects', 'calling-effects', 'attack-views']
+    const code = ['attack-effects', 'blade-effects', 'calling-effects', 'attack-views']
       .map((name) => new URL(`../../apps/web/src/game/${name}.ts`, import.meta.url))
       .map((url) => readFileSync(url, 'utf8'))
       .join('\n');
     const asked = [
-      ...[...code.matchAll(/(?:spriteId|sigil|ring): '([a-z-]+)'/g)].map(([, id]) => id ?? ''),
+      ...[...code.matchAll(/(?:(?:spriteId|sigil|ring): |blade\()'([a-z-]+)'/g)].map(
+        ([, id]) => id ?? '',
+      ),
       ...[...code.matchAll(/'(mote-[a-z]+)'/g)].map(([, id]) => id ?? ''),
-      ...[...code.matchAll(/`([a-z-]+-)\$\{direction\}`/g)].map(([, id]) => `${id}s`),
+      ...[...code.matchAll(/`([a-z-]+-)\$\{direction(?:Of\([^`]+\))?\}`/g)].map(
+        ([, id]) => `${id}s`,
+      ),
     ];
     expect(asked.length).toBeGreaterThan(20);
     for (const id of asked) expect(pictures.has(id), id).toBe(true);
     const flying = heroes.flatMap((one) => [one.basicAttack, ...one.skills]);
     for (const { id } of flying.filter(({ shot }) => shot))
       for (let turn = 0; turn < 16; turn++)
-        expect(pictures.has(`shot-${id}-${turn}`), `${id} ${turn}`).toBe(true);
+        expect(
+          pictures.has(`shot-${id}`) || pictures.has(`shot-${id}-${turn}`),
+          `${id} ${turn}`,
+        ).toBe(true);
   });
 
   it('every frame is in its atlas, and nothing is called final yet', () => {

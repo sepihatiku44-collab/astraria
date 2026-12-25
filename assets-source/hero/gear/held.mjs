@@ -6,6 +6,7 @@ import {
   coral,
   cream,
   darkLeather,
+  dusk,
   glow,
   gold,
   leather,
@@ -33,8 +34,7 @@ function along({ hand, aim, rise }, far) {
   ];
 }
 /** Flat places around the line of a weapon as it is seen: [how far along, how far to the side]. */
-function outline(rig, points) {
-  const { right } = rig.pose;
+function outline(rig, points, right = rig.pose.right) {
   const [a, b] = [rig.at(along(right, 0)), rig.at(along(right, 10))];
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (long < 1.2) return null; // points at the camera
@@ -136,6 +136,82 @@ export const emberfang = sword({
     teeth: true,
   },
 });
+
+/** The left hand holds a blade like the right one, unless its pose says how. */
+const leftOf = ({ left }) => ({ hand: left.hand, aim: left.aim ?? -0.5, rise: left.rise ?? -0.5 });
+
+/**
+ * One edge, and it bends. curve: how far the point leaves the line. notch: a tooth on the back.
+ * shoulder: too long to hang down, so it lies on the shoulder while nobody fights.
+ */
+const curved =
+  ({ length, wide, curve, guard, grip, mat, back, gem, left, shoulder, notch, hilt = gold }) =>
+  (rig) => {
+    const held = { ...(left ? leftOf(rig.pose) : rig.pose.right) };
+    if (shoulder && held.rise < -0.3) Object.assign(held, { aim: 2.3, rise: 0.75 });
+    rig.add(
+      along(held, length * 0.4),
+      () => {
+        const { painter } = rig;
+        rig.limb(along(held, -grip), along(held, 3), 1.3, 1.3, darkLeather);
+        rig.ball(along(held, -grip), 1.8, 1.8, hilt);
+        const side = left ? -1 : 1;
+        // From the grip to the point along the edge, and back along the other side
+        const steps = [0, 0.25, 0.5, 0.75, 1];
+        const bend = (t) => curve * t * t;
+        const at = (t, off) => [3 + t * (length - 3), side * (bend(t) + off)];
+        const thick = (t) => wide * (t > 0.7 ? 1 - (t - 0.7) * 2.9 : 1);
+        const edge = outline(
+          rig,
+          [
+            ...steps.map((t) => at(t, -thick(t))),
+            ...[...steps].reverse().map((t) => at(t, thick(t))),
+          ],
+          held,
+        );
+        if (edge) {
+          if (notch)
+            painter.shape(
+              outline(rig, [at(0.3, wide * 0.6), at(0.52, wide + 3.4), at(0.6, wide * 0.6)], held),
+              back,
+              { bevel: 1 },
+            );
+          painter.shape(edge, mat, { bevel: wide });
+          if (back)
+            painter.strand(
+              outline(rig, [at(0, wide * 0.5), at(0.4, wide * 0.5), at(0.72, wide * 0.4)], held),
+              [wide * 0.42, wide * 0.42, 0.4],
+              back,
+              { shadow: false },
+            );
+          const [p, q] = outline(
+            rig,
+            [
+              [3, guard],
+              [3, -guard],
+            ],
+            held,
+          );
+          painter.limb(p, q, 1.5, 1.5, hilt);
+        }
+        if (gem) rig.ball(along(held, 3), 1.7, 1.7, gem, { shadow: false });
+      },
+      { extra: 1.2, layer: 'auto' },
+    );
+  };
+export const reedSaber = curved({
+  ...{ length: 38, wide: 1.7, curve: 4.6, guard: 3, grip: 7, mat: blade, back: glow, gem: glow },
+});
+export const oathcleaver = curved({
+  ...{ length: 45, wide: 4.6, curve: 0, guard: 8, grip: 9, mat: steel, back: scarlet },
+  ...{ gem: amber, shoulder: true, notch: true },
+});
+const fang = { length: 20, wide: 2.6, curve: 5.4, guard: 3, grip: 3, mat: amber, back: scarlet };
+export const rightFang = curved(fang);
+export const leftFang = curved({ ...fang, left: true });
+const dirk = { length: 17, wide: 1.6, curve: 1, guard: 3.2, grip: 3, mat: dusk, back: moonlight };
+export const whisperDirk = curved({ ...dirk, hilt: silver });
+export const echoDirk = curved({ ...dirk, hilt: silver, left: true });
 
 /** A staff with a lantern of Lumen in a golden crescent. */
 const staff =

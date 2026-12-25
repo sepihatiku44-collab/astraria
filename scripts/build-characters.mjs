@@ -23,7 +23,7 @@ const { DIRECTIONS } = rig;
 const heroPivot = [rig.FOOT_X / rig.WIDTH, rig.FOOT_Y / rig.HEIGHT];
 const heroClips = [
   ...['idle', 'walk', 'swing', 'crescent', 'bash', 'brace', 'rally', 'nova', 'dash'],
-  ...['hurt', 'defeated', 'shoot', 'cast'],
+  ...['hurt', 'defeated', 'shoot', 'cast', 'cleave', 'twin', 'thrust'],
 ];
 
 /** All frames of a clip in all directions. draw(direction, i) → Picture */

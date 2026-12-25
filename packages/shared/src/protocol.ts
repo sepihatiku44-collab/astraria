@@ -4,7 +4,7 @@ import { gearSlotSchema } from './gear';
 import { contentIdSchema } from './ids';
 
 /** Raise this when a message changes in a way older clients cannot understand. */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 /** The server tells what has changed after this many steps of 1/60 second. */
 export const STEPS_PER_TICK = 3;

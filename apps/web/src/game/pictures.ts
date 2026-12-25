@@ -15,6 +15,8 @@ import ui from '../assets/atlases/ui.json';
 import uiUrl from '../assets/atlases/ui.png';
 import vfx from '../assets/atlases/vfx.json';
 import vfxUrl from '../assets/atlases/vfx.png';
+import vfxBlades from '../assets/atlases/vfx-blades.json';
+import vfxBladesUrl from '../assets/atlases/vfx-blades.png';
 import vfxCallings from '../assets/atlases/vfx-callings.json';
 import vfxCallingsUrl from '../assets/atlases/vfx-callings.png';
 import clovermeadowUrl from '../assets/world/clovermeadow.png';
@@ -32,6 +34,7 @@ const ATLASES: Record<string, [ShortAtlas, string]> = {
   ui: [ui, uiUrl],
   vfx: [vfx, vfxUrl],
   'vfx-callings': [vfxCallings, vfxCallingsUrl],
+  'vfx-blades': [vfxBlades, vfxBladesUrl],
 };
 /** The painted ground of each map. */
 const GROUNDS: Record<string, string> = {
@@ -104,17 +107,33 @@ export async function loadGear(scene: Phaser.Scene, ids: readonly string[]): Pro
     atlases.set(id, atlas);
     scene.load.atlas(id, url, atlas);
   });
+  const missing = new Set(ids.filter((id) => !hasGear(scene, id)));
+  if (missing.size === 0) return;
   if (scene.load.list.size === 0 && scene.load.inflight.size === 0) return;
+  // Only these count: other gear may be loading at the same time
   await new Promise<void>((resolve) => {
-    scene.load.once('complete', () => resolve());
+    const done = () => {
+      scene.textures.off('addtexture', added);
+      scene.load.off('complete', done);
+      resolve();
+    };
+    const added = (key: string) => {
+      missing.delete(key);
+      if (missing.size === 0) done();
+    };
+    scene.textures.on('addtexture', added);
+    scene.load.on('complete', done);
     if (!scene.load.isLoading()) scene.load.start();
   });
 }
 
-/** What the first kind of hero wears, and their head: they stand behind the title. */
-export const startGearIds = startContent.heroes
-  .slice(0, 1)
-  .flatMap(({ startGear, look }) => [...Object.values(startGear), look.face, look.hair]);
+/** What each kind of hero wears at first, and their head. */
+export const wornAtFirst = startContent.heroes.map(({ startGear, look }) => [
+  ...Object.values(startGear),
+  ...[look.face, look.hair],
+]);
+/** The first kind of hero stands behind the title. */
+export const startGearIds = wornAtFirst[0] ?? [];
 
 export function loadPictures(load: Phaser.Loader.LoaderPlugin) {
   for (const [key, [atlas, url]] of Object.entries(ATLASES)) {

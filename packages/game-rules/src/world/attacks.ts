@@ -2,7 +2,7 @@ import type { SkillDefinition } from '@aetheria/shared';
 import { rollDamage } from '../damage';
 import { directionTo, distanceBetween, groundDistance, isInArc, type Point } from './geometry';
 import { hurtMonster, type Monster } from './monster';
-import { buffShare, heroStats, type Player, type Strike } from './player';
+import { buffShare, criticalOf, heroStats, type Player, type Strike } from './player';
 import type { Zone } from './world';
 
 /** Something that flies. */
@@ -43,24 +43,38 @@ const byDistance = (from: Point) => (a: Monster, b: Monster) =>
  * shows what flies, and the server says who is hurt.
  */
 export function strike(zone: Zone, player: Player, done: Strike) {
-  const { skill, at, facing } = done;
+  const { skill, at, facing, met } = done;
   launch(zone, player.id, done);
   if (skill.heal && !skill.field) heal(zone, player, skill, at);
   if (skill.shot || skill.field) return;
   const inArc = zone.monsters
     .filter(
-      ({ state, position, definition }) =>
+      ({ id, state, position, definition }) =>
         state !== 'dead' &&
+        !met?.includes(id) &&
         isInArc(at, facing, skill.reach, skill.arc, position, definition.radius),
     )
     .sort(byDistance(at));
   if (skill.chain) return chain(zone, player, skill, at, inArc[0]);
-  for (const monster of inArc.slice(0, skill.maxTargets))
-    hitMonster(zone, player, monster, skill, at);
+  for (const monster of inArc.slice(0, skill.maxTargets)) {
+    met?.push(monster.id);
+    const ambushed = skill.ambush && (done.hidden || isBehind(monster, at));
+    hitMonster(zone, player, monster, skill, at, ambushed ? skill.ambush : 1);
+  }
+}
+
+/** Is this place where it does not look? */
+function isBehind({ position, facing }: Monster, at: Point) {
+  const way = directionTo(position, at);
+  return way.x * facing.x + way.y * facing.y < -0.35;
 }
 
 /** Puts what flies or stays into the zone. */
-export function launch(zone: Zone, playerId: string, { skill, at, facing, target }: Strike) {
+export function launch(
+  zone: Zone,
+  playerId: string,
+  { skill, at, facing, target }: Omit<Strike, 'hidden'>,
+) {
   const { shot, field } = skill;
   if (shot) {
     const middle = Math.atan2(facing.y, facing.x);
@@ -220,7 +234,7 @@ function hitMonster(
       power: stats.power,
       coefficient: skill.coefficient * share * buffShare(player, 'damageDealt'),
       defense: monster.definition.stats.defense,
-      criticalChance: stats.criticalChance,
+      criticalChance: criticalOf(zone, player),
     },
     zone.random,
   );
@@ -236,12 +250,17 @@ function hitMonster(
   });
   const away = directionTo(from, monster.position);
   const way = away.x === 0 && away.y === 0 ? player.facing : away;
-  const push = { x: way.x * skill.knockback, y: way.y * skill.knockback };
+  // Pulled near, it stops before the attacker
+  const room = distanceBetween(from, monster.position) - monster.definition.radius - 12;
+  const far = Math.max(skill.knockback, -Math.max(0, room));
+  const push = { x: way.x * far, y: way.y * far };
   hurtMonster(zone, player, monster, damage, push, skill);
 }
 
 /** How far away an attack can be meant to go. null = it needs no aim. */
-export function aimRange({ shot, field, chain: jumps, reach }: SkillDefinition): number | null {
+export function aimRange(skill: SkillDefinition): number | null {
+  const { shot, field, leap, chain: jumps, reach } = skill;
+  if (leap) return leap.range;
   if (shot) return shot.range;
   if (field) return field.range > 0 ? field.range + field.radius * 0.5 : null;
   return jumps ? reach : null;

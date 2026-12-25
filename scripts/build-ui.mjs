@@ -14,6 +14,7 @@ import { drawLayer, FOOT_X, FOOT_Y, stack } from '../assets-source/hero/rig.mjs'
 import { Picture } from '../assets-source/render/picture.mjs';
 import { material, Painter, rgb } from '../assets-source/render/paint.mjs';
 import { alert, digits, shadow, sign, talk } from '../assets-source/ui/symbols.mjs';
+import { buildBladeVfx } from '../assets-source/vfx/blades.mjs';
 import { buildCallingVfx } from '../assets-source/vfx/callings.mjs';
 import { saveAtlas } from './save-atlas.mjs';
 
@@ -97,6 +98,8 @@ const SHOWN = {
   'dawn-mantle': ['n', rest],
   'ember-cloak': ['n', rest],
   'moon-shawl': ['n', rest],
+  'swallow-tails': ['n', rest],
+  'banner-cloak': ['n', rest],
   'dawn-mirror': ['w', rest],
   'ember-ward': ['w', rest],
   'moon-disc': ['w', rest],
@@ -104,10 +107,13 @@ const SHOWN = {
 };
 const WEAPON = ['s', { ...rest, right: { hand: [-9, 20, 0], aim: Math.PI / 2, rise: 0.8 } }];
 const STAFF = ['s', { ...rest, right: { hand: [0, 20, 0], aim: Math.PI / 2, rise: 1.15 } }];
+const LEFT = ['s', { ...rest, left: { hand: [9, 20, 0], aim: -Math.PI / 2, rise: 0.8 } }];
 const WEAPONS = {
   ...{ 'harbor-blade': WEAPON, tidebreaker: WEAPON, dawnquill: WEAPON, emberfang: WEAPON },
   ...{ 'well-staff': STAFF, moonsickle: STAFF, 'lily-staff': STAFF },
   'spark-rod': ['s', { ...rest, right: { hand: [-4, 20, 0], aim: Math.PI / 2, rise: 0.9 } }],
+  ...{ 'reed-saber': WEAPON, oathcleaver: STAFF, 'right-fang': WEAPON, 'whisper-dirk': WEAPON },
+  ...{ 'left-fang': LEFT, 'echo-dirk': LEFT },
   'willow-bow': ['e', { ...rest, right: { hand: [0, 24, 6], aim: 0, rise: 1.57 } }],
 };
 function gearIcon(id) {
@@ -289,7 +295,7 @@ function effectIcon(colours, [sprite, frame], { shrink = 1, dx = 0, dy = 0 } = {
   }
   return icon;
 }
-const effects = buildCallingVfx();
+const effects = { ...buildCallingVfx(), ...buildBladeVfx() };
 const [of, ROSE, LEAF, SUN] = [
   (id, frame) => effects[id][0][frame],
   ['#4c1838', '#b8506c'],
@@ -301,6 +307,11 @@ const [NIGHT, FIRE, ICE, STORM] = [
   ['#3c0c18', '#a83020'],
   ['#0c2450', '#2c78b0'],
   ['#0c1848', '#2c50b0'],
+];
+const [SKY, EARTH, DUSK] = [
+  ['#0c2860', '#3c78c8'],
+  ['#341808', '#94582c'],
+  ['#1c1240', '#5c4890'],
 ];
 const callingIcons = {
   // Acolyte
@@ -330,6 +341,53 @@ const callingIcons = {
   'frost-ring': effectIcon(ICE, ['frost-crystals-0', 4], { shrink: 2 }),
   'star-veil': effectIcon(NIGHT, ['aura-star-veil-front', 0], { shrink: 3 }),
   'falling-star': effectIcon(FIRE, ['star-fall', 0], { shrink: 5 }),
+  // Swiftblade
+  'reed-cut': effectIcon(SKY, ['reed-cut-e', 1], { shrink: 3 }),
+  'swallow-step': dashIcon(['#0c2850', '#3c88c8']),
+  'skimming-cut': effectIcon(SKY, ['swallow-bird-ne', 0], { shrink: 2 }),
+  'three-swallows': effectIcon(SKY, ['swallow-a-e', 1], { shrink: 5, dx: -4 }, [
+    [of('swallow-a-e', 1), 0, 0, 5],
+    [of('swallow-a-e', 1), 4, 0, 5],
+  ]),
+  crosswind: effectIcon(['#0c2c44', '#1c8c94'], ['shot-crosswind-14', 0], { shrink: 3 }),
+  'still-water': effectIcon(SKY, ['aura-still-water-ground', 0], { shrink: 3 }),
+  'hundred-wings': effectIcon(NIGHT, ['wing-cut-0', 1], { shrink: 5 }, [
+    [of('wing-cut-1', 1), 0, 0, 5],
+    [of('wing-cut-2', 1), 0, 0, 5],
+    [of('wing-cut-3', 1), 0, 0, 5],
+  ]),
+  // Banneret
+  'broad-swing': effectIcon(SUN, ['broad-swing-e', 1], { shrink: 5 }),
+  'shoulder-rush': dashIcon(['#4c2410', '#c07828']),
+  'oath-cleave': effectIcon(EARTH, ['shot-oath-cleave-0', 0], { shrink: 3 }),
+  millwheel: effectIcon(EARTH, ['millwheel', 1], { shrink: 6 }),
+  'falling-gate': effectIcon(FIRE, ['gate-burst', 3], { shrink: 5 }),
+  unbowed: shieldIcon('ember-ward', ['#4c2410', '#d08430'], []),
+  'last-verdict': effectIcon(STORM, ['verdict-sword', 4], { shrink: 7 }),
+  // Twinfang
+  'twin-bite': effectIcon(FIRE, ['fang-a-e', 1], { shrink: 3, dx: 3 }, [
+    [of('fang-b-w', 1), -4, 0, 3],
+  ]),
+  pounce: dashIcon(['#4c1018', '#d0502c']),
+  'fang-flurry': effectIcon(FIRE, ['fang-a-e', 1], { shrink: 3, dx: -6 }, [
+    [of('fang-b-e', 1), 0, 0, 3],
+    [of('fang-a-e', 1), 6, 0, 3],
+  ]),
+  'cross-rend': effectIcon(ROSE, ['cross-rend', 1], { shrink: 5 }),
+  'whirling-fangs': effectIcon(EARTH, ['shot-whirling-fangs', 0], { shrink: 2 }),
+  'wild-tempo': effectIcon(FIRE, ['ember-flames', 2], { shrink: 2 }),
+  'dance-of-embers': effectIcon(NIGHT, ['ember-wheel', 1], { shrink: 5 }),
+  // Duskblade
+  'quiet-cut': effectIcon(DUSK, ['quiet-cut-e', 1], { shrink: 3 }),
+  'smoke-step': dashIcon(['#1c1038', '#6c4ca8']),
+  'thrown-thorns': effectIcon(DUSK, ['shot-thrown-thorns-14', 0], {}, [
+    [of('shot-thrown-thorns-14', 0), -6, -6, 1],
+    [of('shot-thrown-thorns-14', 0), 6, 6, 1],
+  ]),
+  'behind-you': effectIcon(ROSE, ['last-cut-e', 1], { shrink: 7 }),
+  'dusk-mist': effectIcon(DUSK, ['mist-field', 0], { shrink: 7 }),
+  'veil-of-dusk': effectIcon(DUSK, ['smoke-puff', 3], { shrink: 4 }),
+  'last-light': effectIcon(DUSK, ['dusk-moon', 4], { shrink: 4 }),
 };
 
 const pictures = [
@@ -362,6 +420,46 @@ const pictures = [
         hair: ['bob', '382858 563f86 7a60b2 a088d6 c6b4f0 ebe2ff'],
       }),
       ['#2c1c5c', '#9c80e0'],
+    ),
+  ],
+  [
+    'portrait-swiftblade',
+    portrait(
+      starter({
+        ...{ body: 'swallow-coat', face: 'face-calm', cape: 'swallow-tails' },
+        hair: ['ponytail', '1c3460 2c5490 427cba 66a8dc 9cd2f4 daf2ff'],
+      }),
+      ['#14305c', '#8cc8f0'],
+    ),
+  ],
+  [
+    'portrait-banneret',
+    portrait(
+      starter({
+        ...{ body: 'banner-plate', face: 'face-bold', cape: 'banner-cloak' },
+        hair: ['spiky', '581c24 8c2f30 c04e3e e67a56 fba884 ffd8c0'],
+      }),
+      ['#5c3010', '#f0c060'],
+    ),
+  ],
+  [
+    'portrait-twinfang',
+    portrait(
+      starter({
+        ...{ body: 'ember-vest', face: 'face-lively', hat: 'fang-band' },
+        hair: ['twin-tails', '581c24 8c2f30 c04e3e e67a56 fba884 ffd8c0'],
+      }),
+      ['#4c1428', '#e87850'],
+    ),
+  ],
+  [
+    'portrait-duskblade',
+    portrait(
+      starter({
+        ...{ body: 'evening-garb', face: 'face-gentle', hat: 'evening-cowl' },
+        hair: ['bob', '14121f 23223a 353855 4e5678 7683a6 b4c0dc'],
+      }),
+      ['#1c1038', '#9878d0'],
     ),
   ],
   ['portrait-harbor-guide', portrait(drawPella('s', clips.talk.pose(1)), ['#5c3060', '#f0a08c'])],

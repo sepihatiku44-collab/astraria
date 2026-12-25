@@ -6,7 +6,7 @@ import { rollDamage } from '../damage';
 import { nextRandom } from '../random';
 import { isBlocked, moveBody } from './collision';
 import { directionTo, distanceBetween, groundDistance, type Point } from './geometry';
-import { heroStats, hurtPlayer, type Player } from './player';
+import { heroStats, hurtPlayer, isHidden, type Player } from './player';
 import type { Zone } from './world';
 
 /** GAME_DESIGN.md section 8: Idle, Patrol, Alert, Chase, Attack, Recover, Return, Dead. */
@@ -94,6 +94,9 @@ export function stepMonster(zone: Zone, monster: Monster, ms: number) {
   monster.stateMs += ms;
   slide(zone, monster, ms);
   if (monster.slow && (monster.slow.leftMs -= ms) <= 0) monster.slow = null;
+  // While others fight it, one who hides or falls does not send it home
+  if (monster.state === 'chase' && !targetOf(zone, monster))
+    monster.targetId = nextTarget(zone, monster);
   const target = targetOf(zone, monster)?.position ?? null;
   const farFromHome = distanceBetween(monster.home, position) > definition.leashRange;
 
@@ -191,8 +194,14 @@ export function stepMonster(zone: Zone, monster: Monster, ms: number) {
   }
 }
 
+const canSee = (player: Player) => player.defeatedMs === null && !isHidden(player);
 const targetOf = ({ players }: Zone, { targetId }: Monster) =>
-  players.find(({ id, defeatedMs }) => id === targetId && defeatedMs === null);
+  players.find((player) => player.id === targetId && canSee(player));
+/** Who has hurt it most, of those who are still there. */
+function nextTarget({ players }: Zone, monster: Monster): string | null {
+  const others = players.filter((player) => canSee(player) && harmBy(monster, player.id) > 0);
+  return others.sort((a, b) => harmBy(monster, b.id) - harmBy(monster, a.id))[0]?.id ?? null;
+}
 
 /** Sees the nearest player around it. */
 function notice(zone: Zone, monster: Monster): boolean {
@@ -200,7 +209,7 @@ function notice(zone: Zone, monster: Monster): boolean {
   let target: Player | null = null;
   let nearest = definition.aggroRange;
   for (const player of zone.players) {
-    if (player.defeatedMs !== null) continue;
+    if (!canSee(player)) continue;
     const far = distanceBetween(position, player.position);
     if (far > nearest) continue;
     // Someone who can never be reached does not count

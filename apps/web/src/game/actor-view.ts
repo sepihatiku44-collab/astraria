@@ -3,14 +3,17 @@ import { ClipClock, type Pose } from './clip-clock';
 import { DEPTH, standingDepth } from './depth';
 import { frameOf, gamePicture } from './pictures';
 
-/** How someone looks for a moment. safe = nothing can hit them now. */
-export type Mood = 'normal' | 'hit' | 'safe';
+/** How someone looks for a moment. safe = nothing can hit them now. hidden = no monster sees them. */
+export type Mood = 'normal' | 'hit' | 'safe' | 'hidden';
 
 const SAFE_TINT = 0x8fb8ff;
+const HIDDEN_TINT = 0x7a5cc0;
+export const HIDDEN_ALPHA = 0.62;
 
 export function setMood(image: Phaser.GameObjects.Image, mood: Mood) {
   if (mood === 'hit') image.setTintFill(0xffffff);
   else if (mood === 'safe') image.setTint(SAFE_TINT);
+  else if (mood === 'hidden') image.setTint(HIDDEN_TINT);
   else image.clearTint();
 }
 

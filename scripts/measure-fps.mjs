@@ -110,6 +110,9 @@ try {
     ['Acolyte', '4', '5'],
     ['Scout', '4', '5'],
     ['Apprentice', '3', '5'],
+    ['Swiftblade', '2', '5'],
+    ['Twinfang', '1', '5'],
+    ['Duskblade', '3', '5'],
   ]) {
     await start(calling);
     await page.waitForTimeout(500);

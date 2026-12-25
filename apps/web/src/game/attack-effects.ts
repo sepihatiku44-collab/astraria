@@ -1,4 +1,5 @@
 import { directionOf, type Point } from '@aetheria/game-rules';
+import { BladeEffects, type Blow } from './blade-effects';
 import { CallingEffects } from './calling-effects';
 import { DEPTH, standingDepth } from './depth';
 import type { Effects } from './vfx/effects';
@@ -83,11 +84,17 @@ const AURA_MOTES: Record<string, readonly string[]> = {
   'clover-tea': ['mote-leaf'],
   'falcon-eye': ['mote-leaf', 'mote-lumen'],
   'star-veil': GOLD,
+  'still-water': ['mote-storm', 'mote-drop'],
+  unbowed: ['mote-gold', 'mote-ember'],
+  'wild-tempo': ['mote-ember'],
+  'veil-of-dusk': ['mote-arcane'],
 };
 /** Hits that stop the pictures for longer and burst brighter. */
 const HEAVY = new Set([
   ...['crescent-strike', 'shield-bash', 'lumen-nova', 'lumen-bolt', 'dawnfall'],
   ...['piercing-shot', 'ember-orb', 'arc-lightning', 'falling-star'],
+  ...['skimming-cut', 'oath-cleave', 'falling-gate', 'last-verdict', 'cross-rend'],
+  ...['behind-you', 'last-light'],
 ]);
 export const isHeavy = (skillId: string) => HEAVY.has(skillId);
 
@@ -104,17 +111,21 @@ export class AttackEffects {
   private waiting: Waiting[] = [];
   /** The other Callings. This class itself has what everybody shares, and the Squire. */
   readonly callings: CallingEffects;
+  readonly blades: BladeEffects;
 
   constructor(
     private readonly effects: Effects,
     private readonly comfort: () => Comfort,
     private readonly shake: (ms: number, pixels: number) => void,
   ) {
-    this.callings = new CallingEffects({
+    const brush = {
       ...{ effects, comfort, shake },
-      after: (ms, run) => this.after(ms, run),
-      group: (...order) => this.group(...order),
-    });
+      after: (ms: number, run: () => void) => this.after(ms, run),
+      group: (shape: MoteShape, count: number, x: number, y: number, angle?: number) =>
+        this.group(shape, count, x, y, angle),
+    };
+    this.callings = new CallingEffects(brush);
+    this.blades = new BladeEffects(brush);
   }
 
   clear() {
@@ -135,6 +146,7 @@ export class AttackEffects {
   /** anchor follows the hero. */
   started(skillId: string, anchor: Point, startupMs: number) {
     if (this.callings.started(skillId, anchor, startupMs)) return;
+    if (this.blades.started(skillId, anchor, startupMs)) return;
     if (skillId === 'bulwark') {
       for (let ms = 0; ms < startupMs - 40; ms += 40)
         this.after(ms, () =>
@@ -186,6 +198,7 @@ export class AttackEffects {
 
   dashed(dashId: string, { x, y }: Point, facing: Point) {
     if (this.callings.dashed(dashId, { x, y }, facing)) return;
+    if (this.blades.dashed(dashId, { x, y }, facing)) return;
     const angle = Math.atan2(facing.y, facing.x);
     const { sprites } = this.effects;
     sprites.play({ spriteId: 'dash-ring', x, y, depth: DEPTH.groundLight });
@@ -204,7 +217,12 @@ export class AttackEffects {
   }
 
   /** target: where something that stays on the ground is put. */
-  struck(skillId: string, { x, y }: Point, facing: Point, target: Point) {
+  struck(skillId: string, { target, ...one }: Blow & { target: Point }) {
+    const {
+      at: { x, y },
+      facing,
+    } = one;
+    if (this.blades.struck(skillId, one)) return;
     if (this.callings.struck(skillId, { x, y }, facing, target)) return;
     if (skillId === 'bulwark') return this.guardRaised(x, y);
     if (skillId === 'shield-bash') return this.bashed(x, y, facing);
@@ -354,7 +372,7 @@ export class AttackEffects {
     const { sprites, numbers } = this.effects;
     const strong = isHeavy(skillId);
     const depth = DEPTH.effect;
-    if (this.callings.hit(skillId, { x, y })) {
+    if (this.callings.hit(skillId, { x, y }) || this.blades.hit(skillId, { x, y })) {
       // It has a light of its own
     } else if (strong) {
       sprites.play({ spriteId: 'hit-pillar', x, y: y + 2, depth });

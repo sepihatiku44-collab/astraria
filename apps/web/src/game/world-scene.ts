@@ -8,9 +8,11 @@ import {
   feetOf,
   findAim,
   heroOf,
+  isHidden,
   npcInReach,
   questOf,
   STEPS_PER_SECOND,
+  tempoOf,
   type GameEvent,
   type Identity,
   type Player,
@@ -41,14 +43,22 @@ import {
 import { MapView } from './map-view';
 import { NamePlate } from './name-plate';
 import { DropViews } from './drop-views';
-import { frameOf, gamePicture, loadGear, loadPictures, startGearIds } from './pictures';
+import {
+  frameOf,
+  gamePicture,
+  loadGear,
+  loadPictures,
+  startGearIds,
+  wornAtFirst,
+} from './pictures';
 import { leapHeight, MELT_MS, monsterPose, playerPose } from './poses';
 import { Effects } from './vfx/effects';
 import { AutoQuality, VFX_QUALITY, type VfxQuality } from './vfx/quality';
 
 const MAX_STEPS = 6;
 /** The pictures stand still so long when a strong hit lands. The rules go on. */
-const HIT_STOP_MS = { heavy: 90, other: 40 };
+/** The blows of a combo come too fast to stop for long. */
+const HIT_STOP_MS = { heavy: 90, other: 40, combo: 16 };
 /** A dash leaves a pale copy this often. */
 const GHOST_EVERY_MS = 50;
 const GHOST_TINT = 0x9cf4dc;
@@ -66,7 +76,16 @@ const BUFF_FADES_MS = 1800;
 /** An aura lets a small light rise this often. */
 const SHIMMER_MS = 200;
 /** What the hero can show in the mirror of the wardrobe, and how fast attacks play there. */
-export const MIRROR_CLIPS = ['idle', 'walk', 'swing', 'crescent', 'nova', 'cast', 'shoot'] as const;
+export const MIRROR_CLIPS = [
+  'idle',
+  'walk',
+  'swing',
+  'crescent',
+  'nova',
+  'cast',
+  'shoot',
+  'cleave',
+] as const;
 export type MirrorClip = (typeof MIRROR_CLIPS)[number];
 const MIRROR_FRAME_MS = 95;
 /** The camera goes this much closer to the mirror, and holds the hero at this part of the screen. */
@@ -267,6 +286,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.mode !== 'mirror') {
       this.restart('mirror', newGame());
       this.mirror = { turn: DIRECTIONS.indexOf('s'), clip: 'idle', ms: 0 };
+      void this.loadCallings();
     }
     const hero = heroOf(this.world.content, classId);
     Object.assign(this.world.player, { hero, look, worn: worn ?? hero.startGear });
@@ -341,6 +361,14 @@ export class WorldScene extends Phaser.Scene {
 
   turnMirror(steps: number) {
     if (this.mirror) this.mirror.turn += steps + DIRECTIONS.length;
+  }
+
+  /** Everybody who can be chosen, one after the other, so whoever is shown now never waits for all. */
+  private async loadCallings() {
+    for (const ids of wornAtFirst) {
+      if (!this.mirror || !this.sys.isActive()) return;
+      await loadGear(this, ids);
+    }
   }
 
   showInMirror(clip: MirrorClip) {
@@ -514,9 +542,9 @@ export class WorldScene extends Phaser.Scene {
   private react(event: GameEvent) {
     const { world } = this;
     const own = !('playerId' in event) || event.playerId === world.player.id;
-    const hero =
-      ('playerId' in event && world.players.find(({ id }) => id === event.playerId)?.hero) ||
-      world.player.hero;
+    const by =
+      'playerId' in event ? world.players.find(({ id }) => id === event.playerId) : undefined;
+    const { hero } = by ?? world.player;
     const attacks = own ? this.attacks : this.otherAttacks;
     const anchor = own
       ? this.heroAnchor
@@ -525,7 +553,8 @@ export class WorldScene extends Phaser.Scene {
       case 'attack-started': {
         const skill = [hero.basicAttack, ...hero.skills].find(({ id }) => id === event.skillId);
         if (!skill) return;
-        attacks.started(skill.id, anchor, skill.startupMs);
+        const tempo = by ? tempoOf(by) : 1;
+        attacks.started(skill.id, anchor, skill.startupMs / tempo);
         const swings = ['slash-1', 'slash-2', 'slash-3'];
         const swing = swings[Math.floor(Math.random() * swings.length)] ?? 'slash-1';
         this.playAt(skill.sfxId === 'slash-1' ? swing : skill.sfxId, event.at);
@@ -539,7 +568,7 @@ export class WorldScene extends Phaser.Scene {
         this.playAt(hero.dash.sfxId, event.at);
         return;
       case 'attack-struck':
-        attacks.struck(event.skillId, event.at, event.facing, event.target);
+        attacks.struck(event.skillId, { ...event, anchor });
         return;
       case 'shot-burst':
         attacks.callings.burst(event.skillId, event.at);
@@ -547,7 +576,9 @@ export class WorldScene extends Phaser.Scene {
         return;
       case 'field-struck': {
         const field = hero.skills.find(({ id }) => id === event.skillId)?.field;
-        attacks.callings.fieldStruck(event.skillId, event.at, event.first, field?.radius ?? 0);
+        const radius = field?.radius ?? 0;
+        if (!attacks.blades.fieldStruck(event.skillId, event.at, radius))
+          attacks.callings.fieldStruck(event.skillId, event.at, event.first, radius);
         return;
       }
       case 'chained':
@@ -561,7 +592,10 @@ export class WorldScene extends Phaser.Scene {
         attacks.monsterHit(event.skillId, event.at, own ? event.damage : null, event.critical);
         if (this.options.settings.get().flashes)
           this.monsterViews[event.monsterId - 1]?.flash(FLASH_MS);
-        if (own) this.hitStopMs = strong ? HIT_STOP_MS.heavy : HIT_STOP_MS.other;
+        const combo = [hero.basicAttack, ...hero.skills].some(
+          (skill) => skill.id === event.skillId && skill.combo,
+        );
+        if (own) this.hitStopMs = HIT_STOP_MS[combo ? 'combo' : strong ? 'heavy' : 'other'];
         this.playAt(strong || event.critical ? 'hit-heavy' : 'hit', event.at);
         return;
       }
@@ -699,7 +733,11 @@ export class WorldScene extends Phaser.Scene {
       const { flashes } = this.options.settings.get();
       const safe = player.safeMs > 0 && player.defeatedMs === null && player.hurtMs === 0;
       const mood: Mood =
-        safe && (!flashes || Math.floor(this.timeMs / 80) % 2 === 0) ? 'safe' : 'normal';
+        safe && (!flashes || Math.floor(this.timeMs / 80) % 2 === 0)
+          ? 'safe'
+          : isHidden(player)
+            ? 'hidden'
+            : 'normal';
       this.heroView.dress(player.worn);
       if (!this.mirror) this.heroView.show(playerPose(player), hero.x, hero.y, deltaMs, mood);
       this.shine(this.heroView, player, hero, deltaMs);
@@ -761,7 +799,8 @@ export class WorldScene extends Phaser.Scene {
       const { view, plate, anchor, before } = friend;
       Object.assign(anchor, mix(before, position));
       view.dress(worn);
-      view.show(playerPose(other), anchor.x, anchor.y, deltaMs);
+      const mood = isHidden(other) ? 'hidden' : 'normal';
+      view.show(playerPose(other), anchor.x, anchor.y, deltaMs, mood);
       this.shine(view, other, anchor, deltaMs);
       plate.show(anchor.x, anchor.y, deltaMs);
     }

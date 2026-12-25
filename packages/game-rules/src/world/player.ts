@@ -2,6 +2,7 @@ import type {
   Appearance,
   BuffDefinition,
   ClassDefinition,
+  LeapDefinition,
   SkillDefinition,
   WornGear,
 } from '@aetheria/shared';
@@ -40,8 +41,11 @@ export const NO_INPUT: Readonly<PlayerInput> = {
 export interface PlayerAttack {
   skill: SkillDefinition;
   ageMs: number;
-  struck: boolean;
+  /** How many blows of it have been struck. */
+  struck: number;
   aim: Point | null;
+  /** Whom a cut in passing has hit. Only the world that decides about hits knows it. */
+  met?: number[];
 }
 /** The moment in which an attack happens. */
 export interface Strike {
@@ -50,6 +54,10 @@ export interface Strike {
   facing: Point;
   /** Where something that stays on the ground is put. */
   target: Point;
+  /** They were hidden until now. */
+  hidden: boolean;
+  /** Whom this attack must not hit again. */
+  met?: number[];
 }
 
 export interface ActiveBuff {
@@ -153,6 +161,18 @@ export function heroStats({ content }: Zone, player: Player): ClassDefinition['s
 export const canRespawn = ({ defeatedMs }: Player) =>
   defeatedMs !== null && defeatedMs >= RESPAWN_AFTER_MS;
 
+const productOf = ({ buffs }: Pick<Player, 'buffs'>, kind: 'tempo' | 'haste') =>
+  buffs.reduce((share, { definition }) => share * (definition[kind] ?? 1), 1);
+/** How fast somebody attacks. 1 = as usual. */
+export const tempoOf = (player: Pick<Player, 'buffs'>) => productOf(player, 'tempo');
+export const isHidden = ({ buffs }: Pick<Player, 'buffs'>) =>
+  buffs.some(({ definition }) => definition.hidden);
+export const criticalOf = (zone: Zone, player: Player) =>
+  player.buffs.reduce(
+    (sum, { definition }) => sum + (definition.critical ?? 0),
+    heroStats(zone, player).criticalChance,
+  );
+
 export const attackMs = ({ startupMs, recoveryMs }: SkillDefinition) => startupMs + recoveryMs;
 
 /** Moves the player one step. Returns the attack that hits in this step. */
@@ -194,7 +214,7 @@ export function stepPlayer(
     if (waiting.aim) player.facing = unit(waiting.aim);
     else if (wants) player.facing = unit(wish);
     player.waiting = null;
-    player.attack = { skill: waiting.skill, ageMs: 0, struck: false, aim: waiting.aim };
+    player.attack = { skill: waiting.skill, ageMs: 0, struck: 0, aim: waiting.aim };
     if (waiting.skill.cooldownMs > 0) player.cooldowns[waiting.skill.id] = waiting.skill.cooldownMs;
     zone.events.push({
       type: 'attack-started',
@@ -205,12 +225,13 @@ export function stepPlayer(
     });
   }
 
-  if (player.attack) return stepAttack(zone, player, player.attack, ms);
+  if (player.attack) return stepAttack(zone, player, player.attack, ms * tempoOf(player));
 
   player.walking = wants;
   if (wants) {
     player.facing = unit(wish);
-    const speed = hero.moveSpeed * (player.hurtMs > 0 ? HURT_SPEED : 1);
+    const speed =
+      hero.moveSpeed * productOf(player, 'haste') * (player.hurtMs > 0 ? HURT_SPEED : 1);
     const way = (speed * ms) / 1000;
     moveBody(zone.obstacles, player.position, hero.radius, wish.x * way, wish.y * way);
   }
@@ -321,21 +342,70 @@ function stepAttack(zone: Zone, player: Player, attack: PlayerAttack, ms: number
     const { x, y } = player.facing;
     moveBody(zone.obstacles, player.position, hero.radius, x * way, y * way);
   }
+  const { combo } = skill;
+  if (skill.leap && attack.struck === 0) leap(zone, player, attack, skill.leap, before);
+  if (combo && combo.way > 0) {
+    const lasts = (combo.strikes - 1) * combo.everyMs;
+    const gone = (ageMs: number) => Math.min(lasts, Math.max(0, ageMs - skill.startupMs));
+    const way = (combo.way * (gone(attack.ageMs) - gone(before))) / lasts;
+    const { x, y } = player.facing;
+    moveBody(zone.obstacles, player.position, hero.radius, x * way, y * way);
+  }
   let done: Strike | null = null;
-  if (!attack.struck && attack.ageMs >= skill.startupMs) {
-    attack.struck = true;
+  // At most one blow in a step: they are never so close together
+  if (
+    attack.struck < (combo?.strikes ?? 1) &&
+    attack.ageMs >= skill.startupMs + attack.struck * (combo?.everyMs ?? 0)
+  ) {
+    const blow = attack.struck++;
     const at = { ...player.position };
-    done = { skill, at, facing: { ...player.facing }, target: placeOf(player, attack) };
+    const target = placeOf(player, attack);
+    done = { skill, at, facing: { ...player.facing }, target, hidden: isHidden(player) };
+    if (combo?.once) done.met = attack.met ??= [];
     zone.events.push({
       type: 'attack-struck',
       playerId: player.id,
       skillId: skill.id,
-      ...{ at: done.at, facing: done.facing, target: done.target },
+      ...{ at: done.at, facing: done.facing, target: done.target, blow },
     });
-    if (skill.buff) giveBuff(zone, player, skill.id, skill.buff);
+    if (done.hidden && skill.coefficient > 0) endHiding(zone, player);
+    if (skill.buff && blow === 0) giveBuff(zone, player, skill.id, skill.buff);
   }
   if (attack.ageMs >= attackMs(skill)) player.attack = null;
   return done;
+}
+
+/** Goes to the target, a part of the way in each step. Behind it they turn round. */
+function leap(
+  { obstacles }: Zone,
+  player: Player,
+  { ageMs, aim, skill }: PlayerAttack,
+  { range, beyond, takesMs }: LeapDefinition,
+  before: number,
+) {
+  const from = skill.startupMs - takesMs;
+  if (ageMs < from) return;
+  const done = (age: number) =>
+    takesMs === 0 ? 1 : Math.min(1, Math.max(0, age - from) / takesMs);
+  const share = takesMs === 0 ? Number(ageMs >= skill.startupMs) : done(ageMs) - done(before);
+  if (share <= 0) return;
+  const { facing } = player;
+  const way = aim ? unit(aim) : facing;
+  const far = aim ? Math.max(0, Math.min(range, Math.hypot(aim.x, aim.y)) + beyond) : range * 0.6;
+  moveBody(
+    obstacles,
+    player.position,
+    player.hero.radius,
+    ...([way.x * far * share, way.y * far * share] as const),
+  );
+  if (aim && beyond > 0 && ageMs >= skill.startupMs) player.facing = { x: -way.x, y: -way.y };
+}
+
+function endHiding({ events }: Zone, player: Player) {
+  const at = { ...player.position };
+  for (const { id, definition } of player.buffs)
+    if (definition.hidden) events.push({ type: 'buff-ended', playerId: player.id, buffId: id, at });
+  player.buffs = player.buffs.filter(({ definition }) => !definition.hidden);
 }
 
 /** Where a field is put: never farther away than the skill allows, whatever was asked for. */

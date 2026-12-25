@@ -176,7 +176,7 @@ describe('playing over a network', () => {
   });
 });
 
-describe('the four Callings, seen by others', () => {
+describe('every Calling, seen by others', () => {
   it.each(startContent.heroes.map(({ id }) => id))('%s', (classId) => {
     const { clients, run } = setup(2, { classId });
     const [a, b] = [at(clients, 0), at(clients, 1)];
@@ -198,7 +198,7 @@ describe('the four Callings, seen by others', () => {
         const struck = heard.filter(
           (event) => event.type === 'attack-struck' && event.skillId === skill.id,
         );
-        expect(struck, skill.id).toHaveLength(1);
+        expect(struck, skill.id).toHaveLength(skill.combo?.strikes ?? 1);
       }
       expect(flying, skill.id).toBe(skill.shot?.count ?? 0);
       expect(lying, skill.id).toBe(skill.field ? 1 : 0);

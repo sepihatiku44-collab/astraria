@@ -2,14 +2,18 @@
 // the table in packages/content/src/gear/rig.ts, not here.
 import { body } from './figure.mjs';
 import {
+  bannerPlate,
   dawnRaiment,
   duskCoat,
   emberScale,
+  emberVest,
+  eveningGarb,
   fernJerkin,
   lanternRobe,
   lilyHabit,
   moonGown,
   squireTunic,
+  swallowCoat,
   tidewardenPlate,
 } from './gear/body.mjs';
 import {
@@ -25,33 +29,43 @@ import {
   travelGloves,
 } from './gear/hands-feet.mjs';
 import {
+  bannerCloak,
   dawnDiadem,
   dawnMantle,
   emberCloak,
   emberHorns,
+  eveningCowl,
+  fangBand,
   moonHood,
   moonShawl,
   seaCape,
   stargazerHat,
+  swallowTails,
   tideHelm,
   tidewardenCloak,
 } from './gear/head-back.mjs';
 import {
   dawnMirror,
   dawnquill,
+  echoDirk,
   emberfang,
   emberWard,
   featherQuiver,
   harborBlade,
+  leftFang,
   lilyStaff,
   moonDisc,
   moonsickle,
+  oathcleaver,
   pocketGrimoire,
+  reedSaber,
+  rightFang,
   sparkRod,
   sunBuckler,
   tidebreaker,
   tideShield,
   wellStaff,
+  whisperDirk,
   willowBow,
 } from './gear/held.mjs';
 import { cloverCharm } from './gear/charms.mjs';
@@ -72,6 +86,11 @@ export const gear = {
   ...{ 'lily-staff': lilyStaff, 'lily-habit': lilyHabit },
   ...{ 'willow-bow': willowBow, 'feather-quiver': featherQuiver, 'fern-jerkin': fernJerkin },
   ...{ 'spark-rod': sparkRod, 'pocket-grimoire': pocketGrimoire, 'dusk-coat': duskCoat },
+  ...{ 'reed-saber': reedSaber, 'swallow-coat': swallowCoat, 'swallow-tails': swallowTails },
+  ...{ oathcleaver, 'banner-plate': bannerPlate, 'banner-cloak': bannerCloak },
+  ...{ 'right-fang': rightFang, 'left-fang': leftFang, 'ember-vest': emberVest },
+  ...{ 'fang-band': fangBand, 'evening-cowl': eveningCowl, 'evening-garb': eveningGarb },
+  ...{ 'whisper-dirk': whisperDirk, 'echo-dirk': echoDirk },
   // Dawnfeather
   ...{ dawnquill, 'dawn-mirror': dawnMirror, 'dawn-diadem': dawnDiadem },
   ...{ 'dawn-raiment': dawnRaiment, 'dawn-gloves': dawnGloves, 'dawn-boots': dawnBoots },
@@ -89,6 +108,7 @@ export const gear = {
 /** What each kind of gear lies on. Only this hides parts of it: other gear is laid over it later. */
 const ON_THE_HEAD = new Set([
   ...['tide-helm', 'stargazer-hat', 'dawn-diadem', 'ember-horns', 'moon-hood'],
+  ...['fang-band', 'evening-cowl'],
 ]);
 
 /** The figure without a head. */

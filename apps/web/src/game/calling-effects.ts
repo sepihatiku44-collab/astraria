@@ -2,7 +2,7 @@ import type { Point } from '@aetheria/game-rules';
 import type { Comfort } from './attack-effects';
 import { DEPTH, standingDepth } from './depth';
 import type { Effects } from './vfx/effects';
-import type { MoteShape } from './vfx/motes';
+import { gather, rise, spray, type MoteShape } from './vfx/motes';
 
 /** What the pictures of an attack are made with. */
 export interface Brush {
@@ -17,15 +17,6 @@ export interface Brush {
 const CHEST = -22;
 const SQUASH = 0.74;
 
-const gather = (...spriteIds: string[]): MoteShape => ({
-  ...{ spriteIds, pattern: 'gather', speed: [90, 150], lifeMs: [180, 320], gravity: 0 },
-});
-const spray = (...spriteIds: string[]): MoteShape => ({
-  ...{ spriteIds, pattern: 'burst', speed: [60, 210], lifeMs: [260, 620], gravity: 70 },
-});
-const rise = (...spriteIds: string[]): MoteShape => ({
-  ...{ spriteIds, pattern: 'rise', speed: [20, 70], lifeMs: [500, 1300], gravity: 0 },
-});
 const PETALS = ['mote-petal', 'mote-petal', 'mote-gold'];
 const LEAVES = ['mote-leaf', 'mote-lumen'];
 const FIRE = ['mote-ember', 'mote-gold'];

@@ -16,6 +16,8 @@ export type GameEvent =
       facing: Point;
       /** Where something that stays on the ground is put. */
       target: Point;
+      /** Which blow of a combo it is, from 0. */
+      blow: number;
     }
   | {
       type: 'monster-hit';

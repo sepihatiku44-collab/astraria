@@ -222,7 +222,9 @@ describe('the world', () => {
         player.input = { ...NO_INPUT, moveX: dx / far, moveY: dy / far, attack };
       });
     }, 50);
-    await wait(9000);
+    // At least 6 seconds, and until most of them have helped: some always come too late for a monster
+    const helped = () => members.filter(({ player }) => player.experience > 0).length;
+    for (let i = 0; i < 50 && (i < 12 || helped() <= 3); i++) await wait(500);
     clearInterval(steer);
     for (const player of team) player.input = NO_INPUT;
     await wait(400);
@@ -244,5 +246,5 @@ describe('the world', () => {
       expect(saved?.experience).toBe(members[i]?.player.experience);
     }
     expect(realm.members.size).toBe(0);
-  }, 20_000);
+  }, 45_000);
 });

@@ -7,9 +7,10 @@ import { frameOf, gamePicture, hasPicture } from './pictures';
 const SHOT_TURNS = 16;
 const HAND_HEIGHT = 22;
 /** Places on the ground that are seen as long as they last, and how far they may be faint. */
-const FIELD_PICTURES: Record<string, { spriteId: string; onlyWaiting: boolean }> = {
+const FIELD_PICTURES: Record<string, { spriteId: string; onlyWaiting: boolean; covers?: true }> = {
   'sanctuary-pulse': { spriteId: 'sanctuary-ground', onlyWaiting: false },
   'snare-trap': { spriteId: 'trap-waits', onlyWaiting: true },
+  'dusk-mist': { spriteId: 'mist-field', onlyWaiting: false, covers: true },
 };
 const FADE_MS = 240;
 const LIGHTNING_MS = 260;
@@ -63,7 +64,9 @@ export class AttackViews {
   draw({ shots, fields }: World, timeMs: number, aheadMs: number, opacity: number) {
     this.used = 0;
     for (const { skill, position, way, left } of shots) {
-      const id = `shot-${skill.id}-${shotTurn(way)}`;
+      // What spins looks the same from all sides
+      const round = `shot-${skill.id}`;
+      const id = hasPicture(round) ? round : `${round}-${shotTurn(way)}`;
       if (!skill.shot || !hasPicture(id)) continue;
       const far = Math.min(left, (skill.shot.speed * aheadMs) / 1000);
       this.put(id, timeMs, {
@@ -78,7 +81,10 @@ export class AttackViews {
       const alpha = Math.min(1, ageMs / FADE_MS, Math.max(0, endMs) / FADE_MS);
       this.put(look.spriteId, timeMs, {
         ...{ x: position.x, y: position.y, depth: DEPTH.groundLight },
-        ...{ alpha: alpha * Math.max(0.5, opacity), additive: true },
+        ...{
+          alpha: alpha * Math.max(0.5, opacity) * (look.covers ? 0.65 : 1),
+          additive: !look.covers,
+        },
       });
     }
     for (const image of this.images.slice(this.used)) image.setVisible(false);

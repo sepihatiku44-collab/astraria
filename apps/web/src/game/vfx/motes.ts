@@ -41,6 +41,17 @@ export interface MoteShape {
   gravity: number;
 }
 
+/** Shapes that many skills use. */
+export const gather = (...spriteIds: string[]): MoteShape => ({
+  ...{ spriteIds, pattern: 'gather', speed: [90, 150], lifeMs: [180, 320], gravity: 0 },
+});
+export const spray = (...spriteIds: string[]): MoteShape => ({
+  ...{ spriteIds, pattern: 'burst', speed: [60, 210], lifeMs: [260, 620], gravity: 70 },
+});
+export const rise = (...spriteIds: string[]): MoteShape => ({
+  ...{ spriteIds, pattern: 'rise', speed: [20, 70], lifeMs: [500, 1300], gravity: 0 },
+});
+
 /** One small light of a group. angle: the way of "ahead", in radians. */
 export function moteFrom(cue: MoteShape, x: number, y: number, angle = 0): Mote {
   const speed = between(...cue.speed);

@@ -151,9 +151,19 @@ export class AudioEngine {
       bus.connect(name === 'sfx' ? master : this.duck);
       this.buses.set(name, bus);
     }
-    for (const { id, category } of manifest.values()) if (category === 'sfx') void this.load(id);
     this.updateLoop('music');
     this.updateLoop('ambience');
+    void this.loadEffects();
+  }
+
+  /** One after the other: on a slow line the pictures of the hero must not wait for all of them. */
+  private async loadEffects() {
+    const effects = [...manifest.values()].filter(({ category }) => category === 'sfx');
+    // What everybody hears is at the end of the list, the skills of each Calling before it
+    for (const { id } of effects.reverse()) {
+      if (!this.context) return;
+      await this.load(id);
+    }
   }
 
   private load(id: string): Promise<AudioBuffer | null> {
@@ -168,7 +178,7 @@ export class AudioEngine {
     try {
       const url = soundUrls.get(id);
       if (!url || !this.context) return null;
-      const response = await fetch(url);
+      const response = await fetch(url, { priority: 'low' });
       if (!response.ok) return null;
       const buffer = await this.context.decodeAudioData(await response.arrayBuffer());
       this.ready.set(id, buffer);

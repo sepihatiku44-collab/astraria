@@ -17,6 +17,14 @@ export const buffDefinitionSchema = z.strictObject({
   damageDealt: z.number().min(1).max(3),
   /** HP that come back every second. */
   healing: z.number().min(0),
+  /** How much faster attacks are. */
+  tempo: z.number().min(1).max(2).optional(),
+  /** How much faster they walk. */
+  haste: z.number().min(1).max(2).optional(),
+  /** So much more often a hit is critical. */
+  critical: z.number().min(0).max(1).optional(),
+  /** No monster sees them. It ends with their first blow. */
+  hidden: z.literal(true).optional(),
 });
 export type BuffDefinition = z.infer<typeof buffDefinitionSchema>;
 
@@ -49,6 +57,27 @@ export const fieldDefinitionSchema = z.strictObject({
 });
 export type FieldDefinition = z.infer<typeof fieldDefinitionSchema>;
 
+/** Blows that follow each other in one attack. The first comes at startupMs, and is one of them. */
+export const comboDefinitionSchema = z.strictObject({
+  strikes: z.int().min(2).max(16),
+  everyMs: z.int().min(30),
+  /** So far the attacker goes ahead from the first blow to the last. */
+  way: distance,
+  /** Everybody is hit only by one of the blows: for a cut in passing. */
+  once: z.literal(true).optional(),
+});
+export type ComboDefinition = z.infer<typeof comboDefinitionSchema>;
+
+/** The attacker goes to their target. Walls and fences stop them, as in a dash. */
+export const leapDefinitionSchema = z.strictObject({
+  range: z.number().positive(),
+  /** So far behind the target they land, and turn round. Negative = before it. */
+  beyond: z.number().min(-60).max(60),
+  /** The way takes the last so many milliseconds before the blow. 0 = they are there at once. */
+  takesMs: ms,
+});
+export type LeapDefinition = z.infer<typeof leapDefinitionSchema>;
+
 /**
  * One attack. It hits everything inside an arc in front of the attacker, once, startupMs after it
  * began. Pictures and effects never decide who is hit.
@@ -66,8 +95,8 @@ export const skillDefinitionSchema = z.strictObject({
   coefficient: z.number().min(0),
   /** 0 = it hits nobody, for a skill that only helps. */
   maxTargets: z.int().min(0),
-  /** How far targets are pushed away. */
-  knockback: distance,
+  /** How far targets are pushed away. Negative = pulled near, but never through the attacker. */
+  knockback: z.number().min(-60),
   /** How long a hit stops its target, for a skill that stuns. */
   stunMs: z.int().positive().optional(),
   /** A hit does not stop what its target is doing. For quick attacks from far away. */
@@ -89,6 +118,11 @@ export const skillDefinitionSchema = z.strictObject({
     .optional(),
   /** How far the attacker steps forward. */
   lunge: distance,
+  /** Only for attacks that hit an arc. */
+  combo: comboDefinitionSchema.optional(),
+  leap: leapDefinitionSchema.optional(),
+  /** So much stronger is a blow from behind, or by somebody who was hidden. */
+  ambush: z.number().min(1).max(3).optional(),
   /** What its user gets at the moment in which it would hit. */
   buff: buffDefinitionSchema.optional(),
   sfxId: contentIdSchema,
