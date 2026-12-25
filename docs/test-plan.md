@@ -25,9 +25,9 @@ sideways and upright, Pixel 7 sideways.
 | Check                                                                           | Result         |
 | ------------------------------------------------------------------------------- | -------------- |
 | Types, lint, format, secrets, unit tests, build                                 | PASS           |
-| Browser tests, desktop (Chromium)                                               | PASS, 25 of 25 |
-| Browser tests, three phone sizes (Chromium)                                     | PASS, 24 each  |
-| Two of the Android tests failed in the full run, and passed when run again      | PASS on retry  |
+| Browser tests, desktop (Chromium)                                               | PASS, 28 of 28 |
+| Browser tests, three phone sizes (Chromium)                                     | PASS, 27 each  |
+| One Android test (Apprentice) failed in the full run, then passed 5 of 5        | PASS on retry  |
 | Reduced motion, low effects                                                     | PASS           |
 | Real iPhone, Safari, Firefox, a real cheap phone                                | UNVERIFIED     |
 | How music and sounds sound to a person                                          | UNVERIFIED     |
@@ -45,23 +45,25 @@ The key test is skipped on phones: they have no keys.
 In Chromium at the size of an iPhone 14 held sideways, effects on "high", on a computer without a graphics
 card. "Work" is the time that the game needs of the 16.7 ms of a frame.
 
-| Scene                                           | FPS | Work, middle | Work, 95 % | Draw calls, most |
-| ----------------------------------------------- | --- | ------------ | ---------- | ---------------- |
-| Walking                                         | 60  | 1.0 ms       | 1.4 ms     | 34               |
-| Crescent Strike                                 | 60  | 1.1 ms       | 1.6 ms     | 40               |
-| Walking with both auras                         | 60  | 1.1 ms       | 1.4 ms     | 39               |
-| Walking, processor 4× slower                    | 60  | 3.3 ms       | 4.5 ms     | 38               |
-| Strike, processor 4× slower                     | 60  | 3.8 ms       | 5.7 ms     | 40               |
-| Both auras, processor 4× slower                 | 58  | 3.5 ms       | 6.8 ms     | 39               |
-| Acolyte, two big skills, processor 4× slower    | 56  | 4.1 ms       | 7.0 ms     | 56               |
-| Scout, two big skills, processor 4× slower      | 57  | 4.2 ms       | 7.4 ms     | 68               |
-| Apprentice, two big skills, processor 4× slower | 60  | 3.3 ms       | 4.6 ms     | 65               |
-| Swiftblade, two big skills, processor 4× slower | 59  | 3.7 ms       | 6.5 ms     | 47               |
-| Twinfang, two big skills, processor 4× slower   | 59  | 3.6 ms       | 6.0 ms     | 61               |
-| Duskblade, two big skills, processor 4× slower  | 60  | 3.5 ms       | 5.4 ms     | 59               |
-| Stillfist, two big skills, processor 4× slower  | 60  | 3.5 ms       | 5.6 ms     | 48               |
-| Starsage, two big skills, processor 4× slower   | 54  | 4.3 ms       | 7.4 ms     | 68               |
-| Dawnkeeper, two big skills, processor 4× slower | 51  | 4.7 ms       | 8.7 ms     | 60               |
+| Scene                                            | FPS | Work, middle | Work, 95 % | Draw calls, most |
+| ------------------------------------------------ | --- | ------------ | ---------- | ---------------- |
+| Walking                                          | 60  | 0.8 ms       | 1.2 ms     | 34               |
+| Crescent Strike                                  | 60  | 0.9 ms       | 1.4 ms     | 38               |
+| Walking with both auras                          | 60  | 0.8 ms       | 1.1 ms     | 38               |
+| Walking, processor 4× slower                     | 60  | 2.8 ms       | 4.3 ms     | 38               |
+| Strike, processor 4× slower                      | 60  | 3.0 ms       | 4.0 ms     | 42               |
+| Both auras, processor 4× slower                  | 59  | 2.9 ms       | 4.3 ms     | 39               |
+| Acolyte, two big skills, processor 4× slower     | 60  | 3.4 ms       | 5.1 ms     | 55               |
+| Scout, two big skills, processor 4× slower       | 60  | 3.2 ms       | 4.6 ms     | 66               |
+| Apprentice, two big skills, processor 4× slower  | 60  | 3.8 ms       | 5.9 ms     | 66               |
+| Swiftblade, two big skills, processor 4× slower  | 60  | 3.2 ms       | 5.0 ms     | 44               |
+| Twinfang, two big skills, processor 4× slower    | 59  | 3.6 ms       | 5.8 ms     | 57               |
+| Duskblade, two big skills, processor 4× slower   | 59  | 3.7 ms       | 6.3 ms     | 56               |
+| Stillfist, two big skills, processor 4× slower   | 60  | 3.6 ms       | 5.5 ms     | 48               |
+| Starsage, two big skills, processor 4× slower    | 60  | 3.6 ms       | 5.3 ms     | 68               |
+| Dawnkeeper, two big skills, processor 4× slower  | 59  | 4.2 ms       | 6.1 ms     | 56               |
+| Wellcaller, two big skills, processor 4× slower  | 60  | 3.9 ms       | 5.8 ms     | 57               |
+| Beastfriend, two big skills, processor 4× slower | 53  | 4.6 ms       | 9.3 ms     | 61               |
 
 This does not measure a real phone's graphics chip.
 
