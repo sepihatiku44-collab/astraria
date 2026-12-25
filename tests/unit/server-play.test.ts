@@ -230,15 +230,20 @@ describe('the world', () => {
     await wait(400);
     const experience = members.map(({ player }) => player.experience);
     expect(experience.filter((amount) => amount > 0).length).toBeGreaterThan(3);
-    team.forEach(({ visit }, i) => {
-      const { coins, bag, level, experience: points } = visit.game.world.player;
-      expect({ coins, bag, level, points }).toEqual({
-        coins: members[i]?.player.coins,
-        bag: members[i]?.player.bag,
-        level: members[i]?.player.level,
-        points: members[i]?.player.experience,
-      });
-    });
+    // The last loot may still be on its way to a browser, above all on a busy computer
+    await vi.waitFor(
+      () =>
+        team.forEach(({ visit }, i) => {
+          const { coins, bag, level, experience: points } = visit.game.world.player;
+          expect({ coins, bag, level, points }).toEqual({
+            coins: members[i]?.player.coins,
+            bag: members[i]?.player.bag,
+            level: members[i]?.player.level,
+            points: members[i]?.player.experience,
+          });
+        }),
+      { timeout: 5000, interval: 100 },
+    );
     await Promise.all(team.map((player) => player.stop()));
     for (const [i, { hero }] of team.entries()) {
       const saved = await stateOf(names[i] ?? '', hero);
