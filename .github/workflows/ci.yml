@@ -34,9 +34,14 @@ jobs:
       - run: npm run check
 
   browser:
-    name: Browser tests
+    name: Browser tests (${{ matrix.project }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The tests play in real time, so each size gets a computer of its own
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, iphone, iphone-upright, android, online]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -46,4 +51,4 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --project=${{ matrix.project }} --workers=1

@@ -22,19 +22,20 @@ sideways and upright, Pixel 7 sideways.
 
 ## Results
 
-| Check                                             | Result         |
-| ------------------------------------------------- | -------------- |
-| Types, lint, format, secrets, unit tests, build   | PASS           |
-| Browser tests, desktop (Chromium)                 | PASS, 15 of 15 |
-| Browser tests, three phone sizes (Chromium)       | PASS, 14 each  |
-| Reduced motion, low effects                       | PASS           |
-| Real iPhone, Safari, Firefox, a real cheap phone  | UNVERIFIED     |
-| How music and sounds sound to a person            | UNVERIFIED     |
-| Browser tests, playing together (Chromium)        | PASS, 4 of 4   |
-| Unit tests with PostgreSQL 16                     | PASS           |
-| 8 real clients and 10 simulated: nothing twice    | PASS           |
-| A real Supabase project, a server on the internet | UNVERIFIED     |
-| Slow or bad mobile connections                    | UNVERIFIED     |
+| Check                                                                           | Result         |
+| ------------------------------------------------------------------------------- | -------------- |
+| Types, lint, format, secrets, unit tests, build                                 | PASS           |
+| Browser tests, desktop (Chromium)                                               | PASS, 15 of 15 |
+| Browser tests, three phone sizes (Chromium)                                     | PASS, 14 each  |
+| Reduced motion, low effects                                                     | PASS           |
+| Real iPhone, Safari, Firefox, a real cheap phone                                | UNVERIFIED     |
+| How music and sounds sound to a person                                          | UNVERIFIED     |
+| Browser tests, playing together (Chromium)                                      | PASS, 4 of 4   |
+| Unit tests with PostgreSQL 16                                                   | PASS           |
+| 8 real clients and 10 simulated: nothing twice                                  | PASS           |
+| Real sign-in, hero and saving at Supabase and Render, on 2026-12-25, one player | PASS           |
+| Two real players on the internet at once                                        | UNVERIFIED     |
+| Slow or bad mobile connections                                                  | UNVERIFIED     |
 
 The key test is skipped on phones: they have no keys.
 

@@ -226,9 +226,20 @@ export class TestPlayer {
 
   /** Drinks Clover Tea. */
   async drink() {
-    const before = await this.hp();
-    await this.sip();
-    await expect.poll(() => this.hp()).toBeGreaterThan(before);
+    // A monster may hit in the same moment, so compare with the lowest
+    let lowest = await this.hp();
+    await expect
+      .poll(
+        async () => {
+          const hp = await this.hp();
+          if (hp > lowest) return true;
+          lowest = hp;
+          await this.sip();
+          return false;
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(true);
   }
 
   /** Reaches for the tea in a fight. It may be empty or not ready yet. */

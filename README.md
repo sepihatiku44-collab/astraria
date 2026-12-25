@@ -2,8 +2,8 @@
 
 Prototaip awal MMORPG fantasi chibi 2D/2.5D untuk pelayar web, di komputer dan telefon. Rancangan penuh
 ada dalam [GAME_DESIGN.md](GAME_DESIGN.md). Anda boleh bermain **seorang diri tanpa pelayan** (tidak
-disimpan), atau **bersama pemain lain** melalui pelayan permainan. Pelayan itu belum ada di internet: buat
-masa ini ia berjalan di komputer sendiri sahaja.
+disimpan), atau **bersama pemain lain** di <https://aetheria-online-yv4p.onrender.com>. Itu pelayan ujian
+percuma: selepas 15 minit tanpa pemain ia tidur, dan perlu kira-kira 1 minit untuk bangun.
 
 ## Pasang dan jalankan
 
@@ -84,8 +84,7 @@ Dengan pelayan permainan:
 
 Semua ini hanya rancangan dalam GAME_DESIGN.md:
 
-- Pelayan di internet. Kod akaun Supabase dan pangkalan data sudah ada dan diuji di komputer sendiri,
-  tetapi belum disambung ke projek Supabase sebenar
+- Pengesahan email dan captcha, yang perlu ada sebelum dibuka kepada umum
 - Emote, dan alat untuk moderator membaca laporan
 - Phase 3 dan seterusnya: kelas lain, gear dengan stat, crafting, drill, dungeon, party, guild, pasaran
 

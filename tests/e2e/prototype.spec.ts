@@ -178,7 +178,7 @@ test('plays both quests, from the first puff to the Clover Charm', async ({ page
   await player.walk(PELLA_TO_GARDEN.slice(0, 3));
   await player.walk([[1300, 455]]);
   await player.lean(1, 0);
-  await expect(page.locator('.toasts')).toContainText('The gate is closed');
+  await expect(page.locator('.toasts')).toContainText('The gate is closed', { timeout: 15_000 });
   await player.lean(0, 0);
   expect(await map()).toBe('sunhaven-port');
 

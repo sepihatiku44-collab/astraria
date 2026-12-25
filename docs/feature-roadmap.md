@@ -8,15 +8,15 @@ still change.
 Most of these systems need accounts, saving and a server that decides. So they come in phases, one milestone
 at a time, and each one is only called done when it is coded and tested.
 
-| Phase | What it brings                                                                    | State                   |
-| ----- | --------------------------------------------------------------------------------- | ----------------------- |
-| 1     | One hero, two maps, fighting, EXP, loot, bag, quests, without a server            | Done, see the test plan |
-| 2     | Accounts, making a hero, saving, seeing other players, local chat                 | Works on one computer   |
-| 3     | Four Callings, attributes, skill trees, gear with strength, Echoes, bosses, party | Planned                 |
-| 4     | Guilds, trade, stalls, auction, friends, post                                     | Planned                 |
-| 5     | More zones, Oaths, arena, companions, festivals, mini-games                       | Planned                 |
-| 6     | Wellspring War, keeps, Skyfields. Needs many players and load tests               | Planned, new            |
-| 7     | Renewal, Last Oath, Wayfarers, Wellsprites, relics, bonds                         | Planned, new            |
+| Phase | What it brings                                                                    | State                    |
+| ----- | --------------------------------------------------------------------------------- | ------------------------ |
+| 1     | One hero, two maps, fighting, EXP, loot, bag, quests, without a server            | Done, see the test plan  |
+| 2     | Accounts, making a hero, saving, seeing other players, local chat                 | Live for friends to test |
+| 3     | Four Callings, attributes, skill trees, gear with strength, Echoes, bosses, party | Planned                  |
+| 4     | Guilds, trade, stalls, auction, friends, post                                     | Planned                  |
+| 5     | More zones, Oaths, arena, companions, festivals, mini-games                       | Planned                  |
+| 6     | Wellspring War, keeps, Skyfields. Needs many players and load tests               | Planned, new             |
+| 7     | Renewal, Last Oath, Wayfarers, Wellsprites, relics, bonds                         | Planned, new             |
 
 Phases 1 to 5 are those of [GAME_DESIGN.md](../GAME_DESIGN.md) section 20. Phases 6 and 7 are new.
 

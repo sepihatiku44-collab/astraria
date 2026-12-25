@@ -62,7 +62,8 @@ Without `TEST_DATABASE_URL` those tests are skipped. CI always runs them.
 ## On the internet
 
 `render.yaml` describes one free service at Render that sends the page and runs the game. The tables are in
-the Supabase project "Aetheria Online". **Nobody has played there yet.**
+the Supabase project "Aetheria Online". It is live since
+2026-12-25, for testing with friends: <https://aetheria-online-yv4p.onrender.com>.
 
 1. In Supabase, SQL Editor: `alter role aetheria_server with login password '...'`, with a new password
 2. In Supabase, Authentication, Sign In / Providers, Email: turn "Confirm email" off, only while friends test.
