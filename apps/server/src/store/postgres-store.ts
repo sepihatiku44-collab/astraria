@@ -56,17 +56,17 @@ export class PostgresStore implements CharacterStore {
 
   async list(accountId: string): Promise<CharacterSummary[]> {
     const { rows } = await this.pool.query(
-      `select c.id, c.name, c.look, c.level, c.map_id, ${WORN}
+      `select c.id, c.name, c.class_id, c.look, c.level, c.map_id, ${WORN}
        from public.characters c where c.account_id = $1 order by c.created_at, c.id`,
       [accountId],
     );
-    return rows.map(({ id, name, look, level, map_id: mapId, worn }) => ({
-      ...{ id, name, level, mapId },
+    return rows.map(({ id, name, class_id: classId, look, level, map_id: mapId, worn }) => ({
+      ...{ id, name, classId, level, mapId },
       ...{ look: appearanceSchema.parse(look), worn: wornSchema.parse(worn) },
     }));
   }
 
-  async create(accountId: string, { name, look, state }: NewCharacter) {
+  async create(accountId: string, { name, classId, look, state }: NewCharacter) {
     try {
       return await this.together(async (client) => {
         // The row of the profile is locked: two requests at once cannot both be the last allowed one
@@ -82,13 +82,16 @@ export class PostgresStore implements CharacterStore {
         if (counted[0].count >= MAX_CHARACTERS) return 'full' as const;
         const { rows } = await client.query(
           `insert into public.characters
-             (account_id, name, look, level, experience, coins, hp, map_id, x, y)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id`,
-          [accountId, name, look, ...numbersOf(state)],
+             (account_id, name, class_id, look, level, experience, coins, hp, map_id, x, y)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
+          [accountId, name, classId, look, ...numbersOf(state)],
         );
         const id = String(rows[0].id);
         await saveParts(client, id, state);
-        return { id, name, look, level: state.level, mapId: state.mapId, worn: state.worn };
+        return {
+          ...{ id, name, classId, look },
+          ...{ level: state.level, mapId: state.mapId, worn: state.worn },
+        };
       });
     } catch (error) {
       if (error instanceof pg.DatabaseError && error.code === UNIQUE_VIOLATION) return 'name-taken';
@@ -106,7 +109,7 @@ export class PostgresStore implements CharacterStore {
 
   async load(accountId: string, id: string) {
     const { rows } = await this.pool.query(
-      `select c.name, c.look, c.version, c.level, c.experience, c.coins, c.hp, c.map_id, c.x, c.y,
+      `select c.name, c.class_id, c.look, c.version, c.level, c.experience, c.coins, c.hp, c.map_id, c.x, c.y,
          ${WORN},
          coalesce((select jsonb_agg(gear_id order by earned_at, gear_id)
            from public.character_gear where character_id = c.id), '[]') as earned,
@@ -126,7 +129,8 @@ export class PostgresStore implements CharacterStore {
     if (!row) return null;
     const { level, experience, coins, hp, x, y, worn, earned, bag, quests } = row;
     return {
-      ...{ id, name: String(row.name), look: appearanceSchema.parse(row.look) },
+      ...{ id, name: String(row.name), classId: String(row.class_id) },
+      look: appearanceSchema.parse(row.look),
       ...{ version: Number(row.version), muted: Boolean(row.muted) },
       blocked: z.array(z.uuid()).parse(row.blocked),
       state: characterStateSchema.parse({

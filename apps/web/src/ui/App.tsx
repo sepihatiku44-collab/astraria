@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createSettingsStore } from '../settings/settings-store';
 import { DebugPanel } from './DebugPanel';
 import { PlayPage } from './PlayPage';
+import { Practice } from './Practice';
 import { SettingsMenu } from './SettingsMenu';
 import { TitleScreen } from './TitleScreen';
 import { OnlinePages } from './online/OnlinePages';
@@ -19,7 +20,7 @@ const connect = async () => {
 };
 
 export function App() {
-  const [page, setPage] = useState<'title' | 'playing' | 'online'>('title');
+  const [page, setPage] = useState<'title' | 'practice' | 'playing' | 'online'>('title');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const debug = useHash() === '#debug';
   const { containerRef, loadState, game } = useGame(settings);
@@ -39,11 +40,21 @@ export function App() {
         <TitleScreen
           loadState={loadState}
           onOnline={serverUrl ? () => setPage('online') : null}
-          onPlay={() => {
-            game?.play();
+          onPlay={() => setPage('practice')}
+          onSettings={() => setSettingsOpen(true)}
+        />
+      )}
+      {game && page === 'practice' && (
+        <Practice
+          game={game}
+          onPlay={(classId) => {
+            game.practice(classId);
             setPage('playing');
           }}
-          onSettings={() => setSettingsOpen(true)}
+          onBack={() => {
+            game.showTitle();
+            setPage('title');
+          }}
         />
       )}
       {game && page === 'playing' && (

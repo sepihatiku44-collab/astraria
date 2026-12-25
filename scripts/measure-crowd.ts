@@ -42,7 +42,9 @@ try {
     const game = new GameServer(url, () => account.token());
     const name = `Crowd${String.fromCharCode(65 + (i % 26), 65 + Math.floor(i / 26))}`;
     const nothing = () => undefined;
-    const hero = await game.create(name, startContent.hero.look);
+    const kind = startContent.heroes[i % startContent.heroes.length];
+    if (!kind) throw new Error('There are no heroes');
+    const hero = await game.create(name, kind.id, kind.look);
     const visit = await game.enter(hero, {
       ...{ chat: nothing, notice: nothing, state: nothing, end: nothing },
     });
@@ -53,13 +55,14 @@ try {
     };
     visits.push(visit);
   }
-  // Everybody walks to and fro and swings
+  // Everybody walks to and fro, attacks, and uses their skills
   const timer = setInterval(() => {
     const now = performance.now() / 1000;
     visits.forEach(({ game }, i) => {
       const input: PlayerInput = {
         ...{ ...NO_INPUT, moveX: Math.sin(now + i), moveY: Math.cos(now * 0.7 + i) },
         attack: (steps + i * 7) % 50 === 0,
+        skillSlot: (steps + i * 7) % 90 === 45 ? 1 + (Math.floor(steps / 90) % 5) : null,
       };
       game.step(input);
       if (Math.hypot(game.nudge.x, game.nudge.y) > 4) corrections++;

@@ -8,7 +8,15 @@ export type GameEvent =
   | { type: 'attack-started'; playerId: string; skillId: string; at: Point; facing: Point }
   | { type: 'dashed'; playerId: string; at: Point; facing: Point }
   /** The moment in which an attack hits. */
-  | { type: 'attack-struck'; playerId: string; skillId: string; at: Point; facing: Point }
+  | {
+      type: 'attack-struck';
+      playerId: string;
+      skillId: string;
+      at: Point;
+      facing: Point;
+      /** Where something that stays on the ground is put. */
+      target: Point;
+    }
   | {
       type: 'monster-hit';
       playerId: string;
@@ -21,6 +29,13 @@ export type GameEvent =
       at: Point;
     }
   /** helpers = everyone who has a share in it. */
+  /** What flew has burst. Every browser sees this by itself, so no server tells it. */
+  | { type: 'shot-burst'; playerId: string; skillId: string; at: Point }
+  /** One strike of something that goes on at a place. Browsers see this by themselves too. */
+  | { type: 'field-struck'; playerId: string; skillId: string; at: Point; first: boolean }
+  /** From the user to each target in turn. */
+  | { type: 'chained'; playerId: string; skillId: string; points: Point[] }
+  | { type: 'healed'; playerId: string; amount: number; at: Point }
   | { type: 'monster-defeated'; monsterId: number; helpers: string[]; at: Point }
   | { type: 'monster-alerted'; monsterId: number; at: Point }
   /** It leaps or begins to charge. */
@@ -51,6 +66,8 @@ const PRIVATE = new Set<GameEvent['type']>([
   ...(['refused', 'experience', 'loot-taken', 'portal-closed', 'map-entered'] as const),
   ...(['quest-accepted', 'quest-progress', 'quest-ready', 'quest-completed'] as const),
 ]);
+const SEEN_ALONE = new Set<GameEvent['type']>(['shot-burst', 'field-struck']);
 /** Whether this player may be told about it. */
 export const concerns = (event: GameEvent, playerId: string) =>
-  !PRIVATE.has(event.type) || ('playerId' in event && event.playerId === playerId);
+  !SEEN_ALONE.has(event.type) &&
+  (!PRIVATE.has(event.type) || ('playerId' in event && event.playerId === playerId));

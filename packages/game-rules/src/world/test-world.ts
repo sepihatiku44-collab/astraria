@@ -39,6 +39,8 @@ const hero: ClassDefinition = {
   id: 'hero',
   name: 'Hero',
   summary: 'For tests.',
+  role: 'For tests',
+  startGear: { weapon: 'sword', body: 'coat' },
   look: { face: 'face', hair: 'hair', eyes: 'blue', skin: 'fair', hairColour: 'red' },
   radius: 8,
   moveSpeed: 100,
@@ -79,6 +81,47 @@ const hero: ClassDefinition = {
       ...{ id: 'nova', name: 'Nova', description: 'For tests.', sfxId: 'nova' },
       ...{ startupMs: 200, recoveryMs: 200, cooldownMs: 2000, reach: 90, arc: 360 },
       ...{ coefficient: 1, maxTargets: 8, knockback: 0, lunge: 0 },
+    },
+  ],
+};
+
+const shootsFar = { reach: 0, arc: 360, knockback: 0, lunge: 0, maxTargets: 1 };
+const quick = { startupMs: 100, recoveryMs: 100, cooldownMs: 1000 };
+/** Everything that works from far away. */
+const archer: ClassDefinition = {
+  ...hero,
+  ...{ id: 'archer', name: 'Archer', startGear: {} },
+  basicAttack: {
+    ...{ id: 'arrow', name: 'Arrow', description: 'For tests.', sfxId: 'poke' },
+    ...{ ...quick, cooldownMs: 0, ...shootsFar, coefficient: 0.5, light: true },
+    shot: { speed: 300, range: 200, radius: 5, count: 1, spread: 0 },
+  },
+  skills: [
+    {
+      ...{ id: 'ball', name: 'Ball', description: 'For tests.', sfxId: 'wave' },
+      ...{ ...quick, ...shootsFar, coefficient: 1, maxTargets: 8 },
+      shot: { speed: 300, range: 200, radius: 5, count: 1, spread: 0, burst: 60 },
+    },
+    {
+      ...{ id: 'trap', name: 'Trap', description: 'For tests.', sfxId: 'wave' },
+      ...{ ...quick, ...shootsFar, coefficient: 0.5, maxTargets: 8 },
+      slow: { share: 0, durationMs: 2000 },
+      field: { range: 0, radius: 40, delayMs: 100, strikes: 1, everyMs: 100, waitsMs: 5000 },
+    },
+    {
+      ...{ id: 'rain', name: 'Rain', description: 'For tests.', sfxId: 'wave' },
+      ...{ ...quick, ...shootsFar, coefficient: 0.25, maxTargets: 8 },
+      field: { range: 150, radius: 40, delayMs: 100, strikes: 4, everyMs: 200 },
+    },
+    {
+      ...{ id: 'spark', name: 'Spark', description: 'For tests.', sfxId: 'wave' },
+      ...{ ...quick, ...shootsFar, reach: 150, arc: 120, coefficient: 1, maxTargets: 3 },
+      chain: { jump: 60, keeps: 0.5 },
+    },
+    {
+      ...{ id: 'mend', name: 'Mend', description: 'For tests.', sfxId: 'cheer' },
+      ...{ ...quick, ...shootsFar, coefficient: 0, maxTargets: 0 },
+      heal: { coefficient: 1, radius: 50 },
     },
   ],
 };
@@ -137,10 +180,9 @@ export const testWorld = (change: Partial<MapDefinition> = {}, seed = 1) =>
     {
       maps: [{ ...map, ...change }, cave],
       props: [{ id: 'pole', solids: [{ x: -4, y: -4, width: 8, height: 8 }] }],
-      hero,
+      heroes: [hero, archer],
       monsters: [blob],
       gear: testGear,
-      startGear: { weapon: 'sword', body: 'coat' },
       items: [
         { ...{ id: 'gel', name: 'Gel', description: 'For tests.', kind: 'material', stack: 3 } },
         {

@@ -1,5 +1,17 @@
 // Short sounds for actions. Every function returns one channel.
-import { boom, charge, chime, crackle, layers, metal, slash, thump } from './parts.mjs';
+import {
+  boom,
+  charge,
+  chime,
+  crackle,
+  glass,
+  layers,
+  metal,
+  slash,
+  thump,
+  thunder,
+  whistle,
+} from './parts.mjs';
 import { band, fade, make, noiseSource, room, tone, whoosh } from './synth.mjs';
 
 /** Follows the timing of the skill: 300 ms of gathering, then the strike. */
@@ -103,6 +115,168 @@ export const effects = {
         [chime([81, 86, 90, 93, 98], 0.05, 1.1, 0.24), 0.5, 0.4],
       ),
       { size: 1.6, amount: 0.34 },
+    ),
+  // Acolyte
+  glimmer: () =>
+    layers(
+      0.45,
+      [chime([88, 95], 0.03, 0.3, 0.07), 0.08, 0.5],
+      [whoosh(0.18, { from: 900, to: 2600, seed: 61 }), 0.1, 0.4],
+    ),
+  'lumen-bolt': () =>
+    room(
+      layers(
+        1.3,
+        [charge(0.28, 300, 1300, 62), 0, 0.4],
+        [whoosh(0.3, { from: 600, to: 3000, seed: 63 }), 0.24, 0.8],
+        [chime([81, 85, 88, 93], 0.05, 0.7, 0.18), 0.28, 0.5],
+      ),
+      { amount: 0.3 },
+    ),
+  'mending-bloom': () =>
+    room(chime([69, 73, 76, 81, 85, 88], 0.09, 1.3, 0.34), { size: 1.5, amount: 0.42 }),
+  'thorn-garden': () =>
+    layers(
+      1.5,
+      [crackle(0.4, 0.14, 700, 64), 0.42, 1],
+      [thump(150, 60, 0.4, 0.12), 0.44, 0.9],
+      [crackle(0.3, 0.1, 1100, 65), 0.86, 0.7],
+      [chime([64, 71, 76], 0.06, 0.6, 0.16), 0.46, 0.35],
+    ),
+  'sanctuary-pulse': () =>
+    room(
+      layers(
+        2.4,
+        [chime([57, 64, 69], 0.02, 1.9, 0.6), 0.28, 0.7],
+        [chime([81, 85, 88], 0.12, 1.4, 0.3), 0.36, 0.4],
+        [whoosh(0.5, { from: 300, to: 1500, seed: 66 }), 0.1, 0.5],
+      ),
+      { size: 1.6, amount: 0.42 },
+    ),
+  /** 460 ms of gathering and 380 ms until the light is down. */
+  dawnfall: () =>
+    room(
+      layers(
+        2.6,
+        [charge(0.8, 260, 1700, 67), 0, 0.4],
+        [boom(0.9, 68), 0.83, 1],
+        [chime([74, 78, 81, 86, 90, 93], 0.05, 1.3, 0.34), 0.84, 0.6],
+        [thump(170, 40, 0.8, 0.2), 0.83, 1],
+      ),
+      { size: 1.6, amount: 0.38 },
+    ),
+  // Scout
+  bow: () =>
+    layers(
+      0.36,
+      [thump(420, 190, 0.09, 0.02), 0.14, 0.9],
+      [whoosh(0.16, { from: 1600, to: 4200, seed: 71, peak: 0.2 }), 0.15, 0.7],
+      [metal(980, 0.12, 0.025), 0.14, 0.14],
+    ),
+  'piercing-shot': () =>
+    room(
+      layers(
+        1.2,
+        [charge(0.31, 240, 1100, 72), 0, 0.45],
+        [thump(360, 90, 0.2, 0.05), 0.31, 1],
+        [whoosh(0.42, { from: 1000, to: 5200, seed: 73, peak: 0.2 }), 0.31, 1.2],
+        [whistle(0.4, 2400, 1300), 0.33, 0.25],
+      ),
+      { amount: 0.26 },
+    ),
+  'feather-fan': () =>
+    layers(
+      0.7,
+      ...[0, 1, 2, 3, 4].flatMap((n) => [
+        [thump(440 - n * 24, 190, 0.08, 0.02), 0.19 + n * 0.022, 0.6],
+        [whoosh(0.2, { from: 1400 + n * 200, to: 4300, seed: 74 + n }), 0.2 + n * 0.022, 0.4],
+      ]),
+    ),
+  'snare-trap': () =>
+    layers(
+      0.6,
+      [crackle(0.14, 0.03, 900, 80), 0.18, 0.9],
+      [metal(740, 0.24, 0.05), 0.22, 0.4],
+      [thump(210, 90, 0.14, 0.04), 0.2, 0.8],
+    ),
+  'falcon-eye': () =>
+    room(
+      layers(
+        1.5,
+        [whistle(0.34, 2700, 1700), 0.2, 0.5],
+        [whistle(0.3, 2500, 1500), 0.52, 0.32],
+        [whoosh(0.5, { from: 500, to: 2600, seed: 81 }), 0.12, 0.6],
+        [chime([71, 78, 83], 0.05, 0.9, 0.22), 0.24, 0.4],
+      ),
+      { size: 1.4, amount: 0.36 },
+    ),
+  'falcon-rain': () =>
+    room(
+      layers(
+        2.6,
+        [whistle(0.5, 2900, 1200), 0.36, 0.55],
+        ...[0, 1, 2, 3, 4].flatMap((n) => [
+          [whoosh(0.24, { from: 3800, to: 900, seed: 82 + n }), 0.72 + n * 0.24, 0.6],
+          [thump(230, 70, 0.24, 0.06), 0.84 + n * 0.24, 0.8],
+          [crackle(0.14, 0.03, 1500, 87 + n), 0.84 + n * 0.24, 0.8],
+        ]),
+      ),
+      { amount: 0.28 },
+    ),
+  // Apprentice
+  'star-dart': () =>
+    layers(
+      0.4,
+      [chime([84, 91, 96], 0.02, 0.26, 0.06), 0.12, 0.45],
+      [whoosh(0.16, { from: 1100, to: 3300, seed: 92 }), 0.14, 0.45],
+    ),
+  blink: () =>
+    layers(
+      0.5,
+      [chime([76, 88], 0.09, 0.3, 0.08), 0, 0.5],
+      [whoosh(0.16, { from: 3200, to: 700, seed: 93 }), 0, 0.7],
+      [whoosh(0.16, { from: 700, to: 3600, seed: 94 }), 0.12, 0.7],
+    ),
+  'ember-orb': () =>
+    layers(
+      1,
+      [charge(0.3, 160, 700, 95), 0, 0.5],
+      [whoosh(0.5, { from: 300, to: 1500, seed: 96 }), 0.28, 1.1],
+      [crackle(0.5, 0.16, 800, 97), 0.3, 0.7],
+    ),
+  burst: () =>
+    layers(
+      0.9,
+      [boom(0.6, 98), 0, 1],
+      [thump(200, 46, 0.5, 0.12), 0, 1],
+      [crackle(0.3, 0.07, 1300, 99), 0.02, 0.9],
+    ),
+  'arc-lightning': () =>
+    layers(1.4, [charge(0.25, 500, 2400, 100), 0, 0.35], [thunder(1.1, 101), 0.24, 1.1]),
+  'frost-ring': () =>
+    room(
+      layers(
+        1.4,
+        [whoosh(0.3, { from: 2600, to: 700, seed: 102 }), 0.06, 0.6],
+        [glass(0.7, 103), 0.26, 0.9],
+        [chime([86, 93, 98], 0.04, 0.6, 0.14), 0.27, 0.4],
+        [thump(190, 60, 0.4, 0.1), 0.26, 0.8],
+      ),
+      { amount: 0.32 },
+    ),
+  'star-veil': () => room(chime([74, 81, 86, 90, 93], 0.06, 1.1, 0.26), { size: 1.4, amount: 0.4 }),
+  /** 520 ms of asking, 620 ms of falling. */
+  'falling-star': () =>
+    room(
+      layers(
+        3,
+        [chime([62, 69, 74, 81], 0.1, 0.9, 0.26), 0.04, 0.5],
+        [whistle(0.62, 2200, 500), 0.52, 0.5],
+        [whoosh(0.6, { from: 500, to: 3200, seed: 104, peak: 0.9 }), 0.52, 0.9],
+        [boom(1.2, 105), 1.13, 1.3],
+        [thump(150, 32, 1, 0.26), 1.13, 1.3],
+      ),
+      { size: 1.7, amount: 0.34 },
     ),
   dash: () =>
     layers(

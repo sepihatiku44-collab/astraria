@@ -14,6 +14,7 @@ import { drawLayer, FOOT_X, FOOT_Y, stack } from '../assets-source/hero/rig.mjs'
 import { Picture } from '../assets-source/render/picture.mjs';
 import { material, Painter, rgb } from '../assets-source/render/paint.mjs';
 import { alert, digits, shadow, sign, talk } from '../assets-source/ui/symbols.mjs';
+import { buildCallingVfx } from '../assets-source/vfx/callings.mjs';
 import { saveAtlas } from './save-atlas.mjs';
 
 const PORTRAIT = 34;
@@ -55,7 +56,29 @@ const rest = clips.idle.pose(0);
 const portrait = (picture, colours) =>
   lay(plate(PORTRAIT, ...colours), picture, FOOT_X - PORTRAIT / 2, FOOT_Y - 65);
 
-/** The Squire in the first clothes. They hide nothing of the face, so the order is simple. */
+/** Somebody in their first clothes. ramps: colours for the hair, as in packages/content/src/looks.ts */
+function starter({ body, face, hair, hat, cape }) {
+  const at = ['s', { ...rest, expression: 'smile' }];
+  const worn = (id) => (id ? drawGear(id, ...at) : {});
+  const [lock, dye] = hair;
+  const locks = drawHair(lock, Boolean(hat), ...at);
+  return stack([
+    ...[worn(cape).back, tint(locks.back, dye), drawBody(...at), worn(body).front],
+    ...[worn(cape).front, drawFace(face, ...at), tint(locks.front, dye), worn(hat).front],
+  ]);
+}
+const HONEY = ['4e2722', '7e4530', 'b8733e', 'e3a354', 'f9d081', 'ffefb8'].map((c) => rgb(`#${c}`));
+/** The hair is drawn in one colour. The game dyes it in the same way. */
+function tint(picture, dye) {
+  if (!picture || !dye) return picture;
+  const ramp = dye.split(' ').map((c) => rgb(`#${c}`));
+  const { data } = picture;
+  for (let i = 0; i < data.length; i += 4) {
+    const n = HONEY.findIndex((c) => c.every((value, k) => value === data[i + k]));
+    if (n >= 0) data.set(ramp[n], i);
+  }
+  return picture;
+}
 function squire() {
   const at = ['s', { ...rest, expression: 'smile' }];
   const [cape, tunic] = ['sea-cape', 'squire-tunic'].map((id) => drawGear(id, ...at));
@@ -77,12 +100,15 @@ const SHOWN = {
   'dawn-mirror': ['w', rest],
   'ember-ward': ['w', rest],
   'moon-disc': ['w', rest],
+  'feather-quiver': ['n', rest],
 };
 const WEAPON = ['s', { ...rest, right: { hand: [-9, 20, 0], aim: Math.PI / 2, rise: 0.8 } }];
 const STAFF = ['s', { ...rest, right: { hand: [0, 20, 0], aim: Math.PI / 2, rise: 1.15 } }];
 const WEAPONS = {
   ...{ 'harbor-blade': WEAPON, tidebreaker: WEAPON, dawnquill: WEAPON, emberfang: WEAPON },
-  ...{ 'well-staff': STAFF, moonsickle: STAFF },
+  ...{ 'well-staff': STAFF, moonsickle: STAFF, 'lily-staff': STAFF },
+  'spark-rod': ['s', { ...rest, right: { hand: [-4, 20, 0], aim: Math.PI / 2, rise: 0.9 } }],
+  'willow-bow': ['e', { ...rest, right: { hand: [0, 24, 6], aim: 0, rise: 1.57 } }],
 };
 function gearIcon(id) {
   const { front, back } = drawLayer(null, gear[id], ...(WEAPONS[id] ?? SHOWN[id] ?? ['s', rest]));
@@ -166,7 +192,7 @@ function novaIcon() {
   return lay(plate(ICON, '#0c2c44', '#1c8c94'), painter.outline(0.4), 0, 0);
 }
 /** Three gusts, the longest in the middle. */
-function dashIcon() {
+function dashIcon(colours = ['#143c34', '#2c9470']) {
   const painter = new Painter(ICON, ICON, ICON / 2, ICON / 2);
   for (const [y, from, to] of [
     [-7, -8, 7],
@@ -195,7 +221,7 @@ function dashIcon() {
       },
     );
   }
-  return lay(plate(ICON, '#143c34', '#2c9470'), painter.outline(0.4), 0, 0);
+  return lay(plate(ICON, ...colours), painter.outline(0.4), 0, 0);
 }
 
 /** Things for the bag. They also lie on the ground, so they have no plate. */
@@ -253,8 +279,91 @@ const items = {
   }),
 };
 
+/** A picture of an effect on a plate, a part of it or all of it. */
+function effectIcon(colours, [sprite, frame], { shrink = 1, dx = 0, dy = 0 } = {}, more = []) {
+  const icon = plate(ICON, ...colours);
+  for (const [picture, x, y, s] of [[effects[sprite][0][frame], dx, dy, shrink], ...more]) {
+    const { x: bx, y: by, w, h } = picture.bounds();
+    const middle = (from, size, off) => Math.round(from + size / 2 - (ICON * s) / 2 - off * s);
+    lay(icon, picture, middle(bx, w, x), middle(by, h, y), s);
+  }
+  return icon;
+}
+const effects = buildCallingVfx();
+const [of, ROSE, LEAF, SUN] = [
+  (id, frame) => effects[id][0][frame],
+  ['#4c1838', '#b8506c'],
+  ['#0f3828', '#2c8458'],
+  ['#5c2c14', '#d8862c'],
+];
+const [NIGHT, FIRE, ICE, STORM] = [
+  ['#241248', '#6440a8'],
+  ['#3c0c18', '#a83020'],
+  ['#0c2450', '#2c78b0'],
+  ['#0c1848', '#2c50b0'],
+];
+const callingIcons = {
+  // Acolyte
+  glimmer: effectIcon(ROSE, ['shot-glimmer-14', 0]),
+  'petal-drift': effectIcon(ROSE, ['heal-light', 2], { shrink: 2 }),
+  'lumen-bolt': effectIcon(ROSE, ['shot-lumen-bolt-14', 0], { shrink: 2 }),
+  'mending-bloom': effectIcon(['#143c34', '#3c9450'], ['bloom-lotus', 6], { shrink: 5 }),
+  'thorn-garden': effectIcon(LEAF, ['thorn-roses', 5], { shrink: 3 }),
+  'sanctuary-pulse': effectIcon(SUN, ['sanctuary-ground', 0], { shrink: 6 }),
+  dawnfall: effectIcon(SUN, ['dawn-pillar', 3], { shrink: 6 }),
+  // Scout
+  'quick-shot': effectIcon(LEAF, ['shot-quick-shot-14', 0]),
+  quickstep: dashIcon(['#3c3410', '#a89030']),
+  'piercing-shot': effectIcon(['#0c2c44', '#1c8c94'], ['shot-piercing-shot-14', 0], { shrink: 2 }),
+  'feather-fan': effectIcon(SUN, ['shot-feather-fan-12', 0], {}, [
+    [of('shot-feather-fan-14', 0), 5, 2, 1],
+    [of('shot-feather-fan-10', 0), -5, 2, 1],
+  ]),
+  'snare-trap': effectIcon(LEAF, ['hold-vines', 0], { shrink: 1 }),
+  'falcon-eye': effectIcon(['#0c2c44', '#1c8c94'], ['falcon-up', 2], { shrink: 5 }),
+  'falcon-rain': effectIcon(STORM, ['falcon-dive', 1], { shrink: 5 }),
+  // Apprentice
+  'star-dart': effectIcon(NIGHT, ['shot-star-dart-14', 0]),
+  'blink-step': effectIcon(NIGHT, ['star-ring', 4], { shrink: 7 }),
+  'ember-orb': effectIcon(FIRE, ['shot-ember-orb-14', 0], { shrink: 2 }),
+  'arc-lightning': effectIcon(STORM, ['arc-impact', 2], { shrink: 3 }),
+  'frost-ring': effectIcon(ICE, ['frost-crystals-0', 4], { shrink: 2 }),
+  'star-veil': effectIcon(NIGHT, ['aura-star-veil-front', 0], { shrink: 3 }),
+  'falling-star': effectIcon(FIRE, ['star-fall', 0], { shrink: 5 }),
+};
+
 const pictures = [
   ['portrait-squire', portrait(squire(), ['#1c3f5c', '#5cc8c0'])],
+  [
+    'portrait-acolyte',
+    portrait(
+      starter({
+        ...{ body: 'lily-habit', face: 'face-gentle' },
+        hair: ['flowing', '5e2348 903a68 c65c88 ea88aa fbb6cc ffe4ec'],
+      }),
+      ['#6c2c4c', '#f0a0b4'],
+    ),
+  ],
+  [
+    'portrait-scout',
+    portrait(
+      starter({
+        ...{ body: 'fern-jerkin', face: 'face-lively' },
+        hair: ['ponytail', '2e1618 4c2622 733c2c 9c5c3c c48758 eabb8a'],
+      }),
+      ['#1c4c34', '#8cd078'],
+    ),
+  ],
+  [
+    'portrait-apprentice',
+    portrait(
+      starter({
+        ...{ body: 'dusk-coat', face: 'face-bold', hat: 'stargazer-hat' },
+        hair: ['bob', '382858 563f86 7a60b2 a088d6 c6b4f0 ebe2ff'],
+      }),
+      ['#2c1c5c', '#9c80e0'],
+    ),
+  ],
   ['portrait-harbor-guide', portrait(drawPella('s', clips.talk.pose(1)), ['#5c3060', '#f0a08c'])],
   ['icon-crescent-strike', skillIcon],
   [
@@ -273,6 +382,7 @@ const pictures = [
   ['icon-lumen-nova', novaIcon()],
   ['icon-gale-step', dashIcon()],
   ['icon-sword-swing', swingIcon()],
+  ...Object.entries(callingIcons).map(([id, picture]) => [`icon-${id}`, picture]),
   ['icon-talk', talk()],
   ['quest-new', sign('new')],
   ['quest-ready', sign('ready')],

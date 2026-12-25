@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { gearSlotSchema } from './gear';
+import { wornGearSchema } from './gear';
 import { contentIdSchema } from './ids';
 
 /** What a player chooses for their hero. It never changes how strong they are. */
@@ -33,7 +33,7 @@ export const characterStateSchema = z.strictObject({
   mapId: contentIdSchema,
   x: z.number().min(0),
   y: z.number().min(0),
-  worn: z.partialRecord(gearSlotSchema, contentIdSchema),
+  worn: wornGearSchema,
   earned: z.array(contentIdSchema),
   bag: z.array(z.strictObject({ itemId: contentIdSchema, count: z.int().min(1) })),
   quests: z.record(
@@ -47,6 +47,7 @@ export type CharacterState = z.infer<typeof characterStateSchema>;
 export const characterSummarySchema = z.strictObject({
   id: z.uuid(),
   name: characterNameSchema,
+  classId: contentIdSchema,
   look: appearanceSchema,
   level: z.int().min(1),
   mapId: contentIdSchema,

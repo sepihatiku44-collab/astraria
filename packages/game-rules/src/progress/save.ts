@@ -54,10 +54,10 @@ export function fromState(
 
 /** Puts somebody who came back on their map. */
 export function wakeUp(zone: Zone, player: Player) {
-  const { map, obstacles, hero } = zone;
+  const { map, obstacles } = zone;
   const { maxHp } = heroStats(zone, player);
   player.hp = Math.min(maxHp, player.hp);
-  const lost = isBlocked(obstacles, player.position, hero.radius);
+  const lost = isBlocked(obstacles, player.position, player.hero.radius);
   if (player.hp <= 0) player.hp = maxHp;
   else if (!lost) return;
   player.position = { ...map.spawn };

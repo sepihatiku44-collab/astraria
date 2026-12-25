@@ -191,6 +191,78 @@ export const clips = {
       expression: i < 2 ? 'blink' : i < 5 ? 'shout' : 'happy',
     }),
   },
+  // Two frames until the string is at the cheek. The arrow leaves in frame 2
+  shoot: {
+    count: 6,
+    frameRate: 12,
+    pose: (i) => ({
+      right: {
+        hand: [
+          [6, 28, 11],
+          [4, 32, 14],
+          [4, 32.5, 14],
+          [4, 32, 13.5],
+          [6, 29, 11],
+          [9, 24, 6],
+        ][i],
+        aim: 0,
+        rise: [1.5, 1.57, 1.57, 1.6, 1.5, 1.35][i],
+      },
+      left: {
+        hand: [
+          [0, 29, 9],
+          [-5, 34, -1.5],
+          [-9, 33, -5],
+          [-10, 31, -5],
+          [-10, 26, -1],
+          [-11, 22, 1],
+        ][i],
+      },
+      string: [0.35, 1, 0, 0, 0, 0][i],
+      arrow: i < 2,
+      stride: [-2, -4, -4, -4, -3, -1][i],
+      twist: [0.2, 0.45, 0.35, 0.3, 0.2, 0.05][i],
+      lean: [0, -0.6, -1, -0.7, -0.3, 0][i],
+      bob: [-0.6, -1, -0.8, -0.8, -0.5, -0.3][i],
+      wind: [0.2, 0.2, 0.9, 0.7, 0.4, 0.2][i],
+      expression: i < 4 ? 'fierce' : 'smile',
+    }),
+  },
+  // Two frames of gathering above the shoulder, then everything goes forward
+  cast: {
+    count: 6,
+    frameRate: 12,
+    pose: (i) => ({
+      right: {
+        hand: [
+          [12, 28, -2],
+          [13, 33, -4],
+          [6, 32, 14],
+          [5, 32, 14.5],
+          [7, 29, 11],
+          [10, 23, 5],
+        ][i],
+        aim: [0.4, 0.2, 0, 0, 0.1, 0.4][i],
+        rise: [1.4, 1.75, 0.75, 0.7, 0.95, 1.2][i],
+      },
+      left: {
+        hand: [
+          [-8, 27, 9],
+          [-6, 30, 12],
+          [-13, 28, -2],
+          [-13, 28, -3],
+          [-12, 25, -1],
+          [-11, 22, 1],
+        ][i],
+      },
+      stride: [-2, -4, 6, 6, 4, 1][i],
+      twist: [0.3, 0.45, -0.3, -0.35, -0.2, 0][i],
+      lean: [-0.5, -0.9, 1.6, 1.6, 0.9, 0.2][i],
+      bob: [-0.4, 0.6, -1.4, -1.5, -0.9, -0.3][i],
+      wind: [0.3, 0.4, 1.2, 1, 0.5, 0.2][i],
+      expression: i < 2 ? 'blink' : i < 4 ? 'shout' : 'smile',
+    }),
+  },
   // Gathers, jumps, and drives the blade into the ground in frame 5
   nova: {
     count: 9,

@@ -143,9 +143,9 @@ export function OnlinePages({ game, connect, onBack, ...menus }: Props) {
     return <SignIn account={account} onSignedIn={() => void loadHeroes(online)} onBack={back} />;
 
   if (creating || !selected) {
-    const create = async (name: string, look: Appearance) => {
+    const create = async (name: string, classId: string, look: Appearance) => {
       try {
-        const hero = await server.create(name, look);
+        const hero = await server.create(name, classId, look);
         setHeroes([...(heroes ?? []), hero]);
         setSelectedId(hero.id);
         setCreating(false);

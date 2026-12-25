@@ -1,5 +1,5 @@
 import { startContent } from '@aetheria/content';
-import { newPlayer, toState } from '@aetheria/game-rules';
+import { heroOf, newPlayer, toState } from '@aetheria/game-rules';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import pg from 'pg';
@@ -8,9 +8,13 @@ import { MemoryStore } from './memory-store';
 import { PostgresStore } from './postgres-store';
 import { StaleSave, type CharacterStore, type NewCharacter } from './store';
 
-const { look } = startContent.hero;
-const start = toState(newPlayer(startContent, { id: '', name: 'A', look }), 'larkspur-crossing');
-const hero = (name: string): NewCharacter => ({ name, look, state: start });
+const classId = 'scout';
+const look = heroOf(startContent, classId).look;
+const start = toState(
+  newPlayer(startContent, { id: '', name: 'A', classId, look }),
+  'larkspur-crossing',
+);
+const hero = (name: string): NewCharacter => ({ name, classId, look, state: start });
 const later: NewCharacter['state'] = {
   ...{ ...start, level: 3, experience: 12, coins: 340, hp: 71, x: 420, y: 333 },
   worn: { ...start.worn, head: 'tide-helm' },
@@ -37,11 +41,18 @@ function contract(make: () => { store: CharacterStore; account: () => Promise<st
     const me = await account();
     const { id } = await create(me, 'Keeper');
     const first = await store.load(me, id);
-    expect(first).toMatchObject({ name: 'Keeper', look, state: start, version: 1, blocked: [] });
+    expect(first).toMatchObject({
+      name: 'Keeper',
+      classId,
+      look,
+      state: start,
+      version: 1,
+      blocked: [],
+    });
     expect(await store.save(id, 1, later)).toBe(2);
     expect((await store.load(me, id))?.state).toEqual(later);
     expect(await store.list(me)).toEqual([
-      { id, name: 'Keeper', look, level: 3, mapId: later.mapId, worn: later.worn },
+      { id, name: 'Keeper', classId, look, level: 3, mapId: later.mapId, worn: later.worn },
     ]);
     const empty = { ...later, bag: [], worn: {}, quests: {} };
     await store.save(id, 2, empty);

@@ -1,4 +1,5 @@
 import { directionOf, type Point } from '@aetheria/game-rules';
+import { CallingEffects } from './calling-effects';
 import { DEPTH, standingDepth } from './depth';
 import type { Effects } from './vfx/effects';
 import { moteFrom, type MoteShape } from './vfx/motes';
@@ -80,9 +81,14 @@ const AURA_MOTES: Record<string, readonly string[]> = {
   bulwark: ['mote-storm'],
   'dawn-rally': GOLD,
   'clover-tea': ['mote-leaf'],
+  'falcon-eye': ['mote-leaf', 'mote-lumen'],
+  'star-veil': GOLD,
 };
 /** Hits that stop the pictures for longer and burst brighter. */
-const HEAVY = new Set(['crescent-strike', 'shield-bash', 'lumen-nova']);
+const HEAVY = new Set([
+  ...['crescent-strike', 'shield-bash', 'lumen-nova', 'lumen-bolt', 'dawnfall'],
+  ...['piercing-shot', 'ember-orb', 'arc-lightning', 'falling-star'],
+]);
 export const isHeavy = (skillId: string) => HEAVY.has(skillId);
 
 interface Waiting {
@@ -96,12 +102,20 @@ interface Waiting {
  */
 export class AttackEffects {
   private waiting: Waiting[] = [];
+  /** The other Callings. This class itself has what everybody shares, and the Squire. */
+  readonly callings: CallingEffects;
 
   constructor(
     private readonly effects: Effects,
     private readonly comfort: () => Comfort,
     private readonly shake: (ms: number, pixels: number) => void,
-  ) {}
+  ) {
+    this.callings = new CallingEffects({
+      ...{ effects, comfort, shake },
+      after: (ms, run) => this.after(ms, run),
+      group: (...order) => this.group(...order),
+    });
+  }
 
   clear() {
     this.waiting = [];
@@ -120,6 +134,7 @@ export class AttackEffects {
 
   /** anchor follows the hero. */
   started(skillId: string, anchor: Point, startupMs: number) {
+    if (this.callings.started(skillId, anchor, startupMs)) return;
     if (skillId === 'bulwark') {
       for (let ms = 0; ms < startupMs - 40; ms += 40)
         this.after(ms, () =>
@@ -169,7 +184,8 @@ export class AttackEffects {
     this.effects.sprites.cutShort(anchor);
   }
 
-  dashed({ x, y }: Point, facing: Point) {
+  dashed(dashId: string, { x, y }: Point, facing: Point) {
+    if (this.callings.dashed(dashId, { x, y }, facing)) return;
     const angle = Math.atan2(facing.y, facing.x);
     const { sprites } = this.effects;
     sprites.play({ spriteId: 'dash-ring', x, y, depth: DEPTH.groundLight });
@@ -187,7 +203,9 @@ export class AttackEffects {
     this.group(DUST, 5, x, y);
   }
 
-  struck(skillId: string, { x, y }: Point, facing: Point) {
+  /** target: where something that stays on the ground is put. */
+  struck(skillId: string, { x, y }: Point, facing: Point, target: Point) {
+    if (this.callings.struck(skillId, { x, y }, facing, target)) return;
     if (skillId === 'bulwark') return this.guardRaised(x, y);
     if (skillId === 'shield-bash') return this.bashed(x, y, facing);
     if (skillId === 'dawn-rally') return this.rallied(x, y);
@@ -336,7 +354,9 @@ export class AttackEffects {
     const { sprites, numbers } = this.effects;
     const strong = isHeavy(skillId);
     const depth = DEPTH.effect;
-    if (strong) {
+    if (this.callings.hit(skillId, { x, y })) {
+      // It has a light of its own
+    } else if (strong) {
       sprites.play({ spriteId: 'hit-pillar', x, y: y + 2, depth });
       sprites.play({ spriteId: 'hit-burst', x, y: y - 10, depth, alpha: 0.75 });
     } else sprites.play({ spriteId: 'hit-spark', x, y: y - 10, depth });

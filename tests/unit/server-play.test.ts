@@ -1,5 +1,5 @@
 import { startContent } from '@aetheria/content';
-import { NO_INPUT, type PlayerInput } from '@aetheria/game-rules';
+import { heroOf, NO_INPUT, type PlayerInput } from '@aetheria/game-rules';
 import { ROOM_NAME, type CharacterSummary, type ChatLine } from '@aetheria/shared';
 import { matchMaker } from '@colyseus/core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,7 @@ import {
   type Visit,
 } from '../../apps/web/src/network/game-server';
 
-const { look } = startContent.hero;
+const look = heroOf(startContent, 'squire').look;
 const store = new MemoryStore();
 let server: RunningServer;
 beforeAll(async () => {
@@ -73,8 +73,17 @@ const stateOf = async (name: string, hero: CharacterSummary) =>
 describe('characters', () => {
   it('are made, listed and deleted by their own account only', async () => {
     const [aina, bakar] = [await signIn('aina'), await signIn('bakar')];
-    const hero = await aina.create('Aina', { ...look, hair: 'hair-bob', skin: 'umber' });
-    expect(hero).toMatchObject({ name: 'Aina', level: 1, look: { skin: 'umber' } });
+    const hero = await aina.create('Aina', 'apprentice', {
+      ...look,
+      hair: 'hair-bob',
+      skin: 'umber',
+    });
+    expect(hero).toMatchObject({
+      name: 'Aina',
+      classId: 'apprentice',
+      level: 1,
+      look: { skin: 'umber' },
+    });
     expect(await aina.characters()).toEqual([hero]);
     expect(await bakar.characters()).toEqual([]);
     const code = (promise: Promise<unknown>) =>
@@ -82,13 +91,16 @@ describe('characters', () => {
         () => 'ok',
         (error: unknown) => (error instanceof ServerProblem ? error.code : error),
       );
-    expect(await code(bakar.create('AINA', look))).toBe('name-taken');
-    expect(await code(bakar.create('Adm1n', look))).toBe('bad-name');
-    expect(await code(bakar.create('Bakar', { ...look, hair: 'hair-crown' }))).toBe('bad-look');
+    expect(await code(bakar.create('AINA', 'squire', look))).toBe('name-taken');
+    expect(await code(bakar.create('Adm1n', 'squire', look))).toBe('bad-name');
+    expect(await code(bakar.create('Bakar', 'squire', { ...look, hair: 'hair-crown' }))).toBe(
+      'bad-look',
+    );
+    expect(await code(bakar.create('Bakar', 'emperor', look))).toBe('bad-class');
     expect(await code(bakar.remove(hero.id))).toBe('no-character');
     expect(await code(bakar.enter(hero, {} as never))).toBe('no-character');
-    for (const name of ['Two', 'Three']) await aina.create(`Aina${name}`, look);
-    expect(await code(aina.create('AinaFour', look))).toBe('full');
+    for (const name of ['Two', 'Three']) await aina.create(`Aina${name}`, 'scout', look);
+    expect(await code(aina.create('AinaFour', 'squire', look))).toBe('full');
     await aina.remove(hero.id);
     expect(await aina.characters()).toHaveLength(2);
   });
@@ -99,7 +111,10 @@ describe('characters', () => {
       const stranger = new GameServer(url, async () => token);
       await expect(stranger.characters()).rejects.toMatchObject({ code: 'signed-out' });
       await expect(
-        stranger.enter({ id: developmentAccount('x'), name: 'X', look }, {} as never),
+        stranger.enter(
+          { id: developmentAccount('x'), name: 'X', classId: 'squire', look },
+          {} as never,
+        ),
       ).rejects.toMatchObject({ code: 'signed-out' });
     }
   });
@@ -108,8 +123,8 @@ describe('characters', () => {
 describe('the world', () => {
   it('two players see each other move and talk, and progress is kept', async () => {
     const [ca, cb] = [await signIn('citra'), await signIn('dan')];
-    const citra = await play(ca, await ca.create('Citra', look));
-    const dan = await play(cb, await cb.create('Dan', { ...look, hairColour: 'sky' }));
+    const citra = await play(ca, await ca.create('Citra', 'squire', look));
+    const dan = await play(cb, await cb.create('Dan', 'acolyte', { ...look, hairColour: 'sky' }));
     citra.input = { ...NO_INPUT, moveX: 1 };
     await wait(500);
     const seen = dan.visit.game.others.find(({ name }) => name === 'Citra');
@@ -136,7 +151,7 @@ describe('the world', () => {
 
   it('a second browser takes over, with everything', async () => {
     const game = await signIn('elena');
-    const hero = await game.create('Elena', look);
+    const hero = await game.create('Elena', 'squire', look);
     const first = await play(game, hero);
     const member = server.visits.realm.members.get(hero.id);
     if (!member) throw new Error('Not in the realm');
@@ -154,7 +169,7 @@ describe('the world', () => {
 
   it('a lost connection comes back to the same hero', async () => {
     const game = await signIn('farid');
-    const hero = await game.create('Farid', look);
+    const hero = await game.create('Farid', 'squire', look);
     const farid = await play(game, hero);
     const member = server.visits.realm.members.get(hero.id);
     farid.input = { ...NO_INPUT, moveX: 1 };
@@ -182,7 +197,7 @@ describe('the world', () => {
     const team = await Promise.all(
       names.map(async (name) => {
         const game = await signIn(name);
-        return play(game, await game.create(name, look));
+        return play(game, await game.create(name, 'squire', look));
       }),
     );
     const { realm } = server.visits;

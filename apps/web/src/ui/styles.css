@@ -1212,6 +1212,39 @@ button.link {
   box-shadow: inset 0 0 0 2px #1d1b3a;
 }
 
+.callings .choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.callings p {
+  margin: 8px 0 6px;
+}
+.create .callings button.item {
+  padding: 4px 8px 6px 6px;
+}
+.kit {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.kit .picture {
+  flex: none;
+}
+.kit b,
+.kit small {
+  display: block;
+}
+.kit small {
+  font-size: 13px;
+}
+
 .chat {
   position: absolute;
   bottom: calc(var(--safe-bottom) + 190px);

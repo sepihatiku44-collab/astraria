@@ -18,11 +18,13 @@ const pick = (page: Page, group: string, option: string) =>
     .getByRole('radiogroup', { name: group, exact: true })
     .getByRole('radio', { name: option, exact: true })
     .click();
-async function create(page: Page, name: string, look: Record<string, string>) {
+async function create(page: Page, name: string, look: Record<string, string>, calling = '') {
+  if (calling) await page.getByRole('radio', { name: calling }).click();
   for (const [group, option] of Object.entries(look)) await pick(page, group, option);
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('radio', { name })).toBeChecked();
+  await expect(page.getByRole('radio', { name })).toContainText(calling || 'Squire');
 }
 async function enter(page: Page) {
   await page.getByRole('button', { name: 'Enter the world' }).click();
@@ -45,12 +47,15 @@ test('two players see each other walk, talk, leave and come back', async ({ page
     signIn(page, aina).then(() =>
       create(page, aina, { Hair: 'Flowing', 'Hair colour': 'Sky', Skin: 'Umber' }),
     ),
-    signIn(friend, bakar).then(() => create(friend, bakar, { Hair: 'Spiky', Eyes: 'Rose' })),
+    signIn(friend, bakar).then(() =>
+      create(friend, bakar, { Hair: 'Spiky', Eyes: 'Rose' }, 'Apprentice'),
+    ),
   ]);
   await Promise.all([enter(page), enter(friend)]);
   await expect.poll(() => other(page, bakar)).not.toBeNull();
   await expect.poll(() => other(friend, aina)).not.toBeNull();
   await expect.poll(() => read(page, 'layers')).toContain('hair-flowing');
+  await expect.poll(() => read(friend, 'layers')).toContain('spark-rod');
 
   const before = Number(await other(friend, aina));
   await page.keyboard.down('KeyD');

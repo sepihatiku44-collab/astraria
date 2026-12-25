@@ -1,4 +1,4 @@
-import type { GearDefinition, GearSet, GearSlot, WornGear } from '@aetheria/shared';
+import type { GearDefinition, GearSet, GearSlot } from '@aetheria/shared';
 
 const item = (
   id: string,
@@ -43,6 +43,14 @@ export const gear: readonly GearDefinition[] = [
   item('tide-greaves', 'boots', 'Tidewarden Greaves', 'For standing where others are washed away.'),
   item('sea-cape', 'accessory-1', 'Sea Cape', 'Short enough to climb a mast.'),
   item('tidewarden-cloak', 'accessory-1', 'Tidewarden Cloak', 'Long, heavy, and proud of it.'),
+  item('lily-staff', 'weapon', 'Lily Staff', 'The bud opens when somebody nearby gets well.'),
+  item('lily-habit', 'body', 'Lily Habit', 'Washed in well water, dried in the sun.'),
+  item('willow-bow', 'weapon', 'Willow Bow', 'It bends, but it does not weep.'),
+  item('feather-quiver', 'offhand', 'Feather Quiver', 'Every arrow has flown before, as a bird.'),
+  item('fern-jerkin', 'body', 'Fern Jerkin', 'Stand still, and moths sit down on it.'),
+  item('spark-rod', 'weapon', 'Spark Rod', 'Point the star away from curtains.'),
+  item('pocket-grimoire', 'offhand', 'Pocket Grimoire', 'Half spells, half shopping lists.'),
+  item('dusk-coat', 'body', 'Dusk Coat', 'Some of its buttons are real stars.'),
   item('dawnquill', 'weapon', 'Dawnfeather Quill', 'It writes only one word: morning.'),
   item('dawn-mirror', 'offhand', 'Dawnfeather Mirror', 'It shows the sun, even at night.'),
   item('dawn-diadem', 'head', 'Dawnfeather Diadem', 'The wings beat when you laugh.', {
@@ -110,13 +118,3 @@ export const gearSets: readonly GearSet[] = [
     ],
   },
 ];
-
-/** What a new Squire wears. */
-export const startGear: WornGear = {
-  weapon: 'harbor-blade',
-  offhand: 'sun-buckler',
-  body: 'squire-tunic',
-  gloves: 'travel-gloves',
-  boots: 'travel-boots',
-  'accessory-1': 'sea-cape',
-};

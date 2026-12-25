@@ -37,6 +37,7 @@ export interface PlayerCard {
   id: string;
   name: string;
   look: Appearance;
+  classId: string;
   level: number;
   worn: WornGear;
 }
@@ -46,8 +47,8 @@ export interface SelfFrame extends Pick<
   'position' | 'facing' | 'walking' | 'hp' | 'dash' | 'cooldowns' | 'safeMs' | 'hurtMs'
 > {
   defeatedMs: number | null;
-  attack: { skillId: string; ageMs: number; struck: boolean } | null;
-  waiting: { skillId: string; leftMs: number } | null;
+  attack: { skillId: string; ageMs: number; struck: boolean; aim: Point | null } | null;
+  waiting: { skillId: string; leftMs: number; aim: Point | null } | null;
   buffs: { id: string; leftMs: number }[];
 }
 /** What the own hero has gained. */
@@ -91,36 +92,42 @@ const STATES: readonly MonsterState[] = [
 ];
 const DOING = { rest: 0, walk: 1, attack: 2, dash: 3, defeated: 4 } as const;
 
+/** Whatever has no end yet lasts until the next frame says something else. */
+const UNTIL_TOLD = 60_000;
+
 const tenth = (value: number) => Math.round(value * 10) / 10;
 const angleOf = ({ x, y }: Point) => Math.round(Math.atan2(y, x) * 100) / 100;
 const wayOf = (angle: number): Point => ({ x: Math.cos(angle), y: Math.sin(angle) });
 
 export const frameOfMonster = (monster: Monster): MonsterFrame => {
-  const { id, position, facing, state, hp, goal, strikeFrom, stunMs, stateMs } = monster;
+  const { id, position, facing, state, hp, goal, strikeFrom, stunMs, stateMs, slow } = monster;
   // Where it goes matters only to those who are warned
   const aims = state === 'windup' || state === 'strike';
   const [to, from] = aims ? [goal, strikeFrom] : [position, position];
   return [
     ...[id, tenth(position.x), tenth(position.y), angleOf(facing), STATES.indexOf(state), hp],
     ...[tenth(to.x), tenth(to.y), tenth(from.x), tenth(from.y)],
-    ...[state === 'stunned' ? Math.round(stunMs) : 0, Math.round(stateMs)],
+    ...[state === 'stunned' ? Math.round(stunMs) : 0, slow ? (slow.share === 0 ? 2 : 1) : 0],
+    Math.round(stateMs),
   ];
 };
 
 /** Puts a frame into a monster of the same map. ageMs = how long ago the frame was true. */
 export function applyMonsterFrame(monster: Monster, frame: MonsterFrame, ageMs = 0) {
   const [, x = 0, y = 0, angle = 0, state = 0, hp = 0] = frame;
-  const [toX = 0, toY = 0, fromX = 0, fromY = 0, stunMs = 0, stateMs = 0] = frame.slice(6);
+  const [toX = 0, toY = 0, fromX = 0, fromY = 0, stunMs = 0, slow = 0, stateMs = 0] =
+    frame.slice(6);
   Object.assign(monster, {
     ...{ position: { x, y }, facing: wayOf(angle), state: STATES[state] ?? 'idle', hp },
     ...{ goal: { x: toX, y: toY }, strikeFrom: { x: fromX, y: fromY } },
     ...{ stunMs, stateMs: stateMs + ageMs },
+    slow: slow === 0 ? null : { share: slow === 2 ? 0 : 0.5, leftMs: UNTIL_TOLD },
   });
 }
 
-const attacksOf = ({ hero }: Pick<WorldContent, 'hero'>) => [hero.basicAttack, ...hero.skills];
+const attacksOf = ({ hero }: Player) => [hero.basicAttack, ...hero.skills];
 
-export function frameOfPlayer(content: WorldContent, player: Player): PlayerFrame {
+export function frameOfPlayer(player: Player): PlayerFrame {
   const { attack, dash, defeatedMs, walking, position, facing } = player;
   const [doing, ageMs] =
     defeatedMs !== null
@@ -132,15 +139,13 @@ export function frameOfPlayer(content: WorldContent, player: Player): PlayerFram
           : [walking ? DOING.walk : DOING.rest, 0];
   return [
     ...([player.id, tenth(position.x), tenth(position.y), angleOf(facing), doing] as const),
-    attack ? attacksOf(content).findIndex(({ id }) => id === attack.skill.id) : 0,
+    attack ? attacksOf(player).findIndex(({ id }) => id === attack.skill.id) : 0,
     ...([Math.ceil(player.hp), Number(player.hurtMs > 0), Number(player.safeMs > 0)] as const),
     player.buffs.map(({ id }) => id),
     Math.round(ageMs),
   ];
 }
 
-/** Whatever has no end yet lasts until the next frame says something else. */
-const UNTIL_TOLD = 60_000;
 /** So long the picture of a hit stays. */
 const HURT_SHOWN_MS = 260;
 
@@ -153,12 +158,14 @@ export function applyPlayerFrame(
   const [, x, y, angle, doing, skill, hp, hurt, safe, buffs, began] = frame;
   const age = began + ageMs;
   const facing = wayOf(angle);
-  const definition = attacksOf(content)[skill];
+  const definition = attacksOf(player)[skill];
   Object.assign(player, {
     ...{ position: { x, y }, facing, hp, walking: doing === DOING.walk },
     dash: doing === DOING.dash ? { ageMs: age, way: facing } : null,
     attack:
-      doing === DOING.attack && definition ? { skill: definition, ageMs: age, struck: true } : null,
+      doing === DOING.attack && definition
+        ? { skill: definition, ageMs: age, struck: true, aim: null }
+        : null,
     defeatedMs: doing === DOING.defeated ? age : null,
     hurtMs: hurt ? HURT_SHOWN_MS : 0,
     safeMs: safe ? UNTIL_TOLD : 0,
@@ -166,15 +173,15 @@ export function applyPlayerFrame(
   });
 }
 
-function buffOf({ hero, items }: WorldContent, id: string, leftMs: number): ActiveBuff | null {
+function buffOf({ heroes, items }: WorldContent, id: string, leftMs: number): ActiveBuff | null {
   const definition =
-    hero.skills.find((skill) => skill.id === id)?.buff ??
+    heroes.flatMap(({ skills }) => skills).find((skill) => skill.id === id)?.buff ??
     items.find((item) => item.id === id)?.use?.buff;
   return definition ? { id, definition, leftMs } : null;
 }
 
-export const cardOf = ({ id, name, look, level, worn }: Player): PlayerCard => ({
-  ...{ id, name, look, level, worn },
+export const cardOf = ({ id, name, look, hero, level, worn }: Player): PlayerCard => ({
+  ...{ id, name, look, classId: hero.id, level, worn },
 });
 
 export const bookOf = (player: Player): Book => {
@@ -189,15 +196,22 @@ export function frameOfSelf(player: Player): SelfFrame {
   return {
     ...{ position, facing, walking, hp, dash, safeMs, hurtMs, defeatedMs },
     cooldowns: Object.fromEntries(Object.entries(cooldowns).filter(([, left]) => left > 0)),
-    attack: attack && { skillId: attack.skill.id, ageMs: attack.ageMs, struck: attack.struck },
-    waiting: waiting && { skillId: waiting.skill.id, leftMs: waiting.leftMs },
+    attack: attack && {
+      skillId: attack.skill.id,
+      ageMs: attack.ageMs,
+      struck: attack.struck,
+      aim: attack.aim,
+    },
+    waiting: waiting && {
+      ...{ skillId: waiting.skill.id, leftMs: waiting.leftMs, aim: waiting.aim },
+    },
     buffs: buffs.map(({ id, leftMs }) => ({ id, leftMs })),
   };
 }
 
 export function applySelfFrame(content: WorldContent, player: Player, frame: SelfFrame) {
   const skillOf = (id: string): SkillDefinition | undefined =>
-    attacksOf(content).find((skill) => skill.id === id);
+    attacksOf(player).find((skill) => skill.id === id);
   const { attack, waiting, buffs, dash } = frame;
   const attacks = attack && skillOf(attack.skillId);
   const waits = waiting && skillOf(waiting.skillId);
@@ -206,8 +220,10 @@ export function applySelfFrame(content: WorldContent, player: Player, frame: Sel
     facing: { ...frame.facing },
     cooldowns: { ...frame.cooldowns },
     dash: dash && { ageMs: dash.ageMs, way: { ...dash.way } },
-    attack: attacks ? { skill: attacks, ageMs: attack.ageMs, struck: attack.struck } : null,
-    waiting: waits ? { skill: waits, leftMs: waiting.leftMs } : null,
+    attack: attacks
+      ? { skill: attacks, ageMs: attack.ageMs, struck: attack.struck, aim: attack.aim }
+      : null,
+    waiting: waits ? { skill: waits, leftMs: waiting.leftMs, aim: waiting.aim } : null,
     buffs: buffs.flatMap(({ id, leftMs }) => buffOf(content, id, leftMs) ?? []),
   });
 }
@@ -237,7 +253,7 @@ export const zoneMessage = (
     ...{ mapId: zone.map.id, step, ack },
     ...{ you: frameOfSelf(player), book: bookOf(player) },
     cards: others.map(cardOf),
-    players: others.map((other) => frameOfPlayer(zone.content, other)),
+    players: others.map((other) => frameOfPlayer(other)),
     monsters: zone.monsters.map(frameOfMonster),
     drops: zone.drops.filter(({ ownerId }) => ownerId === player.id).map(frameOfDrop),
   };

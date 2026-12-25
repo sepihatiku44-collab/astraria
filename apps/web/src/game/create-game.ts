@@ -14,9 +14,11 @@ export type { GameSource, MirrorClip };
 /** The only way React talks to the game. No Phaser types leave this folder. */
 export interface GameHandle {
   /** Goes into the world of a server, or into a new one on this device. */
-  play(source?: GameSource): void;
+  play(source: GameSource): void;
+  /** A new game on this device. Nothing of it is kept. */
+  practice(classId: string): void;
   /** A hero in front of the camera, who is made or chosen. worn: null = the first clothes. */
-  showHero(look: Appearance, worn: WornGear | null): void;
+  showHero(classId: string, look: Appearance, worn: WornGear | null): void;
   /** What somebody said, over their head. */
   say(playerId: string, text: string): void;
   /** The player has read what someone said. agreed = accepts the quest, or takes the reward. */
@@ -110,7 +112,8 @@ export function createGame(parent: HTMLElement, options: GameOptions): GameHandl
 
   return {
     play: (source) => scene.play(source),
-    showHero: (look, worn) => scene.showHero(look, worn),
+    practice: (classId) => scene.practice(classId),
+    showHero: (classId, look, worn) => scene.showHero(classId, look, worn),
     say: (playerId, text) => scene.say(playerId, text),
     endDialogue: (agreed) => scene.endDialogue(agreed),
     showTitle: () => scene.showTitle(),

@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { StaleSave, type CharacterStore, type PlayerReport, type SavedCharacter } from './store';
 
 type Row = Omit<SavedCharacter, 'blocked' | 'muted'> & { accountId: string };
-const summary = ({ id, name, look, state }: Row): CharacterSummary => ({
-  ...{ id, name, look, level: state.level, mapId: state.mapId, worn: state.worn },
+const summary = ({ id, name, classId, look, state }: Row): CharacterSummary => ({
+  ...{ id, name, classId, look, level: state.level, mapId: state.mapId, worn: state.worn },
 });
 
 /** For development and tests: everything is gone when the server stops. */
@@ -39,9 +39,9 @@ export class MemoryStore implements CharacterStore {
   async load(accountId: string, id: string) {
     const row = this.rows.get(id);
     if (row?.accountId !== accountId) return null;
-    const { name, look, state, version } = structuredClone(row);
+    const { name, classId, look, state, version } = structuredClone(row);
     const blocked = [...(this.blocks.get(accountId) ?? [])];
-    return { id, name, look, state, version, blocked, muted: false };
+    return { id, name, classId, look, state, version, blocked, muted: false };
   }
 
   async save(id: string, version: number, state: CharacterState) {

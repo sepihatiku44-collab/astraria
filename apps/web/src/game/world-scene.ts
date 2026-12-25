@@ -6,10 +6,13 @@ import {
   directionOf,
   directionTo,
   feetOf,
+  findAim,
+  heroOf,
   npcInReach,
   questOf,
   STEPS_PER_SECOND,
   type GameEvent,
+  type Identity,
   type Player,
   type Point,
 } from '@aetheria/game-rules';
@@ -19,6 +22,7 @@ import type { AudioEngine } from '../audio/audio-engine';
 import type { SettingsStore } from '../settings/settings-store';
 import { ActorView, type Mood } from './actor-view';
 import { AttackEffects, isHeavy } from './attack-effects';
+import { AttackViews } from './attack-views';
 import { NO_GAME_INPUT, type Controls, type GameInput } from './controls';
 import { DEPTH } from './depth';
 import { FigureTextures } from './figure-textures';
@@ -62,7 +66,7 @@ const BUFF_FADES_MS = 1800;
 /** An aura lets a small light rise this often. */
 const SHIMMER_MS = 200;
 /** What the hero can show in the mirror of the wardrobe, and how fast attacks play there. */
-export const MIRROR_CLIPS = ['idle', 'walk', 'swing', 'crescent', 'nova'] as const;
+export const MIRROR_CLIPS = ['idle', 'walk', 'swing', 'crescent', 'nova', 'cast', 'shoot'] as const;
 export type MirrorClip = (typeof MIRROR_CLIPS)[number];
 const MIRROR_FRAME_MS = 95;
 /** The camera goes this much closer to the mirror, and holds the hero at this part of the screen. */
@@ -105,7 +109,8 @@ const MAP_FADE_MS = 380;
 
 const aura = (id: string, strength: number) => ({ id, strength });
 
-const newGame = () => new LocalGame(Math.floor(Math.random() * 2 ** 31));
+const newGame = (identity?: Identity) =>
+  new LocalGame(Math.floor(Math.random() * 2 ** 31), identity);
 
 /** Another player on the same map. */
 interface Friend {
@@ -151,6 +156,7 @@ export class WorldScene extends Phaser.Scene {
   private attacks!: AttackEffects;
   /** What others do shakes and dims nothing here. */
   private otherAttacks!: AttackEffects;
+  private attackViews!: AttackViews;
   private figures!: FigureTextures;
   private readonly friends = new Map<string, Friend>();
   private ownPlate: NamePlate | null = null;
@@ -202,6 +208,7 @@ export class WorldScene extends Phaser.Scene {
       () => ({ flashes: false, shake: false, reducedMotion: true }),
       () => undefined,
     );
+    this.attackViews = new AttackViews(this);
     this.signs = new FightSigns(this);
     this.figures = new FigureTextures(this);
     this.heroView = new HeroView(this, this.world.player.look, this.figures);
@@ -244,21 +251,25 @@ export class WorldScene extends Phaser.Scene {
     return this.mode === 'playing' && !this.paused && !this.mirror && this.dialogue === null;
   }
 
-  /** Without a source it is a new game on this device. */
-  play(source: GameSource = newGame()) {
+  play(source: GameSource) {
     this.restart('playing', source);
+  }
+  practice(classId: string) {
+    const { id, name, look } = heroOf(this.world.content, classId);
+    this.play(newGame({ id: 'me', name, look, classId: id }));
   }
   showTitle() {
     this.restart('title', newGame());
   }
 
   /** A hero who is made or chosen stands in front of the camera. worn: null = the first clothes. */
-  showHero(look: Appearance, worn: WornGear | null) {
+  showHero(classId: string, look: Appearance, worn: WornGear | null) {
     if (this.mode !== 'mirror') {
       this.restart('mirror', newGame());
       this.mirror = { turn: DIRECTIONS.indexOf('s'), clip: 'idle', ms: 0 };
     }
-    Object.assign(this.world.player, { look, worn: worn ?? this.world.content.startGear });
+    const hero = heroOf(this.world.content, classId);
+    Object.assign(this.world.player, { hero, look, worn: worn ?? hero.startGear });
     this.heroView?.setLook(look);
   }
 
@@ -287,6 +298,7 @@ export class WorldScene extends Phaser.Scene {
     this.setPaused(false);
     this.heroView?.ghosts.clear();
     this.effects.clear();
+    this.attackViews.clear();
     this.attacks.clear();
     this.otherAttacks.clear();
     this.options.controls.releaseAll();
@@ -407,6 +419,7 @@ export class WorldScene extends Phaser.Scene {
     });
     this.toasts = this.toasts.filter((toast) => (toast.leftMs -= deltaMs) > 0);
     this.attacks.update(deltaMs);
+    this.attackViews.update(deltaMs, this.options.settings.get().reducedMotion);
     this.otherAttacks.update(deltaMs);
     this.effects.update(deltaMs);
     this.draw(between, deltaMs);
@@ -419,7 +432,13 @@ export class WorldScene extends Phaser.Scene {
     const input = this.options.controls.take();
     if (!this.canControl()) return NO_GAME_INPUT;
     const quick = input.quickItem ? (quickItemOf(this.world)?.id ?? null) : null;
-    return { ...input, useItem: input.useItem ?? quick };
+    const { player } = this.world;
+    const { basicAttack, skills } = player.hero;
+    const skill = input.skillSlot === null ? null : skills[input.skillSlot - 1];
+    const wanted = skill ?? (input.attack ? basicAttack : null);
+    const wish = { x: input.moveX, y: input.moveY };
+    const aim = wanted && findAim(this.world, player, wanted, wish);
+    return { ...input, useItem: input.useItem ?? quick, aim };
   }
 
   private quality(): VfxQuality {
@@ -495,31 +514,47 @@ export class WorldScene extends Phaser.Scene {
   private react(event: GameEvent) {
     const { world } = this;
     const own = !('playerId' in event) || event.playerId === world.player.id;
+    const hero =
+      ('playerId' in event && world.players.find(({ id }) => id === event.playerId)?.hero) ||
+      world.player.hero;
     const attacks = own ? this.attacks : this.otherAttacks;
     const anchor = own
       ? this.heroAnchor
       : (this.friends.get(event.playerId)?.anchor ?? { ...this.heroAnchor });
     switch (event.type) {
       case 'attack-started': {
-        const skill = [world.hero.basicAttack, ...world.hero.skills].find(
-          ({ id }) => id === event.skillId,
-        );
+        const skill = [hero.basicAttack, ...hero.skills].find(({ id }) => id === event.skillId);
         if (!skill) return;
         attacks.started(skill.id, anchor, skill.startupMs);
         const swings = ['slash-1', 'slash-2', 'slash-3'];
         const swing = swings[Math.floor(Math.random() * swings.length)] ?? 'slash-1';
-        this.playAt(skill.id === world.hero.basicAttack.id ? swing : skill.sfxId, event.at);
+        this.playAt(skill.sfxId === 'slash-1' ? swing : skill.sfxId, event.at);
         return;
       }
       case 'dashed':
         // The attacks of all others are in one list, so only the own one can be broken off
         if (own) attacks.brokenOff(anchor);
-        attacks.dashed(event.at, event.facing);
+        attacks.dashed(hero.dash.id, event.at, event.facing);
         if (own) this.ghostMs = GHOST_EVERY_MS;
-        this.playAt(world.hero.dash.sfxId, event.at);
+        this.playAt(hero.dash.sfxId, event.at);
         return;
       case 'attack-struck':
-        attacks.struck(event.skillId, event.at, event.facing);
+        attacks.struck(event.skillId, event.at, event.facing, event.target);
+        return;
+      case 'shot-burst':
+        attacks.callings.burst(event.skillId, event.at);
+        this.playAt('burst', event.at);
+        return;
+      case 'field-struck': {
+        const field = hero.skills.find(({ id }) => id === event.skillId)?.field;
+        attacks.callings.fieldStruck(event.skillId, event.at, event.first, field?.radius ?? 0);
+        return;
+      }
+      case 'chained':
+        this.attackViews.lightning(event.points);
+        return;
+      case 'healed':
+        attacks.callings.healed(event.at, own ? event.amount : null);
         return;
       case 'monster-hit': {
         const strong = isHeavy(event.skillId);
@@ -624,6 +659,7 @@ export class WorldScene extends Phaser.Scene {
     const { map, player } = this.world;
     this.attacks.clear();
     this.otherAttacks.clear();
+    this.attackViews.clear();
     this.effects.clear();
     this.heroView.ghosts.clear();
     this.showMap();
@@ -678,6 +714,13 @@ export class WorldScene extends Phaser.Scene {
     }
     this.drawFriends(mix, deltaMs);
     this.ownPlate?.show(hero.x, hero.y, deltaMs, !this.mirror);
+    const { effectOpacity } = this.options.settings.get();
+    this.attackViews.draw(
+      world,
+      this.timeMs,
+      (between * 1000) / STEPS_PER_SECOND,
+      effectOpacity / 100,
+    );
     this.signs.draw(world, this.timeMs);
     this.drops.draw(world.drops, this.timeMs, this.options.settings.get().reducedMotion);
     this.drawPeople(hero, deltaMs);
@@ -870,7 +913,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Shows what the rules see: solids, feet and the arc of an attack. */
   private drawDebug() {
-    const { obstacles, player, monsters, hero } = this.world;
+    const { obstacles, player, monsters } = this.world;
     const lines = this.debugLines.clear();
     lines.lineStyle(1, 0xff40a0, 0.6);
     for (const box of new Set(obstacles.byTile.flat())) {
@@ -878,7 +921,7 @@ export class WorldScene extends Phaser.Scene {
     }
     lines.lineStyle(1, 0x40ff90, 1);
     const bodies = [
-      feetOf(player.position, hero.radius),
+      feetOf(player.position, player.hero.radius),
       ...monsters.map(({ position, definition }) => feetOf(position, definition.radius)),
     ];
     for (const { x, y, width, height } of bodies) lines.strokeRect(x, y, width, height);

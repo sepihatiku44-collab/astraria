@@ -1,10 +1,11 @@
 import { LOOKS, startContent } from '@aetheria/content';
+import { heroOf } from '@aetheria/game-rules';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { decodePng } from '../../assets-source/render/picture.mjs';
 import { dye, dyeKey } from '../../apps/web/src/game/dyes';
 
-const { look } = startContent.hero;
+const look = heroOf(startContent, 'squire').look;
 const pixelsOf = (file: string) =>
   new Uint8ClampedArray(
     decodePng(

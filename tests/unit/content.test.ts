@@ -22,12 +22,14 @@ import {
   propDefinitionSchema,
   questDefinitionSchema,
   rigDefinitionSchema,
+  type ClassDefinition,
   type MapDefinition,
 } from '@aetheria/shared';
 import {
   createWorld,
   DIRECTIONS,
   enterMap,
+  heroOf,
   isBlocked,
   layersOf,
   npcInReach,
@@ -37,7 +39,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { clips as drawnClips } from '../../assets-source/hero/clips.mjs';
 
-const { maps, hero, monsters, items, quests, levels } = startContent;
+const { maps, heroes, monsters, items, quests, levels } = startContent;
+const hero = heroOf(startContent, 'squire');
+const attacksOf = (one: ClassDefinition) => [one.basicAttack, one.dash, ...one.skills];
 const pictures = new Map(
   assetManifests.flatMap(({ sprites }) => sprites.map((sprite) => [sprite.id, sprite] as const)),
 );
@@ -48,7 +52,7 @@ it('all content is valid', () => {
   items.forEach((item) => itemDefinitionSchema.parse(item));
   quests.forEach((quest) => questDefinitionSchema.parse(quest));
   levelCurveSchema.parse(levels);
-  classDefinitionSchema.parse(hero);
+  heroes.forEach((one) => classDefinitionSchema.parse(one));
   monsters.forEach((monster) => monsterDefinitionSchema.parse(monster));
   npcs.forEach((npc) => npcDefinitionSchema.parse(npc));
   props.forEach((prop) => propDefinitionSchema.parse(prop));
@@ -58,12 +62,16 @@ it('all content is valid', () => {
 });
 
 describe('gear', () => {
-  const { startGear } = startContent;
-
-  it('the first clothes exist and are in their own slots', () => {
-    for (const [slot, id] of Object.entries(startGear)) {
-      expect(gear.find((item) => item.id === id)?.slot, id).toBe(slot);
+  it('every Calling has five skills, a look and clothes that exist, and names of its own', () => {
+    expect(heroes.map(({ id }) => id)).toEqual(['squire', 'acolyte', 'scout', 'apprentice']);
+    for (const one of heroes) {
+      expect(one.skills, one.id).toHaveLength(5);
+      expect(isKnownLook(one.look), one.id).toBe(true);
+      for (const [slot, id] of Object.entries(one.startGear))
+        expect(gear.find((item) => item.id === id)?.slot, id).toBe(slot);
     }
+    const ids = heroes.flatMap((one) => attacksOf(one).map(({ id }) => id));
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('the rig has the clips that were drawn', () => {
@@ -83,7 +91,7 @@ describe('gear', () => {
       expect(manifest?.layers, item.id).toContain(`${item.id}-front`);
       expect(pictures.has(`gear-${item.id}`), item.id).toBe(true);
     }
-    for (const look of [startGear, { head: 'tide-helm' }]) {
+    for (const look of [hero.startGear, { head: 'tide-helm' }]) {
       const figure = layersOf(heroRig, hero.look, look, gear).filter(({ gearId }) => !gearId);
       const { face, hair } = hero.look;
       // Short hair has nothing behind the body
@@ -113,7 +121,7 @@ describe('gear', () => {
       expect(new Set(slots).size).toBe(set.pieces.length);
     }
     const buffs = [
-      ...hero.skills.filter(({ buff }) => buff),
+      ...heroes.flatMap(({ skills }) => skills.filter(({ buff }) => buff)),
       ...items.filter(({ use }) => use?.buff),
     ];
     for (const { id } of [...gearSets, ...buffs]) {
@@ -241,24 +249,28 @@ describe('the pictures', () => {
       ...props.map(({ id }) => `prop-${id}`),
       ...['item-coin', ...items.map(({ id }) => `item-${id}`)],
       ...items.filter(({ use }) => use).map(({ id }) => `icon-${id}`),
-      ...[hero, ...npcs].map(({ id }) => `portrait-${id}`),
-      ...[hero.basicAttack, hero.dash, ...hero.skills].map(({ id }) => `icon-${id}`),
+      ...[...heroes, ...npcs].map(({ id }) => `portrait-${id}`),
+      ...heroes.flatMap(attacksOf).map(({ id }) => `icon-${id}`),
     ];
     for (const id of wanted) expect(pictures.has(id), id).toBe(true);
   });
 
   it('every effect that the game asks for exists', () => {
-    const code = readFileSync(
-      new URL('../../apps/web/src/game/attack-effects.ts', import.meta.url),
-      'utf8',
-    );
+    const code = ['attack-effects', 'calling-effects', 'attack-views']
+      .map((name) => new URL(`../../apps/web/src/game/${name}.ts`, import.meta.url))
+      .map((url) => readFileSync(url, 'utf8'))
+      .join('\n');
     const asked = [
-      ...[...code.matchAll(/spriteId: '([a-z-]+)'/g)].map(([, id]) => id ?? ''),
+      ...[...code.matchAll(/(?:spriteId|sigil|ring): '([a-z-]+)'/g)].map(([, id]) => id ?? ''),
       ...[...code.matchAll(/'(mote-[a-z]+)'/g)].map(([, id]) => id ?? ''),
       ...[...code.matchAll(/`([a-z-]+-)\$\{direction\}`/g)].map(([, id]) => `${id}s`),
     ];
     expect(asked.length).toBeGreaterThan(20);
     for (const id of asked) expect(pictures.has(id), id).toBe(true);
+    const flying = heroes.flatMap((one) => [one.basicAttack, ...one.skills]);
+    for (const { id } of flying.filter(({ shot }) => shot))
+      for (let turn = 0; turn < 16; turn++)
+        expect(pictures.has(`shot-${id}-${turn}`), `${id} ${turn}`).toBe(true);
   });
 
   it('every frame is in its atlas, and nothing is called final yet', () => {

@@ -27,7 +27,9 @@ it('every skill and every sound that the game asks for exists', () => {
   const { maps, items } = startContent;
   asked.push(...maps.map(({ ambienceId }) => ambienceId));
   asked.push(...items.flatMap(({ use }) => use?.sfxId ?? []));
-  const skills = startContent.hero.skills.map(({ sfxId }) => sfxId);
+  const skills = startContent.heroes.flatMap((hero) =>
+    [hero.basicAttack, hero.dash, ...hero.skills].map(({ sfxId }) => sfxId),
+  );
   for (const id of [...asked, ...loops, ...skills]) expect(ids).toContain(id);
 });
 

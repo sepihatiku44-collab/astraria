@@ -7,6 +7,9 @@ import {
   createWorld,
   createZone,
   dropOfFrame,
+  heroOf,
+  launch,
+  stepAttacks,
   stepPlayer,
   STEPS_PER_SECOND,
   type GameEvent,
@@ -215,7 +218,12 @@ export class OnlineGame implements GameSource {
     for (const { level, worn, ...identity } of cards) {
       let other = world.players.find(({ id }) => id === identity.id);
       if (!other) {
-        other = createPlayer(identity, world.hero, world.map.spawn, worn);
+        other = createPlayer(
+          identity,
+          heroOf(world.content, identity.classId),
+          world.map.spawn,
+          worn,
+        );
         world.players.push(other);
       }
       Object.assign(other, { level, worn });
@@ -248,7 +256,7 @@ export class OnlineGame implements GameSource {
 
   /** Only the own movement and attacks. Whom they hit is up to the server. */
   private guess(input: PlayerInput) {
-    stepPlayer(this.world, this.world.player, input, STEP_MS);
+    return stepPlayer(this.world, this.world.player, input, STEP_MS);
   }
 
   step(input: PlayerInput) {
@@ -261,10 +269,12 @@ export class OnlineGame implements GameSource {
     nudge.y *= NUDGE_LEFT;
     this.clock++;
     this.showOthers();
+    stepAttacks(world, STEP_MS, false);
     for (const drop of world.drops) drop.ageMs += STEP_MS;
     this.events = this.events.filter(({ step, event }) => {
       if (step > this.clock) return true;
       world.events.push(event);
+      this.launchOfOther(event);
       return false;
     });
   }
@@ -279,13 +289,16 @@ export class OnlineGame implements GameSource {
       ...{ moveX: short(input.moveX), moveY: short(input.moveY) },
       ...{ useItem: null, respawn: false },
     };
+    const { x, y } = own.aim ?? { x: 0, y: 0 };
     const buttons = (own.attack ? BUTTONS.attack : 0) | (own.dash ? BUTTONS.dash : 0);
-    this.outgoing.push([own.moveX, own.moveY, buttons, own.skillSlot ?? 0]);
+    this.outgoing.push([own.moveX, own.moveY, buttons, own.skillSlot ?? 0, x, y]);
     this.seq++;
     if (this.outgoing.length >= STEPS_PER_TICK) this.flush();
     if (this.pending.length >= MOST_PENDING) return;
     this.pending.push({ seq: this.seq, input: own });
-    this.guess(own);
+    const done = this.guess(own);
+    // Only a picture of it: the server has its own, and says whom it hits
+    if (done) launch(world, world.player.id, done);
     world.events = world.events.filter(({ type }) => OWN_NOW.has(type) || type === 'refused');
   }
 
@@ -299,6 +312,15 @@ export class OnlineGame implements GameSource {
     this.outgoing = [];
     this.use = null;
     this.respawn = false;
+  }
+
+  /** What others shoot flies here by itself. */
+  private launchOfOther(event: GameEvent) {
+    if (event.type !== 'attack-struck') return;
+    const { basicAttack, skills } =
+      this.world.players.find(({ id }) => id === event.playerId)?.hero ?? {};
+    const skill = [basicAttack, ...(skills ?? [])].find((one) => one?.id === event.skillId);
+    if (skill) launch(this.world, event.playerId, { ...event, skill });
   }
 
   private showOthers() {

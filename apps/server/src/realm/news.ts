@@ -45,7 +45,7 @@ export class News {
     if (cards.length > 0) message.cards = cards;
 
     const players = others
-      .map((other) => frameOfPlayer(zone.content, other))
+      .map((other) => frameOfPlayer(other))
       .filter((frame) => isNewFrame(this.players, frame[0], frame));
     if (players.length > 0) message.players = players;
 

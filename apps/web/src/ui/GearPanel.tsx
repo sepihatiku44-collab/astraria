@@ -28,6 +28,8 @@ const CLIPS: [MirrorClip, string][] = [
   ['walk', 'Walk'],
   ['swing', 'Attack'],
   ['crescent', 'Skill'],
+  ['cast', 'Cast'],
+  ['shoot', 'Shoot'],
   ['nova', 'Jump'],
 ];
 

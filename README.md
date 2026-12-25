@@ -57,17 +57,21 @@ Semua kekunci komputer boleh ditukar dalam Settings.
 
 - Skrin tajuk, tetapan (bunyi, gambar, kekunci), menu berhenti
 - Satu bandar kecil, Sunhaven Port, dengan laut, jeti, pokok dan Lumen Well
-- Squire: berjalan 8 arah, perlanggaran, kamera yang mengikut
-- Satu serangan biasa, dan dash yang membatalkan serangan sendiri dan tidak boleh dipukul semasa bergerak
-- Lima skill, semuanya dengan VFX dan bunyi: Crescent Strike (gelombang), Shield Bash (stun 1.6 saat),
-  Bulwark (kurang 40% damage), Dawn Rally (pukul 35% lebih kuat) dan Lumen Nova (letupan keliling)
+- Empat Calling (kelas), setiap satu dengan lima skill, serangan biasa, dash, pakaian, VFX dan bunyi sendiri:
+  - **Squire**, pedang dan perisai: Crescent Strike, Shield Bash, Bulwark, Dawn Rally, Lumen Nova
+  - **Acolyte**, cahaya dan penyembuh: Lumen Bolt, Mending Bloom, Thorn Garden, Sanctuary Pulse, Dawnfall
+  - **Scout**, pemanah pantas: Piercing Shot, Feather Fan, Snare Trap, Falcon Eye, Falcon Rain
+  - **Apprentice**, ahli sihir: Ember Orb, Arc Lightning, Frost Ring, Star Veil, Falling Star
+- Serangan jauh mencari sasaran terdekat sendiri, dan mengikut arah yang ditekan
+- Berjalan 8 arah, perlanggaran, kamera yang mengikut
+- Dash membatalkan serangan sendiri dan tidak boleh dipukul semasa bergerak
 - Padang pertama, Clovermeadow, di sebalik pagar timur: kincir angin, tasik, batu lama
 - Dua raksasa. Puddle Puff memberi amaran bulatan lalu melompat. Mossback Boar memberi amaran lorong
   merah lalu merempuh lurus
 - Dua quest daripada Pella. Yang pertama membuka pagar, yang kedua memberi Clover Charm
 - HP, tewas dan bangun semula (kemajuan kekal), EXP dan level sehingga 15
 - Syiling dan barang yang jatuh daripada raksasa, beg 20 petak, Clover Tea yang memulihkan HP
-- Gear berlapis: 9 slot, 37 barang yang boleh dicuba dan satu yang mesti diperoleh. Ia mengubah **rupa sahaja**, belum mengubah kekuatan
+- Gear berlapis: 9 slot, 45 barang yang boleh dicuba dan satu yang mesti diperoleh. Ia mengubah **rupa sahaja**, belum mengubah kekuatan
 - Empat set dengan aura sendiri: Tidewarden, Dawnfeather, Emberwyrm dan Moonwhisper
 - Komputer, telefon landscape dan telefon menegak
 
@@ -86,7 +90,7 @@ Semua ini hanya rancangan dalam GAME_DESIGN.md:
 
 - Pengesahan email dan captcha, yang perlu ada sebelum dibuka kepada umum
 - Emote, dan alat untuk moderator membaca laporan
-- Phase 3 dan seterusnya: kelas lain, gear dengan stat, crafting, drill, dungeon, party, guild, pasaran
+- Phase 3 dan seterusnya: sembilan lagi watak, skill tree, gear dengan stat, crafting, drill, dungeon, party, guild, pasaran
 
 Semua gambar dan bunyi asli dan dibuat oleh kod projek ini, tetapi ditanda "placeholder", bukan seni akhir.
 

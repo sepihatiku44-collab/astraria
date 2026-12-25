@@ -3,8 +3,11 @@
 import { body } from './figure.mjs';
 import {
   dawnRaiment,
+  duskCoat,
   emberScale,
+  fernJerkin,
   lanternRobe,
+  lilyHabit,
   moonGown,
   squireTunic,
   tidewardenPlate,
@@ -38,13 +41,18 @@ import {
   dawnquill,
   emberfang,
   emberWard,
+  featherQuiver,
   harborBlade,
+  lilyStaff,
   moonDisc,
   moonsickle,
+  pocketGrimoire,
+  sparkRod,
   sunBuckler,
   tidebreaker,
   tideShield,
   wellStaff,
+  willowBow,
 } from './gear/held.mjs';
 import { cloverCharm } from './gear/charms.mjs';
 import { face, faces, hairOf, hairs } from './looks.mjs';
@@ -60,6 +68,10 @@ export const gear = {
   ...{ 'sea-cape': seaCape, 'tidewarden-cloak': tidewardenCloak },
   'lantern-robe': lanternRobe,
   'clover-charm': cloverCharm,
+  // What each Calling begins with
+  ...{ 'lily-staff': lilyStaff, 'lily-habit': lilyHabit },
+  ...{ 'willow-bow': willowBow, 'feather-quiver': featherQuiver, 'fern-jerkin': fernJerkin },
+  ...{ 'spark-rod': sparkRod, 'pocket-grimoire': pocketGrimoire, 'dusk-coat': duskCoat },
   // Dawnfeather
   ...{ dawnquill, 'dawn-mirror': dawnMirror, 'dawn-diadem': dawnDiadem },
   ...{ 'dawn-raiment': dawnRaiment, 'dawn-gloves': dawnGloves, 'dawn-boots': dawnBoots },

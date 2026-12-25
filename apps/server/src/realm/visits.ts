@@ -97,8 +97,12 @@ export class Visits {
       }
       const character = await this.store.load(accountId, characterId);
       if (!character) return false;
-      const { name, look, state, version, blocked, muted } = character;
-      const { player, mapId } = fromState(startContent, { id: characterId, name, look }, state);
+      const { name, classId, look, state, version, blocked, muted } = character;
+      const { player, mapId } = fromState(
+        startContent,
+        { id: characterId, name, classId, look },
+        state,
+      );
       const member = this.realm.join({ accountId, player, mapId, blocked, muted, send });
       this.visits.set(key, {
         ...{ accountId, characterId, member, version, close },

@@ -34,6 +34,16 @@ says whose event it is. `createWorld` and `stepWorld` are the same for a single 
   a step up the screen counts more than a step to the side.
 - Nobody hits by pictures. Attacks have a reach and an arc in `packages/content`.
 
+### Attacks from far away
+
+`world/attacks.ts` has what is not a swing. A skill in `packages/content` says which it is: `shot` flies (and may
+`burst`), `field` strikes a place several times or waits there as a trap, `chain` jumps from monster to monster,
+`heal` helps every hero near. `slow` with a share of 0 holds a monster where it is.
+
+The browser picks a target with `findAim`, because a thumb cannot point exactly, and sends only the way to it. The
+rules cut it to the range of the skill. Online, both sides let the same shots fly with `stepAttacks`, but only on the
+server do they hurt anybody.
+
 ## Progress, loot and quests
 
 `packages/game-rules/src/progress` holds what a hero gains. The browser can only ask: "I accept", "I take the

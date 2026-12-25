@@ -40,6 +40,7 @@ export const gearSetSchema = z.strictObject({
 export type GearSet = z.infer<typeof gearSetSchema>;
 
 /** What someone wears: an ID for each slot that is not empty. */
+export const wornGearSchema = z.partialRecord(gearSlotSchema, contentIdSchema);
 export type WornGear = Readonly<Partial<Record<GearSlot, string>>>;
 
 const layerSchema = z.string().regex(/^[a-z]+(-[a-z0-9]+)*$/);

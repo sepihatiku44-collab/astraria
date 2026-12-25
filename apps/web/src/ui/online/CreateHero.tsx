@@ -1,4 +1,4 @@
-import { LOOKS, startContent } from '@aetheria/content';
+import { LOOKS } from '@aetheria/content';
 import {
   APPEARANCE_PARTS,
   characterNameSchema,
@@ -7,12 +7,13 @@ import {
 } from '@aetheria/shared';
 import { useState, type MouseEvent } from 'react';
 import type { GameHandle } from '../../game/create-game';
+import { CallingChoice, firstCalling } from '../CallingChoice';
 import { HeroStage } from './HeroStage';
 
 interface Props {
   game: GameHandle;
   /** Returns what is wrong, in words, or null. */
-  onCreate(name: string, look: Appearance): Promise<string | null>;
+  onCreate(name: string, classId: string, look: Appearance): Promise<string | null>;
   onBack(): void;
 }
 
@@ -26,7 +27,10 @@ const PART_NAMES: Record<AppearancePart, string> = {
 const oneOf = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 
 export function CreateHero({ game, onCreate, onBack }: Props) {
-  const [look, setLook] = useState<Appearance>(startContent.hero.look);
+  const [calling, setCalling] = useState(firstCalling);
+  const [chosen, setLook] = useState<Appearance | null>(null);
+  // Until somebody chooses, each Calling shows its own hero
+  const look = chosen ?? calling.look;
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,7 +43,7 @@ export function CreateHero({ game, onCreate, onBack }: Props) {
       return;
     }
     setBusy(true);
-    setError(await onCreate(checked.data, look));
+    setError(await onCreate(checked.data, calling.id, look));
     setBusy(false);
   };
   const surprise = () => {
@@ -49,7 +53,7 @@ export function CreateHero({ game, onCreate, onBack }: Props) {
 
   return (
     <HeroStage
-      {...{ game, look, worn: null, title: 'New hero' }}
+      {...{ game, look, classId: calling.id, worn: null, title: 'New hero' }}
       action={
         <button type="button" className="quiet" onClick={onBack}>
           Back
@@ -82,6 +86,7 @@ export function CreateHero({ game, onCreate, onBack }: Props) {
         <p id="name-error" role="status" className="warning">
           {error}
         </p>
+        <CallingChoice chosen={calling} onChoose={setCalling} />
         {(Object.keys(PART_NAMES) as AppearancePart[]).map((part) => (
           <fieldset key={part}>
             <legend>{PART_NAMES[part]}</legend>

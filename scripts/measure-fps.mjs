@@ -70,9 +70,14 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem('aetheria-settings', JSON.stringify({ effects: 'high' }));
   });
-  await page.goto(`http://localhost:${PORT}/`);
-  await page.getByRole('button', { name: 'Play' }).click();
-  await page.locator('.vitals').waitFor();
+  const start = async (calling) => {
+    await page.goto(`http://localhost:${PORT}/`);
+    await page.getByRole('button', { name: 'Play' }).click();
+    await page.getByRole('radio', { name: calling }).click();
+    await page.getByRole('button', { name: `Start as ${calling}` }).click();
+    await page.locator('.vitals').waitFor();
+  };
+  await start('Squire');
   const session = await context.newCDPSession(page);
   const measure = async (name, milliseconds) => {
     await page.evaluate(() => (window.watch.frames.length = 0));
@@ -99,6 +104,19 @@ try {
     await measure(`walking with both auras${speed}`, 2000);
     await page.keyboard.up(back);
     await page.waitForTimeout(rate === 1 ? 16_000 : 0); // Both skills cool down
+  }
+  // The slow speed stays on: the biggest skills of the others, one after the other
+  for (const [calling, ...keys] of [
+    ['Acolyte', '4', '5'],
+    ['Scout', '4', '5'],
+    ['Apprentice', '3', '5'],
+  ]) {
+    await start(calling);
+    await page.waitForTimeout(500);
+    await page.keyboard.press(keys[0]);
+    await page.waitForTimeout(700);
+    await page.keyboard.press(keys[1]);
+    await measure(`${calling}, two big skills, processor ${SLOWER.at(-1)}× slower`, 2200);
   }
   await browser.close();
   console.table(table);

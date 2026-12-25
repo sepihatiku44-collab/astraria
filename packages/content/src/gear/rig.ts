@@ -53,6 +53,8 @@ export const heroRig: RigDefinition = {
     dash: { frames: 3, frameRate: null },
     hurt: { frames: 1, frameRate: null },
     defeated: { frames: 4, frameRate: null },
+    shoot: { frames: 6, frameRate: null },
+    cast: { frames: 6, frameRate: null },
   },
   pivot: { x: 64 / 128, y: 92 / 116 },
 };

@@ -4,7 +4,7 @@ import { gearSlotSchema } from './gear';
 import { contentIdSchema } from './ids';
 
 /** Raise this when a message changes in a way older clients cannot understand. */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 /** The server tells what has changed after this many steps of 1/60 second. */
 export const STEPS_PER_TICK = 3;
@@ -18,12 +18,20 @@ export const RECONNECT_SECONDS = 20;
 const axis = z.number().min(-1).max(1);
 export const BUTTONS = { attack: 1, dash: 2 } as const;
 
-/** Where to, which buttons, and the skill (0 = none): one step of 1/60 second. */
+/** Where an attack is meant to go, seen from the hero, in logical pixels. */
+const aim = z.int().min(-500).max(500);
+
+/**
+ * Where to, which buttons, the skill (0 = none), and the aim (0, 0 = straight ahead): one step of 1/60
+ * second.
+ */
 const stepSchema = z.tuple([
   axis,
   axis,
   z.int().min(0).max(3),
   z.int().min(0).max(SKILLS_PER_CLASS),
+  aim,
+  aim,
 ]);
 export type InputStep = z.infer<typeof stepSchema>;
 

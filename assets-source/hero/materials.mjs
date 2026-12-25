@@ -34,6 +34,8 @@ export const mint = material('26505c 3c7f84 66b4a6 98dcc0 cdf6dc f2fff4', {
   ambient: 0.3,
 });
 
+export const fern = material('16302a 22503a 3a7848 60a058 98c874 d6eca0', { ambient: 0.32 });
+
 // The later sets
 export const snow = material('6a5a7c 9c8eac cabfd0 ebe4ea fbf8f8 ffffff', { ambient: 0.42 });
 export const amber = material('9a4a18 dc8a24 ffc850 fff0a4 ffffff', { ambient: 0.5 });

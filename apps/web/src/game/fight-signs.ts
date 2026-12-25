@@ -1,6 +1,6 @@
 import { GROUND_SQUASH, type Point, type World } from '@aetheria/game-rules';
 import Phaser from 'phaser';
-import { DEPTH } from './depth';
+import { DEPTH, standingDepth } from './depth';
 import { frameOf, gamePicture } from './pictures';
 import { MELT_MS } from './poses';
 
@@ -34,6 +34,8 @@ export class FightSigns {
   private readonly bars: Phaser.GameObjects.Graphics;
   private readonly alerts: Phaser.GameObjects.Image[] = [];
   private readonly stars: Phaser.GameObjects.Image[] = [];
+  /** Around the feet of who cannot leave, or only slowly. */
+  private readonly holds: Phaser.GameObjects.Image[] = [];
 
   constructor(private readonly scene: Phaser.Scene) {
     this.area = scene.add.graphics().setDepth(DEPTH.warning);
@@ -61,6 +63,15 @@ export class FightSigns {
         .setVisible(state === 'stunned' && monster.stunMs >= STARS_FROM_MS)
         .setFrame(frameOf(picture, turn))
         .setPosition(Math.round(position.x), Math.round(position.y - 34));
+      const holds = this.signOf(this.holds, index, 'hold-vines');
+      const hold = gamePicture(monster.slow?.share === 0 ? 'hold-vines' : 'hold-frost');
+      const still = Math.floor((timeMs / 1000) * (hold.frameRate ?? 0)) % hold.frames;
+      holds
+        .setVisible(monster.slow !== null && state !== 'dead')
+        .setTexture(hold.texture, frameOf(hold, still))
+        .setOrigin(hold.pivot.x, hold.pivot.y)
+        .setPosition(Math.round(position.x), Math.round(position.y))
+        .setDepth(standingDepth(position.y) + 0.5);
       const alert = this.signOf(this.alerts, index, 'alert');
       alert
         .setVisible(state === 'alert')
@@ -75,7 +86,7 @@ export class FightSigns {
       this.bars.fillStyle(0xffc0b0, 1).fillRect(x, y, left, 1);
     });
     // Signs that are left over from a map with more monsters
-    for (const list of [this.stars, this.alerts])
+    for (const list of [this.stars, this.alerts, this.holds])
       for (const image of list.slice(monsters.length)) image.setVisible(false);
   }
 

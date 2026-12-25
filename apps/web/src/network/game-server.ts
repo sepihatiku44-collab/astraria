@@ -23,6 +23,7 @@ const PROBLEMS = {
   'bad-request': 'That did not work. Try again.',
   'bad-name': 'This name is not allowed. Choose another one.',
   'bad-look': 'That did not work. Try again.',
+  'bad-class': 'That did not work. Try again.',
   'name-taken': 'Somebody already has this name.',
   full: 'You have no room for another character.',
   playing: 'This character is in the world right now.',
@@ -97,8 +98,8 @@ export class GameServer {
   async characters(): Promise<CharacterSummary[]> {
     return (await this.ask(listSchema, '/characters')).characters;
   }
-  async create(name: string, look: Appearance): Promise<CharacterSummary> {
-    const body = JSON.stringify({ name, look });
+  async create(name: string, classId: string, look: Appearance): Promise<CharacterSummary> {
+    const body = JSON.stringify({ name, classId, look });
     return (await this.ask(madeSchema, '/characters', { method: 'POST', body })).character;
   }
   async remove(id: string): Promise<void> {

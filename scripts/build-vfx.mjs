@@ -1,11 +1,19 @@
-// Draws the light effects: npm run vfx. See docs/asset-pipeline.md
+// Draws the light effects: npm run art:vfx. See docs/asset-pipeline.md
+import { buildCallingVfx } from '../assets-source/vfx/callings.mjs';
 import { buildVfx } from '../assets-source/vfx/index.mjs';
 import { saveAtlas } from './save-atlas.mjs';
 
-const sprites = Object.entries(buildVfx()).map(([id, [frames, frameRate, pivot]]) => ({
-  id,
-  frames,
-  frameRate: frames.length > 1 ? frameRate : null,
-  pivot,
-}));
-saveAtlas({ id: 'vfx', source: 'assets-source/vfx', sprites, width: 2048 });
+const only = process.argv[2];
+for (const [id, build] of [
+  ['vfx', buildVfx],
+  ['vfx-callings', buildCallingVfx],
+]) {
+  if (only && only !== id) continue;
+  const sprites = Object.entries(build()).map(([name, [frames, frameRate, pivot]]) => ({
+    id: name,
+    frames,
+    frameRate: frames.length > 1 ? frameRate : null,
+    pivot,
+  }));
+  saveAtlas({ id, source: 'assets-source/vfx', sprites, width: 2048 });
+}

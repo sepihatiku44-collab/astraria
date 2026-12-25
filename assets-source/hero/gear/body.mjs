@@ -11,6 +11,7 @@ import {
   sky,
   snow,
   cream,
+  fern,
   fur,
   gold,
   leather,
@@ -125,70 +126,83 @@ export function belt(rig, mat, y = 23.4, buckle = gold) {
   );
 }
 
-/** The Squire: a cream tunic with a teal hood, a strap over the chest and pouches on the belt. */
-export function squireTunic(rig) {
-  const { hip, chest, neck } = rig.joints;
-  const up = hip[1] - 18.5;
-  trousers(rig, plum, 1.4, 0.42);
-  rig.add(
-    [0, 25, 0],
-    () => {
-      const levels = torso(rig, 1);
-      rig.wrap(levels, cream, { folds: (a, y) => Math.sin(a * 5 + y * 0.5) * 0.12 });
-      // A strap from the shoulder to the hip
-      rig.wrap(levels, leather, {
-        covers: (a, y) => Math.abs(y - up - 30.4 - a * 5.2) < 1.2 && Math.abs(a) < 2.4,
-      });
-      // The seam in front
-      rig.wrap(levels, teal, {
-        covers: (a, y) => Math.abs(a) < 0.16 && y < 33 + up,
-        shadow: false,
-      });
-    },
-    { extra: 0.2 },
-  );
-  sleeves(rig, cream, { width: 0.9, end: 0.5, cuff: teal });
-  skirt(rig, cream, {
-    ...{ to: 13.2, wide: 8.4, folds: 0.3, trim: teal },
-    covers: (a, y) => Math.abs(a) > 0.1 || y > 21,
-  });
-  belt(rig, leather);
-  for (const a of [1.05, -1.25]) {
-    const place = [Math.sin(a) * 7.6, 20.4 + up, Math.cos(a) * 6.6];
+/** A tunic with a hood, a strap over the chest and pouches on the belt. */
+const tunic =
+  ({ cloth, trim, strap, legs, hood }) =>
+  (rig) => {
+    const { hip, chest, neck } = rig.joints;
+    const up = hip[1] - 18.5;
+    trousers(rig, legs, 1.4, 0.42);
     rig.add(
-      place,
+      [0, 25, 0],
       () => {
-        rig.ball(place, 2.3, 2.5, leather);
-        rig.ball([place[0], place[1] + 1.3, place[2]], 2.2, 1.1, darkLeather, { shadow: false });
+        const levels = torso(rig, 1);
+        rig.wrap(levels, cloth, { folds: (a, y) => Math.sin(a * 5 + y * 0.5) * 0.12 });
+        // A strap from the shoulder to the hip
+        rig.wrap(levels, strap, {
+          covers: (a, y) => Math.abs(y - up - 30.4 - a * 5.2) < 1.2 && Math.abs(a) < 2.4,
+        });
+        // The seam in front
+        rig.wrap(levels, trim, {
+          covers: (a, y) => Math.abs(a) < 0.16 && y < 33 + up,
+          shadow: false,
+        });
+      },
+      { extra: 0.2 },
+    );
+    sleeves(rig, cloth, { width: 0.9, end: 0.5, cuff: trim });
+    skirt(rig, cloth, {
+      ...{ to: 13.2, wide: 8.4, folds: 0.3, trim: trim },
+      covers: (a, y) => Math.abs(a) > 0.1 || y > 21,
+    });
+    belt(rig, leather);
+    for (const a of [1.05, -1.25]) {
+      const place = [Math.sin(a) * 7.6, 20.4 + up, Math.cos(a) * 6.6];
+      rig.add(
+        place,
+        () => {
+          rig.ball(place, 2.3, 2.5, leather);
+          rig.ball([place[0], place[1] + 1.3, place[2]], 2.2, 1.1, darkLeather, { shadow: false });
+        },
+        { extra: 6 },
+      );
+    }
+    // The hood lies around the shoulders
+    rig.add(
+      [0, 36, 0],
+      () => {
+        rig.wrap(
+          [
+            [40.4 + up, 4.6, 4.4, neck[2], neck[0]],
+            [38 + up, 7.4, 6, neck[2] * 0.9, neck[0]],
+            [34.6 + up, 8.4, 6.4, chest[2], chest[0]],
+          ],
+          hood,
+          {
+            covers: (a, y) => y > 34.6 + up + 1.6 * Math.abs(Math.sin(a * 1.5 + 0.8)),
+            folds: (a) => Math.sin(a * 6) * 0.22,
+          },
+        );
+        if (rig.fy > -0.2) {
+          const pin = [0, 36 + up, chest[2] + 6.4];
+          rig.ball(pin, 1.7, 1.7, gold);
+          rig.ball(pin, 0.8, 0.8, glow, { shadow: false });
+        }
       },
       { extra: 6 },
     );
-  }
-  // The hood lies around the shoulders
-  rig.add(
-    [0, 36, 0],
-    () => {
-      rig.wrap(
-        [
-          [40.4 + up, 4.6, 4.4, neck[2], neck[0]],
-          [38 + up, 7.4, 6, neck[2] * 0.9, neck[0]],
-          [34.6 + up, 8.4, 6.4, chest[2], chest[0]],
-        ],
-        teal,
-        {
-          covers: (a, y) => y > 34.6 + up + 1.6 * Math.abs(Math.sin(a * 1.5 + 0.8)),
-          folds: (a) => Math.sin(a * 6) * 0.22,
-        },
-      );
-      if (rig.fy > -0.2) {
-        const pin = [0, 36 + up, chest[2] + 6.4];
-        rig.ball(pin, 1.7, 1.7, gold);
-        rig.ball(pin, 0.8, 0.8, glow, { shadow: false });
-      }
-    },
-    { extra: 6 },
-  );
-}
+  };
+export const squireTunic = tunic({
+  cloth: cream,
+  trim: teal,
+  strap: leather,
+  legs: plum,
+  hood: teal,
+});
+/** For somebody who does not want to be seen between the leaves. */
+export const fernJerkin = tunic({
+  ...{ cloth: fern, trim: cream, strap: darkLeather, legs: darkLeather, hood: scarlet },
+});
 
 /** Plates over a coat, with a drop of light on the cloth in front. */
 const plateArmour =
@@ -474,3 +488,13 @@ export function lanternRobe(rig) {
     { extra: 7 },
   );
 }
+/** White, with the colour of a flower that has just opened. */
+export const lilyHabit = finery({
+  ...{ main: cream, inner: coral, trim: gold, cape: snow, gem: glow, bow: coral },
+  ...{ to: 9, wide: 9, petals: 0.9 },
+});
+/** The colour of the sky just after the sun is gone. */
+export const duskCoat = finery({
+  ...{ main: plum, inner: navy, trim: gold, cape: navy, gem: amber },
+  ...{ to: 11.4, wide: 9.4, petals: 0 },
+});

@@ -2,6 +2,7 @@ import type { Appearance, CharacterState, CharacterSummary } from '@aetheria/sha
 
 export interface NewCharacter {
   name: string;
+  classId: string;
   look: Appearance;
   state: CharacterState;
 }

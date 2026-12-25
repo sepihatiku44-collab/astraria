@@ -58,9 +58,11 @@ export class TestPlayer {
     private readonly session: CDPSession,
   ) {}
 
-  static async start(page: Page, touch: boolean): Promise<TestPlayer> {
+  static async start(page: Page, touch: boolean, calling = 'Squire'): Promise<TestPlayer> {
     await page.goto('/#debug');
     await page.getByRole('button', { name: 'Play' }).click();
+    await page.getByRole('radio', { name: calling }).click();
+    await page.getByRole('button', { name: `Start as ${calling}` }).click();
     await expect(page.getByRole('meter', { name: 'HP' })).toBeVisible();
     return new TestPlayer(page, touch, await page.context().newCDPSession(page));
   }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { appearanceSchema } from './character';
+import { wornGearSchema } from './gear';
 import { contentIdSchema } from './ids';
 
 const ms = z.int().min(0);
@@ -18,6 +19,35 @@ export const buffDefinitionSchema = z.strictObject({
   healing: z.number().min(0),
 });
 export type BuffDefinition = z.infer<typeof buffDefinitionSchema>;
+
+/** Something that flies. It goes over fences and water, and hits what it meets on its way. */
+export const shotDefinitionSchema = z.strictObject({
+  /** Logical pixels in a second. */
+  speed: z.number().positive(),
+  range: z.number().positive(),
+  radius: z.number().positive(),
+  /** Several at once open like a fan, this many degrees wide. */
+  count: z.int().min(1).max(9),
+  spread: z.number().min(0).max(180),
+  /** It bursts at the first thing it meets, or at the end, and hits everything this near. */
+  burst: z.number().positive().optional(),
+});
+export type ShotDefinition = z.infer<typeof shotDefinitionSchema>;
+
+/** A place on the ground where something goes on. */
+export const fieldDefinitionSchema = z.strictObject({
+  /** How far away it can be put. 0 = around whoever makes it. */
+  range: distance,
+  radius: z.number().positive(),
+  /** The first strike comes so long after the attack. */
+  delayMs: ms,
+  /** Then it strikes again and again. */
+  strikes: z.int().min(1).max(20),
+  everyMs: z.int().positive(),
+  /** A trap: it waits this long for somebody to step on it, and strikes only then. */
+  waitsMs: z.int().positive().optional(),
+});
+export type FieldDefinition = z.infer<typeof fieldDefinitionSchema>;
 
 /**
  * One attack. It hits everything inside an arc in front of the attacker, once, startupMs after it
@@ -40,6 +70,23 @@ export const skillDefinitionSchema = z.strictObject({
   knockback: distance,
   /** How long a hit stops its target, for a skill that stuns. */
   stunMs: z.int().positive().optional(),
+  /** A hit does not stop what its target is doing. For quick attacks from far away. */
+  light: z.literal(true).optional(),
+  /** Targets walk with this share of their speed for a while. 0 = they cannot leave. */
+  slow: z
+    .strictObject({ share: z.number().min(0).max(1), durationMs: z.int().positive() })
+    .optional(),
+  /** At most one of these three. Without them an attack hits its arc at once. */
+  shot: shotDefinitionSchema.optional(),
+  field: fieldDefinitionSchema.optional(),
+  /** Lightning that jumps from one target to the next, up to maxTargets. */
+  chain: z
+    .strictObject({ jump: z.number().positive(), keeps: z.number().min(0).max(1) })
+    .optional(),
+  /** Gives HP to its user and to every player this near. Its strength counts like a hit. */
+  heal: z
+    .strictObject({ coefficient: z.number().positive(), radius: z.number().positive() })
+    .optional(),
   /** How far the attacker steps forward. */
   lunge: distance,
   /** What its user gets at the moment in which it would hit. */
@@ -67,8 +114,12 @@ export const classDefinitionSchema = z.strictObject({
   id: contentIdSchema,
   name: z.string().min(1).max(40),
   summary: z.string().min(1).max(120),
+  /** What they are good at, in a few words. */
+  role: z.string().min(1).max(40),
   /** How they look at first. */
   look: appearanceSchema,
+  /** What they wear at first. */
+  startGear: wornGearSchema,
   /** Half the width of the feet, for collisions. */
   radius: z.number().positive(),
   moveSpeed: speed,

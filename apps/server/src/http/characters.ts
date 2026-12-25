@@ -1,13 +1,22 @@
 import { blockedNames, isKnownLook, startContent } from '@aetheria/content';
 import { newPlayer, toState } from '@aetheria/game-rules';
-import { appearanceSchema, characterNameSchema, isNameAllowed } from '@aetheria/shared';
+import {
+  appearanceSchema,
+  characterNameSchema,
+  contentIdSchema,
+  isNameAllowed,
+} from '@aetheria/shared';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import { z } from 'zod';
 import type { Tokens } from '../accounts/tokens';
 import { Bucket } from '../realm/bucket';
 import type { CharacterStore } from '../store/store';
 
-const newCharacterSchema = z.strictObject({ name: characterNameSchema, look: appearanceSchema });
+const newCharacterSchema = z.strictObject({
+  name: characterNameSchema,
+  classId: contentIdSchema,
+  look: appearanceSchema,
+});
 const signInSchema = z.strictObject({ name: z.string().trim().min(1).max(40) });
 /** Nobody needs more: 20 at once, and then one every two seconds. */
 const REQUESTS = { burst: 20, refillMs: 2000 };
@@ -19,6 +28,7 @@ const STATUS = {
   'bad-request': 400,
   'bad-name': 422,
   'bad-look': 422,
+  'bad-class': 422,
   'name-taken': 409,
   full: 409,
   playing: 409,
@@ -68,16 +78,18 @@ export function characterRoutes({ tokens, store, isPlaying }: Services): Router 
     own(async (accountId, request, response) => {
       const { data } = newCharacterSchema.safeParse(request.body);
       if (!data) return refuse(response, 'bad-request');
-      const { name, look } = data;
+      const { name, classId, look } = data;
       if (!isNameAllowed(name, blockedNames)) return refuse(response, 'bad-name');
       if (!isKnownLook(look)) return refuse(response, 'bad-look');
+      if (!startContent.heroes.some(({ id }) => id === classId))
+        return refuse(response, 'bad-class');
       // Everybody begins with the same things, whatever the browser says
-      const player = newPlayer(startContent, { id: '', name, look });
+      const player = newPlayer(startContent, { id: '', name, classId, look });
       const [firstMap] = startContent.maps;
       if (!firstMap) throw new Error('There is no map');
       player.position = { ...firstMap.spawn };
       const made = await store.create(accountId, {
-        ...{ name, look, state: toState(player, firstMap.id) },
+        ...{ name, classId, look, state: toState(player, firstMap.id) },
       });
       if (typeof made === 'string') return refuse(response, made);
       await store.note(accountId, made.id, 'character-created', { name });

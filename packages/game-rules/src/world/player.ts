@@ -23,6 +23,8 @@ export interface PlayerInput {
   /** Something from the bag. */
   useItem: string | null;
   respawn: boolean;
+  /** Where an attack is meant to go, seen from the hero. null = straight ahead. */
+  aim: Point | null;
 }
 export const NO_INPUT: Readonly<PlayerInput> = {
   moveX: 0,
@@ -32,12 +34,22 @@ export const NO_INPUT: Readonly<PlayerInput> = {
   dash: false,
   useItem: null,
   respawn: false,
+  aim: null,
 };
 
 export interface PlayerAttack {
   skill: SkillDefinition;
   ageMs: number;
   struck: boolean;
+  aim: Point | null;
+}
+/** The moment in which an attack happens. */
+export interface Strike {
+  skill: SkillDefinition;
+  at: Point;
+  facing: Point;
+  /** Where something that stays on the ground is put. */
+  target: Point;
 }
 
 export interface ActiveBuff {
@@ -51,6 +63,7 @@ export interface Player {
   id: string;
   name: string;
   look: Appearance;
+  hero: ClassDefinition;
   position: Point;
   /** Where they look, length 1. */
   facing: Point;
@@ -69,7 +82,7 @@ export interface Player {
   /** A dash that is going on, and where it goes. */
   dash: { ageMs: number; way: Point } | null;
   /** An attack that was asked for a little too early. It starts as soon as it can. */
-  waiting: { skill: SkillDefinition; leftMs: number } | null;
+  waiting: { skill: SkillDefinition; leftMs: number; aim: Point | null } | null;
   /** Time left for each skill. */
   cooldowns: Record<string, number>;
   /** The newest is last. The same skill again renews its buff, it never counts twice. */
@@ -96,16 +109,16 @@ const HURT_SPEED = 0.55;
 export const RESPAWN_AFTER_MS = 1200;
 
 /** Who somebody is, whatever they have done so far. */
-export type Identity = Pick<Player, 'id' | 'name' | 'look'>;
+export type Identity = Pick<Player, 'id' | 'name' | 'look'> & { classId: string };
 
 export function createPlayer(
-  identity: Identity,
+  { id, name, look }: Omit<Identity, 'classId'>,
   hero: ClassDefinition,
   spawn: Point,
   worn: WornGear,
 ): Player {
   return {
-    ...identity,
+    ...{ id, name, look, hero },
     position: { ...spawn },
     facing: { x: 0, y: 1 },
     walking: false,
@@ -125,8 +138,9 @@ export function createPlayer(
 }
 
 /** The numbers of a player at their level. */
-export function heroStats({ hero, content }: Zone, player: Player): ClassDefinition['stats'] {
+export function heroStats({ content }: Zone, player: Player): ClassDefinition['stats'] {
   const { growth } = content.levels;
+  const { hero } = player;
   const levels = player.level - 1;
   return {
     ...hero.stats,
@@ -147,8 +161,8 @@ export function stepPlayer(
   player: Player,
   input: PlayerInput,
   ms: number,
-): SkillDefinition | null {
-  const { hero } = zone;
+): Strike | null {
+  const { hero } = player;
   for (const [id, left] of Object.entries(player.cooldowns)) {
     player.cooldowns[id] = Math.max(0, left - ms);
   }
@@ -177,9 +191,10 @@ export function stepPlayer(
   const { waiting } = player;
   if (!player.attack && waiting && !((player.cooldowns[waiting.skill.id] ?? 0) > 0)) {
     // A press together with a direction attacks that way
-    if (wants) player.facing = unit(wish);
+    if (waiting.aim) player.facing = unit(waiting.aim);
+    else if (wants) player.facing = unit(wish);
     player.waiting = null;
-    player.attack = { skill: waiting.skill, ageMs: 0, struck: false };
+    player.attack = { skill: waiting.skill, ageMs: 0, struck: false, aim: waiting.aim };
     if (waiting.skill.cooldownMs > 0) player.cooldowns[waiting.skill.id] = waiting.skill.cooldownMs;
     zone.events.push({
       type: 'attack-started',
@@ -202,7 +217,8 @@ export function stepPlayer(
   return null;
 }
 
-function startDash({ hero, events }: Zone, player: Player, way: Point) {
+function startDash({ events }: Zone, player: Player, way: Point) {
+  const { hero } = player;
   if (player.dash) return;
   if ((player.cooldowns[hero.dash.id] ?? 0) > 0) {
     events.push({ type: 'refused', playerId: player.id, reason: 'cooldown' });
@@ -224,11 +240,12 @@ function startDash({ hero, events }: Zone, player: Player, way: Point) {
 
 /** Fast at first, then slower. */
 function stepDash(
-  { hero, obstacles }: Zone,
+  { obstacles }: Zone,
   player: Player,
   dash: { ageMs: number; way: Point },
   ms: number,
 ) {
+  const { hero } = player;
   const { distance, durationMs } = hero.dash;
   const done = (ageMs: number) => 1 - (1 - Math.min(1, ageMs / durationMs)) ** 2;
   const far = distance * (done(dash.ageMs + ms) - done(dash.ageMs));
@@ -271,7 +288,8 @@ export function giveBuff({ events }: Zone, player: Player, id: string, definitio
   });
 }
 
-function readAttacks({ hero, events }: Zone, player: Player, input: PlayerInput, ms: number) {
+function readAttacks({ events }: Zone, player: Player, input: PlayerInput, ms: number) {
+  const { hero } = player;
   if (player.waiting) {
     player.waiting.leftMs -= ms;
     if (player.waiting.leftMs <= 0) player.waiting = null;
@@ -285,16 +303,13 @@ function readAttacks({ hero, events }: Zone, player: Player, input: PlayerInput,
     events.push({ type: 'refused', playerId: player.id, reason: 'cooldown' });
     return;
   }
-  player.waiting = { skill: wanted, leftMs: INPUT_BUFFER_MS };
+  const { aim } = input;
+  const real = aim !== null && Number.isFinite(aim.x + aim.y) && (aim.x !== 0 || aim.y !== 0);
+  player.waiting = { skill: wanted, leftMs: INPUT_BUFFER_MS, aim: real ? { ...aim } : null };
 }
 
-function stepAttack(
-  zone: Zone,
-  player: Player,
-  attack: PlayerAttack,
-  ms: number,
-): SkillDefinition | null {
-  const { hero } = zone;
+function stepAttack(zone: Zone, player: Player, attack: PlayerAttack, ms: number): Strike | null {
+  const { hero } = player;
   const { skill } = attack;
   player.walking = false;
   const before = attack.ageMs;
@@ -306,20 +321,29 @@ function stepAttack(
     const { x, y } = player.facing;
     moveBody(zone.obstacles, player.position, hero.radius, x * way, y * way);
   }
-  const strikes = !attack.struck && attack.ageMs >= skill.startupMs;
-  if (strikes) {
+  let done: Strike | null = null;
+  if (!attack.struck && attack.ageMs >= skill.startupMs) {
     attack.struck = true;
+    const at = { ...player.position };
+    done = { skill, at, facing: { ...player.facing }, target: placeOf(player, attack) };
     zone.events.push({
       type: 'attack-struck',
       playerId: player.id,
       skillId: skill.id,
-      at: { ...player.position },
-      facing: { ...player.facing },
+      ...{ at: done.at, facing: done.facing, target: done.target },
     });
     if (skill.buff) giveBuff(zone, player, skill.id, skill.buff);
   }
   if (attack.ageMs >= attackMs(skill)) player.attack = null;
-  return strikes ? skill : null;
+  return done;
+}
+
+/** Where a field is put: never farther away than the skill allows, whatever was asked for. */
+function placeOf({ position, facing }: Player, { skill, aim }: PlayerAttack): Point {
+  const range = skill.field?.range ?? 0;
+  const way = aim ?? { x: facing.x * range * 0.6, y: facing.y * range * 0.6 };
+  const share = Math.min(1, range / (Math.hypot(way.x, way.y) || 1));
+  return { x: position.x + way.x * share, y: position.y + way.y * share };
 }
 
 /** Someone or something hurts the player. */

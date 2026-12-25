@@ -14,7 +14,7 @@ interface DamageNumber {
   ageMs: number;
 }
 
-export type NumberStyle = 'digit' | 'digit-critical' | 'digit-hurt';
+export type NumberStyle = 'digit' | 'digit-critical' | 'digit-hurt' | 'digit-heal';
 
 /** Numbers over someone who was hit or healed. The same at every quality. */
 export class DamageNumbers {

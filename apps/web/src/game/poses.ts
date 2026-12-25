@@ -1,6 +1,9 @@
 import { attackMs, directionOf, type Monster, type Player } from '@aetheria/game-rules';
 import type { Pose } from './clip-clock';
 
+const uses = (clip: string, ...skillIds: string[]) =>
+  Object.fromEntries(skillIds.map((id) => [id, { clip, before: 2, all: 6 }]));
+
 /** How many frames of an attack come before it hits, and how many it has. */
 const ATTACK_CLIPS: Record<string, { clip: string; before: number; all: number }> = {
   'sword-swing': { clip: 'swing', before: 2, all: 6 },
@@ -9,6 +12,13 @@ const ATTACK_CLIPS: Record<string, { clip: string; before: number; all: number }
   'dawn-rally': { clip: 'rally', before: 2, all: 6 },
   'lumen-nova': { clip: 'nova', before: 5, all: 9 },
   bulwark: { clip: 'brace', before: 2, all: 6 },
+  // The Acolyte and the Apprentice point with a staff, or call something down
+  ...uses('cast', 'glimmer', 'lumen-bolt', 'thorn-garden', 'star-dart', 'ember-orb'),
+  ...uses('cast', 'arc-lightning'),
+  ...uses('rally', 'mending-bloom', 'sanctuary-pulse', 'dawnfall', 'frost-ring', 'star-veil'),
+  ...uses('rally', 'falling-star', 'falcon-eye'),
+  ...uses('shoot', 'quick-shot', 'piercing-shot', 'feather-fan', 'falcon-rain'),
+  ...uses('brace', 'snare-trap'),
 };
 const DASH_FRAME_MS = 80;
 const DEFEATED_FRAME_MS = 140;

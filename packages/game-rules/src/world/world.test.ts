@@ -55,7 +55,9 @@ describe('walking', () => {
         moveY: random() * 4 - 2,
         attack: random() > 0.8,
       });
-      expect(isBlocked(world.obstacles, world.player.position, world.hero.radius)).toBe(false);
+      expect(isBlocked(world.obstacles, world.player.position, world.player.hero.radius)).toBe(
+        false,
+      );
     }
   });
 

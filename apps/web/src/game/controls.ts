@@ -79,6 +79,7 @@ export class Controls {
       useItem: this.item,
       quickItem: this.pressed.has('item'),
       respawn: this.wantsRespawn,
+      aim: null, // The scene knows who is near
     };
     this.pressed.clear();
     this.wantsRespawn = false;

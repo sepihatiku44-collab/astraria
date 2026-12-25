@@ -2,6 +2,8 @@ import { startContent } from '@aetheria/content';
 import { MAX_CHARACTERS, type CharacterSummary } from '@aetheria/shared';
 import { useState } from 'react';
 import type { GameHandle } from '../../game/create-game';
+import { PixelPicture } from '../PixelPicture';
+import { callingOf, portraitOf } from '../CallingChoice';
 import { HeroStage } from './HeroStage';
 
 interface Props {
@@ -26,7 +28,13 @@ export function HeroList(props: Props) {
     startContent.maps.find(({ id }) => id === mapId)?.name ?? 'Somewhere new';
   return (
     <HeroStage
-      {...{ game, look: selected.look, worn: selected.worn, title: 'Your heroes' }}
+      {...{
+        game,
+        classId: selected.classId,
+        look: selected.look,
+        worn: selected.worn,
+        title: 'Your heroes',
+      }}
       action={
         <button type="button" className="quiet" onClick={props.onBack}>
           Back
@@ -34,7 +42,7 @@ export function HeroList(props: Props) {
       }
     >
       <div className="cards" role="radiogroup" aria-label="Your heroes">
-        {heroes.map(({ id, name, level, mapId }) => (
+        {heroes.map(({ id, name, classId, level, mapId }) => (
           <button
             key={id}
             type="button"
@@ -46,10 +54,11 @@ export function HeroList(props: Props) {
               props.onSelect(id);
             }}
           >
+            <PixelPicture id={portraitOf(classId)} scale={1} />
             <span>
               <b>{name}</b>
               <small>
-                Level {level}, {placeOf(mapId)}
+                {callingOf(classId)}, level {level}, {placeOf(mapId)}
               </small>
             </span>
           </button>

@@ -4,11 +4,14 @@ import {
   blade,
   char,
   coral,
+  cream,
   darkLeather,
   glow,
   gold,
   leather,
+  linen,
   magma,
+  mint,
   moonlight,
   navy,
   night,
@@ -160,6 +163,165 @@ const staff =
   };
 export const wellStaff = staff({ stick: wood, metal: gold, light: glow });
 export const moonsickle = staff({ stick: night, metal: silver, light: moonlight, moon: true });
+
+/** Like a staff, but only the stick. head draws what is at its tip. Held upright while standing. */
+const wand = (rig, { from, to, thick, stick }, head) => {
+  const right = { ...rig.pose.right };
+  if (right.rise < -0.3) Object.assign(right, { rise: 1.25, aim: 1.3 });
+  rig.add(
+    along(right, 6),
+    () => {
+      rig.limb(along(right, from), along(right, to), thick, thick * 0.9, stick);
+      rig.ball(along(right, from), thick + 0.5, thick + 0.5, gold);
+      head(rig.at(along(right, to + 3)), right);
+    },
+    { extra: 1.4, layer: 'auto' },
+  );
+};
+/** A white flower with a warm light in it. */
+export const lilyStaff = (rig) =>
+  wand(rig, { from: -14, to: 19, thick: 1.2, stick: cream }, ([x, y], right) => {
+    const { painter } = rig;
+    rig.limb(along(right, 16), along(right, 18), 1.8, 1.8, gold);
+    for (const [dx, dy, wide] of [
+      [-7.4, -4, 2.6],
+      [7.4, -4, 2.6],
+      [-4.4, -8.6, 2.8],
+      [4.4, -8.6, 2.8],
+      [0, -10, 3],
+    ])
+      painter.strand(
+        [
+          [x, y + 3],
+          [x + dx * 0.7, y + dy * 0.45],
+          [x + dx, y + dy],
+        ],
+        [1.4, wide, 0.4],
+        Math.abs(dx) > 5 ? coral : snow,
+      );
+    painter.oval([x, y - 2.4], 2.4, 2.8, 0, amber, { shadow: false });
+  });
+/** A short rod with a star that cannot sit still. */
+export const sparkRod = (rig) =>
+  wand(rig, { from: -5, to: 13, thick: 1.2, stick: wood }, ([x, y], right) => {
+    rig.limb(along(right, 10.5), along(right, 12.5), 1.7, 1.7, gold);
+    const star = Array.from({ length: 10 }, (_, n) => {
+      const a = (n / 10) * Math.PI * 2 - Math.PI / 2;
+      const far = n % 2 ? 2.7 : 6;
+      return [x + Math.cos(a) * far, y - 1 + Math.sin(a) * far];
+    });
+    rig.painter.shape(star, amber, { bevel: 2.4 });
+    rig.painter.oval([x, y - 1], 1.7, 1.7, 0, magma, { shadow: false });
+  });
+
+/** The string follows the left hand while it is drawn: pose.string says how far, 0 to 1. */
+const bow =
+  ({ stave, grip, tip }) =>
+  (rig) => {
+    const { left, string = 0, arrow } = rig.pose;
+    const right = { ...rig.pose.right };
+    if (right.rise < -0.3) Object.assign(right, { rise: 1.2, aim: 0.5 });
+    const { hand, aim, rise } = right;
+    const back = [-Math.sin(aim) * Math.sin(rise), Math.cos(rise), -Math.cos(aim) * Math.sin(rise)];
+    // Held a little slanted while it is drawn, so it is also seen from the front
+    const slant = arrow === undefined ? 0 : 0.42;
+    const place = (up, behind) =>
+      along(right, up).map((v, i) => v + back[i] * behind + (i === 0 ? up * slant : 0));
+    const bend = 1 + string * 0.5;
+    const nock = place(0, 5 * bend).map((v, i) => v + (left.hand[i] - v) * string);
+    rig.add(
+      hand,
+      () => {
+        const { painter } = rig;
+        for (const end of [18, -18])
+          rig.limb(place(end, 5.4 * bend), nock, 0.45, 0.45, linen, { shadow: false });
+        if (arrow) {
+          const front = place(1, -4);
+          rig.limb(nock, front, 0.7, 0.7, wood, { shadow: false });
+          rig.ball(front, 1.5, 1.5, steel, { shadow: false });
+          rig.ball(nock, 1.3, 1.3, coral, { shadow: false });
+        }
+        const curve = [
+          [20.5, 3],
+          [18, 5.4 * bend],
+          [11, 2.6 * bend],
+          [3, 0],
+          [-3, 0],
+          [-11, 2.6 * bend],
+          [-18, 5.4 * bend],
+          [-20.5, 3],
+        ].map(([up, behind]) => rig.at(place(up, behind)));
+        painter.strand(curve, [0.9, 1.4, 1.9, 2.1, 2.1, 1.9, 1.4, 0.9], stave);
+        rig.limb(place(2.6, 0), place(-2.6, 0), 1.9, 1.9, grip, { shadow: false });
+        for (const end of [20.5, -20.5]) rig.ball(place(end, 3), 1.2, 1.2, tip);
+      },
+      { extra: 1.4, layer: 'auto' },
+    );
+  };
+export const willowBow = bow({ stave: mint, grip: leather, tip: gold });
+
+/** Arrows on the back, over the left shoulder. */
+export const featherQuiver = (rig) => {
+  const { chest } = rig.joints;
+  const [low, high] = [
+    [1.6, chest[1] - 7, chest[2] - 6.6],
+    [-4.6, chest[1] + 6.4, chest[2] - 6.2],
+  ];
+  rig.add(
+    [-2, 30, chest[2] - 7],
+    () => {
+      for (const [x, y, mat] of [
+        [-3.4, 5, snow],
+        [0.4, 6, teal],
+        [-0.8, 3.6, coral],
+      ]) {
+        const tip = [high[0] + x - 1.4, high[1] + y, high[2]];
+        rig.limb(high, tip, 0.6, 0.6, wood, { shadow: false });
+        rig.limb([tip[0] + 0.6, tip[1] - 2, tip[2]], tip, 1.7, 1, mat);
+      }
+      rig.limb(low, high, 2.7, 3.3, leather);
+      rig.limb([-4, high[1] - 1.4, high[2]], high, 3.5, 3.5, gold, { shadow: false });
+      rig.ball(low, 2.6, 2.4, darkLeather, { shadow: false });
+    },
+    { extra: 0, layer: 'auto' },
+  );
+};
+/** It floats open above the left hand. */
+export const pocketGrimoire = (rig) => {
+  const { hand } = rig.pose.left;
+  const place = [hand[0] - 2, hand[1] + 5, hand[2] + 3];
+  rig.add(
+    place,
+    () => {
+      const [x, y] = rig.at(place);
+      const { painter } = rig;
+      const half = (side, wide, high, down) => [
+        [x, y - high + down],
+        [x + side * wide, y - high - 1.4 + down],
+        [x + side * wide, y + high - 1.4 + down],
+        [x, y + high + down],
+      ];
+      for (const side of [1, -1]) painter.shape(half(side, 7, 4.8, 0.8), violet, { bevel: 1.4 });
+      for (const side of [1, -1])
+        painter.shape(half(side, 5.8, 3.8, 0), snow, { bevel: 1, shadow: false });
+      for (const [side, down] of [
+        [1, -1.4],
+        [1, 0.8],
+        [-1, -1.4],
+        [-1, 0.8],
+      ])
+        painter.limb(
+          [x + side * 1.6, y + down - 0.5],
+          [x + side * 4.4, y + down - 1.1],
+          0.5,
+          0.5,
+          side > 0 ? navy : amber,
+          { shadow: false },
+        );
+    },
+    { extra: 2.4, layer: 'auto' },
+  );
+};
 
 /** Shields look outwards from the left arm. */
 function shield(rig, { wide, high, draw }) {

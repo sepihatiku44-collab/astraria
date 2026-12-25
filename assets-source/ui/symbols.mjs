@@ -17,6 +17,7 @@ const DIGITS = {
 const STYLES = {
   digit: ['#ffffff', '#ffe9b0', '#3a2148'],
   'digit-critical': ['#fff6a0', '#ffb038', '#6a1c3c'],
+  'digit-heal': ['#f0ffc0', '#8cf07c', '#14482c'],
   'digit-hurt': ['#ffd0d0', '#ff6070', '#4c0f2c'],
 };
 

@@ -5,15 +5,16 @@ import { concerns } from './events';
 import { hurtMonster } from './monster';
 import { createPlayer, NO_INPUT, type Player } from './player';
 import { testWorld, typesOf } from './test-world';
-import { arrive, stepHero, stepZone, STEPS_PER_SECOND, type Zone } from './world';
+import { arrive, heroOf, stepHero, stepZone, STEPS_PER_SECOND, type Zone } from './world';
 
 const STEP = 1 / STEPS_PER_SECOND;
 
 /** The test field with some players on it. */
 function zoneWith(...ids: string[]) {
   const zone: Zone = testWorld();
+  const hero = heroOf(zone.content, 'hero');
   zone.players = ids.map((id) =>
-    createPlayer({ id, name: id, look: zone.hero.look }, zone.hero, zone.map.spawn, {}),
+    createPlayer({ id, name: id, look: hero.look }, hero, zone.map.spawn, {}),
   );
   const [monster] = zone.monsters;
   if (!monster) throw new Error('No monster');
@@ -107,7 +108,7 @@ describe('a zone with several players', () => {
 });
 
 describe('a saved player', () => {
-  const identity = { id: 'ana', name: 'Ana', look: testWorld().hero.look };
+  const identity = { id: 'ana', name: 'Ana', look: testWorld().player.look, classId: 'archer' };
 
   it('comes back as they were', () => {
     const world = testWorld();
@@ -119,6 +120,7 @@ describe('a saved player', () => {
     const { player, mapId } = fromState(world.content, identity, state);
     wakeUp(world, player);
     expect(mapId).toBe('test-field');
+    expect(player.hero.id).toBe('archer');
     expect(toState(player, mapId)).toEqual(state);
     // A copy, so later changes do not reach what was saved
     player.quests.hunt?.counts.push(5);

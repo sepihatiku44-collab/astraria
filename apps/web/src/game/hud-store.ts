@@ -135,8 +135,9 @@ function readQuickItem(world: World): HudState['quickItem'] {
 }
 
 export function readHud(world: World, extras: HudExtras): HudState {
-  const { player, hero, map, content } = world;
-  const helpers = [...hero.skills, ...content.items];
+  const { player, map, content } = world;
+  const { hero } = player;
+  const helpers = [...content.heroes.flatMap(({ skills }) => skills), ...content.items];
   return {
     mapName: map.name,
     heroId: hero.id,

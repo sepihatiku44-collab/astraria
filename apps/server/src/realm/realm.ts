@@ -302,7 +302,7 @@ type Handlers = {
 
 const HANDLERS: Handlers = {
   input(_realm, member, { seq, steps, use, respawn }) {
-    steps.forEach(([moveX, moveY, buttons, skill], index) => {
+    steps.forEach(([moveX, moveY, buttons, skill, x, y], index) => {
       const at = seq + index;
       if (at <= member.newest) return; // the same step never counts twice
       member.newest = at;
@@ -313,6 +313,7 @@ const HANDLERS: Handlers = {
           attack: (buttons & BUTTONS.attack) !== 0,
           dash: (buttons & BUTTONS.dash) !== 0,
           skillSlot: skill === 0 ? null : skill,
+          aim: x === 0 && y === 0 ? null : { x, y },
           useItem: index === 0 ? (use ?? null) : null,
           respawn: index === 0 && respawn === true,
         },

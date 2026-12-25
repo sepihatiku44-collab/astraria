@@ -10,6 +10,7 @@ export * from './progress/loot';
 export * from './progress/quests';
 export * from './progress/save';
 export * from './random';
+export * from './world/attacks';
 export * from './world/collision';
 export * from './world/events';
 export * from './world/geometry';

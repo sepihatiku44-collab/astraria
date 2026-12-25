@@ -259,6 +259,57 @@ test('has five skills, and a dash that breaks them off', async ({ page, hasTouch
   expect(errors).toEqual([]);
 });
 
+for (const [calling, basic, skills, aura] of [
+  [
+    'Acolyte',
+    'glimmer',
+    ['lumen-bolt', 'mending-bloom', 'thorn-garden', 'sanctuary-pulse', 'dawnfall'],
+    '',
+  ],
+  [
+    'Scout',
+    'quick-shot',
+    ['piercing-shot', 'feather-fan', 'snare-trap', 'falcon-eye', 'falcon-rain'],
+    'falcon-eye',
+  ],
+  [
+    'Apprentice',
+    'star-dart',
+    ['ember-orb', 'arc-lightning', 'frost-ring', 'star-veil', 'falling-star'],
+    'star-veil',
+  ],
+] as const)
+  test(`the ${calling} fights from far away with skills of their own`, async ({
+    page,
+    hasTouch,
+  }) => {
+    const errors = watchForErrors(page);
+    const player = await TestPlayer.start(page, hasTouch, calling);
+    const state = async () => (await player.status()).state;
+    const tryOut = async (button: Parameters<TestPlayer['press']>[0], id: string) => {
+      await player.press(button);
+      await expect.poll(state, id).toBe(id);
+      await player.release(button);
+      await expect.poll(state).toBe('idle');
+    };
+    await tryOut('attack', basic);
+    for (const [i, id] of skills.entries()) await tryOut(`skill-${i + 1}` as 'skill-1', id);
+    await expect.poll(async () => (await player.status()).auras).toBe(aura);
+    const at = await player.status();
+    await player.tap('dash');
+    await expect
+      .poll(async () => {
+        const { x, y } = await player.status();
+        return Math.hypot(x - at.x, y - at.y);
+      })
+      .toBeGreaterThan(60);
+    // Nobody has to stand next to a monster for this
+    await player.walk(TO_GARDEN.slice(1));
+    await player.fight(true);
+    expect(await player.defeated()).toBeGreaterThanOrEqual(1);
+    expect(errors).toEqual([]);
+  });
+
 test('every set can be worn at once and has its own aura', async ({ page, hasTouch }) => {
   const errors = watchForErrors(page);
   const player = await TestPlayer.start(page, hasTouch);

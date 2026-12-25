@@ -1,4 +1,4 @@
-import type { MonsterDefinition } from '@aetheria/shared';
+import type { MonsterDefinition, SkillDefinition } from '@aetheria/shared';
 import { giveExperience } from '../progress/experience';
 import { dropLoot } from '../progress/loot';
 import { noteDefeat } from '../progress/quests';
@@ -44,6 +44,8 @@ export interface Monster {
   /** How long the hit that stopped it still holds. */
   stunMs: number;
   push: Point;
+  /** It walks slowly, or not at all. */
+  slow: { share: number; leftMs: number } | null;
   /** Whom it is after. */
   targetId: string | null;
   /** How much damage each player has done since it was last whole. */
@@ -77,7 +79,7 @@ export function createMonster(
     stuckMs: 0,
     stunMs: 0,
     push: { x: 0, y: 0 },
-    ...{ targetId: null, harm: {} },
+    ...{ slow: null, targetId: null, harm: {} },
   };
 }
 
@@ -91,6 +93,7 @@ export function stepMonster(zone: Zone, monster: Monster, ms: number) {
   const { definition, position } = monster;
   monster.stateMs += ms;
   slide(zone, monster, ms);
+  if (monster.slow && (monster.slow.leftMs -= ms) <= 0) monster.slow = null;
   const target = targetOf(zone, monster)?.position ?? null;
   const farFromHome = distanceBetween(monster.home, position) > definition.leashRange;
 
@@ -114,7 +117,10 @@ export function stepMonster(zone: Zone, monster: Monster, ms: number) {
     case 'chase': {
       if (!target || farFromHome || monster.stuckMs > STUCK_MS) return goHome();
       const far = distanceBetween(position, target);
-      if (far > definition.aggroRange * 1.8) return goHome();
+      // Whoever hurts it from far away is followed until it is too far from home
+      if (far > definition.aggroRange * 1.8 && harmBy(monster, monster.targetId) === 0)
+        return goHome();
+      if (monster.slow?.share === 0) return look(monster, target);
       if (far <= definition.attack.range) {
         look(monster, target);
         // A charge does not stop where the target stood
@@ -159,6 +165,7 @@ export function stepMonster(zone: Zone, monster: Monster, ms: number) {
       if (distanceBetween(monster.position, monster.home) < 4) {
         monster.hp = definition.stats.maxHp;
         monster.harm = {};
+        monster.slow = null;
         rest();
       }
       return;
@@ -221,7 +228,8 @@ function walk(zone: Zone, monster: Monster, speed: number, ms: number) {
   const { position, definition, goal } = monster;
   const left = distanceBetween(position, goal);
   if (left < 0.5) return;
-  const way = Math.min(left, (speed * ms) / 1000);
+  const way = Math.min(left, (speed * (monster.slow?.share ?? 1) * ms) / 1000);
+  if (way === 0) return;
   const { x, y } = directionTo(position, goal);
   for (const turn of TURNS) {
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
@@ -246,10 +254,11 @@ function strike(zone: Zone, monster: Monster, ms: number) {
   const way = { x: goal.x - strikeFrom.x, y: goal.y - strikeFrom.y };
   const step = share - from;
   moveBody(zone.obstacles, position, definition.radius, way.x * step, way.y * step);
-  const reach = impactRadius + zone.hero.radius * 0.5;
   const hitAround = (place: Point) => {
-    for (const player of zone.players)
+    for (const player of zone.players) {
+      const reach = impactRadius + player.hero.radius * 0.5;
       if (groundDistance(place, player.position) <= reach) hit(zone, monster, player);
+    }
   };
   // A charge hits everything on its way, a leap only where it lands
   if (kind === 'charge') hitAround(position);
@@ -279,7 +288,7 @@ export function hurtMonster(
   monster: Monster,
   damage: number,
   push: Point,
-  stunMs = 0,
+  { stunMs = 0, light, slow }: Pick<SkillDefinition, 'stunMs' | 'light' | 'slow'> = {},
 ) {
   if (monster.state === 'dead') return;
   const { harm } = monster;
@@ -290,6 +299,8 @@ export function hurtMonster(
   if (!targetOf(zone, monster) || harmBy(monster, player.id) > harmBy(monster, monster.targetId))
     monster.targetId = player.id;
   look(monster, player.position);
+  if (slow && !(monster.slow && monster.slow.share < slow.share))
+    monster.slow = { share: slow.share, leftMs: slow.durationMs };
   if (monster.hp === 0) {
     enter(monster, 'dead');
     zone.events.push({
@@ -299,6 +310,9 @@ export function hurtMonster(
       at: { ...monster.position },
     });
     reward(zone, monster);
+  } else if (light) {
+    // It only notices where that came from
+    if (CALM.has(monster.state)) enter(monster, 'chase');
   } else if (monster.state !== 'strike') {
     // A small hit does not wake up who is stunned for longer
     const left = monster.state === 'stunned' ? monster.stunMs - monster.stateMs : 0;
@@ -307,6 +321,7 @@ export function hurtMonster(
   }
 }
 
+const CALM = new Set<MonsterState>(['idle', 'patrol', 'alert', 'return']);
 const harmBy = ({ harm }: Monster, playerId: string | null) => harm[playerId ?? ''] ?? 0;
 
 /**

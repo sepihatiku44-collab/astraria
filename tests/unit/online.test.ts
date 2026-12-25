@@ -1,6 +1,7 @@
 import { startContent } from '@aetheria/content';
 import {
   fromState,
+  heroOf,
   newPlayer,
   NO_INPUT,
   type GameEvent,
@@ -19,14 +20,15 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 const wire = <T>(message: T): T => JSON.parse(JSON.stringify(message));
 
 /** A realm and browsers, with a way between them that takes some steps. */
-function setup(count: number, { delay = 4 } = {}) {
+function setup(count: number, { delay = 4, classId = 'squire' } = {}) {
+  const hero = heroOf(startContent, classId);
   const hooks = { onProgress: vi.fn(), onReport: vi.fn(), onBlock: vi.fn() };
   const realm = new Realm(startContent, hooks, 5);
   let now = 0;
   const mail: { at: number; read: () => void }[] = [];
   const later = (read: () => void) => mail.push({ at: now + delay, read });
   const clients = Array.from({ length: count }, (_, i) => {
-    const identity = { id: uuid(i + 1), name: `Hero${i}`, look: startContent.hero.look };
+    const identity = { id: uuid(i + 1), name: `Hero${i}`, classId, look: hero.look };
     const heard: GameEvent[] = [];
     const chat: ChatLine[] = [];
     const notices: string[] = [];
@@ -75,6 +77,9 @@ function setup(count: number, { delay = 4 } = {}) {
   run(delay * 2);
   return { realm, hooks, clients, run };
 }
+const identityOf = ({ player: { id, name, look, hero } }: Member) => ({
+  ...{ id, name, look, classId: hero.id },
+});
 const at = <T>(list: readonly T[], index: number): T => {
   const item = list[index];
   if (item === undefined) throw new Error(`Nothing at ${index}`);
@@ -171,6 +176,55 @@ describe('playing over a network', () => {
   });
 });
 
+describe('the four Callings, seen by others', () => {
+  it.each(startContent.heroes.map(({ id }) => id))('%s', (classId) => {
+    const { clients, run } = setup(2, { classId });
+    const [a, b] = [at(clients, 0), at(clients, 1)];
+    const { hero } = a.member.player;
+    expect(hero.id).toBe(classId);
+    expect(at(b.game.others, 0).hero.id).toBe(classId);
+    hero.skills.forEach((skill, i) => {
+      for (const client of clients) client.heard.length = 0;
+      a.press({ skillSlot: i + 1, aim: { x: 60, y: 10 } });
+      let [flying, lying] = [0, 0];
+      run(150, () => {
+        flying = Math.max(flying, b.game.world.shots.length);
+        lying = Math.max(
+          lying,
+          b.game.world.fields.filter((one) => one.skill.id === skill.id).length,
+        );
+      });
+      for (const { heard } of [a, b]) {
+        const struck = heard.filter(
+          (event) => event.type === 'attack-struck' && event.skillId === skill.id,
+        );
+        expect(struck, skill.id).toHaveLength(1);
+      }
+      expect(flying, skill.id).toBe(skill.shot?.count ?? 0);
+      expect(lying, skill.id).toBe(skill.field ? 1 : 0);
+    });
+    // What the own browser foresees is what the server does
+    expect(far(a.game.world.player.position, a.member.player.position)).toBeLessThan(0.01);
+  });
+
+  it('a shot hurts once, on the server, and both see it', () => {
+    const { clients, run } = setup(2, { classId: 'scout' });
+    const [a, b] = [at(clients, 0), at(clients, 1)];
+    const monster = at(a.member.zone.monsters, 0);
+    a.member.zone.monsters = [monster];
+    const { position } = a.member.player;
+    Object.assign(position, { x: monster.position.x - 90, y: monster.position.y });
+    monster.state = 'stunned';
+    Object.assign(monster, { stateMs: 0, stunMs: 5000 });
+    run(20);
+    a.press({ attack: true, aim: { x: 90, y: 0 } });
+    run(60);
+    for (const { heard } of [a, b])
+      expect(heard.filter(({ type }) => type === 'monster-hit')).toHaveLength(1);
+    expect(monster.hp).toBeLessThan(monster.definition.stats.maxHp);
+  });
+});
+
 describe('the server decides', () => {
   it('nobody is faster than time, however much they send', () => {
     const { clients, realm, run } = setup(1);
@@ -180,12 +234,12 @@ describe('the server decides', () => {
     let seq = 1000;
     for (let i = 0; i < 60; i++) {
       for (let copy = 0; copy < 5; copy++) {
-        realm.receive(member, 'input', { seq, steps: Array(12).fill([-1, 0, 0, 0]) });
+        realm.receive(member, 'input', { seq, steps: Array(12).fill([-1, 0, 0, 0, 0, 0]) });
         seq += 12;
       }
       realm.step();
     }
-    const { moveSpeed } = startContent.hero;
+    const { moveSpeed } = heroOf(startContent, 'squire');
     expect(far(member.player.position, start)).toBeLessThan(moveSpeed * (60 + 24) * STEP);
     expect(member.waiting.length).toBeLessThanOrEqual(24);
   });
@@ -195,7 +249,7 @@ describe('the server decides', () => {
     const { member } = at(clients, 0);
     const message = {
       seq: member.newest + 1,
-      steps: [[1, 0, 0, 0] as [number, number, number, number]],
+      steps: [[1, 0, 0, 0, 0, 0] as [number, number, number, number, number, number]],
     };
     for (let i = 0; i < 5; i++) realm.receive(member, 'input', message);
     expect(member.waiting.length).toBe(1);
@@ -268,7 +322,7 @@ describe('ten players fight at once', () => {
     expect(shared).toBeGreaterThan(0);
     for (const { member, game } of clients) {
       expect(game.world.player.coins).toBe(member.player.coins);
-      const { player } = fromState(startContent, member.player, wire(member.state));
+      const { player } = fromState(startContent, identityOf(member), wire(member.state));
       expect(player.coins).toBe(member.player.coins);
       expect(player.bag).toEqual(member.player.bag);
     }

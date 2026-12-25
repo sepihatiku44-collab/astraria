@@ -7,27 +7,17 @@ import type {
   MonsterDefinition,
   PropDefinition,
   QuestDefinition,
-  SkillDefinition,
-  WornGear,
 } from '@aetheria/shared';
-import { rollDamage } from '../damage';
 import { stepDrops, type Drop } from '../progress/loot';
 import { noteVisit, watchQuests } from '../progress/quests';
 import { createRandom, nextRandom, type Random } from '../random';
+import { stepAttacks, strike, type Field, type Shot } from './attacks';
 import { createObstacles, feetOf, isBlocked, moveBody, type Obstacles } from './collision';
 import type { GameEvent } from './events';
-import { directionTo, distanceBetween, isInArc, type Point } from './geometry';
-import { createMonster, hurtMonster, stepMonster, type Monster } from './monster';
+import { directionTo, distanceBetween, type Point } from './geometry';
+import { createMonster, stepMonster, type Monster } from './monster';
 import { portalAt, stepPortals } from './portals';
-import {
-  buffShare,
-  createPlayer,
-  heroStats,
-  stepPlayer,
-  type Identity,
-  type Player,
-  type PlayerInput,
-} from './player';
+import { createPlayer, stepPlayer, type Identity, type Player, type PlayerInput } from './player';
 
 export const STEPS_PER_SECOND = 60;
 const NPC_RADIUS = 9;
@@ -36,11 +26,11 @@ export interface WorldContent {
   /** The hero starts on the first one. */
   maps: readonly MapDefinition[];
   props: readonly PropDefinition[];
-  hero: ClassDefinition;
+  /** What somebody can be. A new game begins with the first. */
+  heroes: readonly ClassDefinition[];
   monsters: readonly MonsterDefinition[];
   /** Everything that can be worn. */
   gear: readonly GearDefinition[];
-  startGear: WornGear;
   items: readonly ItemDefinition[];
   quests: readonly QuestDefinition[];
   levels: LevelCurve;
@@ -50,11 +40,13 @@ export interface WorldContent {
 export interface Zone {
   content: WorldContent;
   map: MapDefinition;
-  hero: ClassDefinition;
   obstacles: Obstacles;
   gear: readonly GearDefinition[];
   players: Player[];
   monsters: Monster[];
+  /** What flies, and what goes on at a place. */
+  shots: Shot[];
+  fields: Field[];
   drops: Drop[];
   lastDropId: number;
   random: Random;
@@ -93,9 +85,10 @@ function openMap(content: WorldContent, mapId: string, random: Random) {
       monsters.push(createMonster(monsters.length + 1, definition, home, restMs));
     }
   }
-  const { hero, gear } = content;
-  const drops: Drop[] = [];
-  return { ...{ content, map, hero, gear, obstacles, random }, monsters, drops, lastDropId: 0 };
+  return {
+    ...{ content, map, gear: content.gear, obstacles, random, monsters },
+    ...{ shots: [], fields: [], drops: [], lastDropId: 0 },
+  };
 }
 
 const firstMap = ({ maps }: WorldContent) => {
@@ -104,14 +97,23 @@ const firstMap = ({ maps }: WorldContent) => {
   return map;
 };
 
+/** What somebody is. Old content must not stop anyone, so an unknown one is the first. */
+export function heroOf({ heroes }: WorldContent, classId: string): ClassDefinition {
+  const hero = heroes.find(({ id }) => id === classId) ?? heroes[0];
+  if (!hero) throw new Error('There are no heroes');
+  return hero;
+}
+
 /** Somebody who has just begun, at the start of the first map. */
-export const newPlayer = (content: WorldContent, identity: Identity) =>
-  createPlayer(identity, content.hero, firstMap(content).spawn, content.startGear);
+export const newPlayer = (content: WorldContent, identity: Identity) => {
+  const hero = heroOf(content, identity.classId);
+  return createPlayer(identity, hero, firstMap(content).spawn, hero.startGear);
+};
 
 /** A game for one player, without a server. */
 export function createWorld(content: WorldContent, seed: number, identity?: Identity): World {
-  const { hero } = content;
-  const player = newPlayer(content, identity ?? { id: 'me', name: hero.name, look: hero.look });
+  const { id: classId, name, look } = heroOf(content, '');
+  const player = newPlayer(content, identity ?? { id: 'me', name, look, classId });
   return { ...createZone(content, firstMap(content).id, seed), players: [player], player };
 }
 
@@ -141,13 +143,14 @@ export function arrive(zone: Zone, player: Player, at: Point) {
 
 /** One step for one player: how they move, and what their attack hits. */
 export function stepHero(zone: Zone, player: Player, input: PlayerInput, seconds: number) {
-  const skill = stepPlayer(zone, player, input, seconds * 1000);
-  if (skill) hitMonsters(zone, player, skill);
+  const done = stepPlayer(zone, player, input, seconds * 1000);
+  if (done) strike(zone, player, done);
 }
 
 /** One step for everything else. The players have made theirs before. */
 export function stepZone(zone: Zone, seconds: number) {
   const ms = seconds * 1000;
+  stepAttacks(zone, ms, true);
   for (const monster of zone.monsters) stepMonster(zone, monster, ms);
   keepApart(zone);
   stepDrops(zone, ms);
@@ -166,53 +169,6 @@ export function stepWorld(world: World, input: PlayerInput, seconds: number) {
   const { mapId, to } = player.travel;
   enterMap(world, mapId, to);
   arrive(world, player, to);
-}
-
-function hitMonsters(zone: Zone, player: Player, skill: SkillDefinition) {
-  const stats = heroStats(zone, player);
-  const targets = zone.monsters
-    .filter(
-      ({ state, position, definition }) =>
-        state !== 'dead' &&
-        isInArc(
-          player.position,
-          player.facing,
-          skill.reach,
-          skill.arc,
-          position,
-          definition.radius,
-        ),
-    )
-    .sort(
-      (a, b) =>
-        distanceBetween(player.position, a.position) - distanceBetween(player.position, b.position),
-    )
-    .slice(0, skill.maxTargets);
-  for (const monster of targets) {
-    const { damage, critical } = rollDamage(
-      {
-        power: stats.power,
-        coefficient: skill.coefficient * buffShare(player, 'damageDealt'),
-        defense: monster.definition.stats.defense,
-        criticalChance: stats.criticalChance,
-      },
-      zone.random,
-    );
-    zone.events.push({
-      type: 'monster-hit',
-      playerId: player.id,
-      monsterId: monster.id,
-      skillId: skill.id,
-      damage,
-      critical,
-      stunMs: skill.stunMs ?? 0,
-      at: { ...monster.position },
-    });
-    const away = directionTo(player.position, monster.position);
-    const way = away.x === 0 && away.y === 0 ? player.facing : away;
-    const push = { x: way.x * skill.knockback, y: way.y * skill.knockback };
-    hurtMonster(zone, player, monster, damage, push, skill.stunMs);
-  }
 }
 
 /** Monsters do not stand inside each other. */

@@ -18,7 +18,7 @@ import {
 import { cracks, motes } from './things.mjs';
 
 const DIRECTIONS = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
-const MIDDLE = [0.5, 0.5];
+export const MIDDLE = [0.5, 0.5];
 /** How flat circles on the ground look. */
 const SQUASH = 0.74;
 const eight = (name, rate, draw) =>
@@ -52,7 +52,7 @@ const wave = (element, angle, { reach = 104, size = 236, count = 8 } = {}) =>
   });
 
 /** A quick ring on the ground. */
-const ring = (element, { width = 120, count = 7 } = {}) =>
+export const ring = (element, { width = 120, count = 7 } = {}) =>
   Array.from({ length: count }, (_, i) => {
     const t = i / (count - 1);
     const reach = lerp(10, width / 2 - 6, 1 - (1 - t) ** 2);
@@ -65,7 +65,7 @@ const ring = (element, { width = 120, count = 7 } = {}) =>
   });
 
 /** Lines of light on the ground that are drawn while the blade gathers strength. */
-const sigil = (element, { radius = 44, count = 8 } = {}) => {
+export const sigil = (element, { radius = 44, count = 8 } = {}) => {
   const [width, height] = [radius * 2 + 16, Math.round((radius * 2 + 16) * SQUASH)];
   const TAU = Math.PI * 2;
   return Array.from({ length: count }, (_, i) => {

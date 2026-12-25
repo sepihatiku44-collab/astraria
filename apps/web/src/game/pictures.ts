@@ -15,6 +15,8 @@ import ui from '../assets/atlases/ui.json';
 import uiUrl from '../assets/atlases/ui.png';
 import vfx from '../assets/atlases/vfx.json';
 import vfxUrl from '../assets/atlases/vfx.png';
+import vfxCallings from '../assets/atlases/vfx-callings.json';
+import vfxCallingsUrl from '../assets/atlases/vfx-callings.png';
 import clovermeadowUrl from '../assets/world/clovermeadow.png';
 import sunhavenPortUrl from '../assets/world/sunhaven-port.png';
 import waterUrl from '../assets/world/water.png';
@@ -29,6 +31,7 @@ const ATLASES: Record<string, [ShortAtlas, string]> = {
   'puddle-puff': [puddlePuff, puddlePuffUrl],
   ui: [ui, uiUrl],
   vfx: [vfx, vfxUrl],
+  'vfx-callings': [vfxCallings, vfxCallingsUrl],
 };
 /** The painted ground of each map. */
 const GROUNDS: Record<string, string> = {
@@ -108,9 +111,10 @@ export async function loadGear(scene: Phaser.Scene, ids: readonly string[]): Pro
   });
 }
 
-const { face, hair } = startContent.hero.look;
-/** What a new hero wears, and their head. */
-export const startGearIds = [...Object.values(startContent.startGear), face, hair];
+/** What the first kind of hero wears, and their head: they stand behind the title. */
+export const startGearIds = startContent.heroes
+  .slice(0, 1)
+  .flatMap(({ startGear, look }) => [...Object.values(startGear), look.face, look.hair]);
 
 export function loadPictures(load: Phaser.Loader.LoaderPlugin) {
   for (const [key, [atlas, url]] of Object.entries(ATLASES)) {
