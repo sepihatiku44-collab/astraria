@@ -38,6 +38,13 @@ describe('readConfig', () => {
     expect(url('postgres').host).toBe('db.test:5432');
   });
 
+  it('forgives spaces around a copied value', () => {
+    const env = { SUPABASE_URL: ' https://a.test\n', DATABASE_URL: ' postgres://a.test/b ' };
+    expect(readConfig(env)).toMatchObject({
+      ...{ SUPABASE_URL: 'https://a.test', DATABASE_URL: 'postgres://a.test/b' },
+    });
+  });
+
   it.each([
     { ALLOWED_ORIGINS: '*' },
     { ALLOWED_ORIGINS: '' },
