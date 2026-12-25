@@ -139,6 +139,7 @@ test('a second window takes over, and a lost connection comes back', async ({ pa
 test('playing alone still works, without the server', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Practice alone' }).click();
+  await page.getByRole('button', { name: 'Start as Squire' }).click();
   await expect(page.getByRole('meter', { name: 'HP' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Chat' })).toHaveCount(0);
 });
