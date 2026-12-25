@@ -1,28 +1,26 @@
 import { gear, gearSets } from '@aetheria/content';
-import { GEAR_SLOTS, type GearDefinition, type GearSlot, type WornGear } from '@aetheria/shared';
+import {
+  GEAR_SLOTS,
+  type GearDefinition,
+  type GearSlot,
+  type OwnedGear,
+  type WornGear,
+} from '@aetheria/shared';
 import { useEffect, useState } from 'react';
 import type { GameHandle, MirrorClip } from '../game/create-game';
+import { SLOT_NAMES, type HudState } from '../game/hud-store';
+import type { SettingsStore } from '../settings/settings-store';
 import { PixelPicture } from './PixelPicture';
+import { StrengthShelves } from './StrengthShelves';
 import { TurnButtons } from './TurnButtons';
 
 interface Props {
   game: GameHandle;
-  worn: WornGear;
-  earned: readonly string[];
+  hud: HudState;
+  settings: SettingsStore;
   onClose(): void;
 }
 
-const SLOT_NAMES: Record<GearSlot, string> = {
-  weapon: 'Weapon',
-  offhand: 'Off hand',
-  head: 'Head',
-  body: 'Body',
-  gloves: 'Gloves',
-  boots: 'Boots',
-  'accessory-1': 'Accessory 1',
-  'accessory-2': 'Accessory 2',
-  costume: 'Costume',
-};
 const CLIPS: [MirrorClip, string][] = [
   ['idle', 'Stand'],
   ['walk', 'Walk'],
@@ -34,7 +32,11 @@ const CLIPS: [MirrorClip, string][] = [
 ];
 
 /** The hero stands beside the panel, in the game itself. Here is only what can be chosen. */
-export function GearPanel({ game, worn, earned, onClose }: Props) {
+export function GearPanel({ game, hud, settings, onClose }: Props) {
+  // Whoever has found something better came for that
+  const [tab, setTab] = useState<'looks' | 'strength'>(
+    hud.better.length > 0 ? 'strength' : 'looks',
+  );
   const [clip, setClip] = useState<MirrorClip>('idle');
   useEffect(() => {
     game.setMirror(true);
@@ -65,39 +67,65 @@ export function GearPanel({ game, worn, earned, onClose }: Props) {
       <div className="closet">
         <header>
           <h2 id="gear-title">Gear</h2>
+          <div className="row" role="group" aria-label="What to change">
+            {(['looks', 'strength'] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="quiet"
+                aria-pressed={tab === id}
+                data-news={id === 'strength' && hud.better.length > 0}
+                onClick={() => setTab(id)}
+              >
+                {id === 'looks' ? 'Looks' : 'Strength'}
+              </button>
+            ))}
+          </div>
           <button type="button" autoFocus onClick={onClose}>
             Done
           </button>
         </header>
-        <div className="shelves">
-          <p>Everything here is free to try. It changes how you look, not how strong you are.</p>
-          {gearSets.map(({ id, name, pieces }) => {
-            const count = pieces.filter((piece) => Object.values(worn).includes(piece)).length;
-            return (
-              <div key={id} className="set" data-complete={count === pieces.length}>
-                <p>
-                  <b>
-                    {name} set {count} / {pieces.length}
-                  </b>
-                  {count === pieces.length ? 'Its aura is awake.' : 'All pieces wake its aura.'}
-                </p>
-                <button
-                  type="button"
-                  aria-label={`Wear the whole ${name} set`}
-                  disabled={count === pieces.length}
-                  onClick={() => pieces.forEach((piece) => game.wear(piece))}
-                >
-                  Wear all
-                </button>
-              </div>
-            );
-          })}
-          {GEAR_SLOTS.map((slot) => (
-            <Shelf key={slot} game={game} slot={slot} worn={worn} earned={earned} />
-          ))}
-        </div>
+        {tab === 'looks' ? (
+          <LookShelves game={game} worn={hud.worn} owned={hud.owned} />
+        ) : (
+          <StrengthShelves game={game} hud={hud} settings={settings} />
+        )}
       </div>
     </section>
+  );
+}
+
+type LookProps = Omit<ShelfProps, 'slot'>;
+
+function LookShelves({ game, worn, owned }: LookProps) {
+  return (
+    <div className="shelves">
+      <p>Every look is free to try. It never changes how strong you are.</p>
+      {gearSets.map(({ id, name, pieces }) => {
+        const count = pieces.filter((piece) => Object.values(worn).includes(piece)).length;
+        return (
+          <div key={id} className="set" data-complete={count === pieces.length}>
+            <p>
+              <b>
+                {name} set {count} / {pieces.length}
+              </b>
+              {count === pieces.length ? 'Its aura is awake.' : 'All pieces wake its aura.'}
+            </p>
+            <button
+              type="button"
+              aria-label={`Wear the whole ${name} set`}
+              disabled={count === pieces.length}
+              onClick={() => pieces.forEach((piece) => game.wear(piece))}
+            >
+              Wear all
+            </button>
+          </div>
+        );
+      })}
+      {GEAR_SLOTS.map((slot) => (
+        <Shelf key={slot} game={game} slot={slot} worn={worn} owned={owned} />
+      ))}
+    </div>
   );
 }
 
@@ -105,14 +133,12 @@ interface ShelfProps {
   game: GameHandle;
   slot: GearSlot;
   worn: WornGear;
-  earned: readonly string[];
+  owned: OwnedGear;
 }
 
-function Shelf({ game, slot, worn, earned }: ShelfProps) {
+function Shelf({ game, slot, worn, owned }: ShelfProps) {
   // What must be earned is a surprise until then
-  const items = gear.filter(
-    (item) => item.slot === slot && (!item.earned || earned.includes(item.id)),
-  );
+  const items = gear.filter((item) => item.slot === slot && (!item.earned || owned[item.id]));
   const cover = gear.find(({ id, slot: at, hides }) => worn[at] === id && hides.includes(slot));
   return (
     <section aria-label={SLOT_NAMES[slot]}>

@@ -4,7 +4,7 @@ import { gearSlotSchema } from './gear';
 import { contentIdSchema } from './ids';
 
 /** Raise this when a message changes in a way older clients cannot understand. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 /** The server tells what has changed after this many steps of 1/60 second. */
 export const STEPS_PER_TICK = 3;
@@ -53,6 +53,9 @@ export const clientMessages = {
   }),
   quest: z.strictObject({ action: z.enum(['accept', 'complete']), questId: contentIdSchema }),
   wear: z.strictObject({ gearId: contentIdSchema }),
+  /** Gear that makes stronger. show = its look goes on as well. */
+  arm: z.strictObject({ gearId: contentIdSchema, show: z.boolean() }),
+  disarm: z.strictObject({ slot: gearSlotSchema }),
   'take-off': z.strictObject({ slot: gearSlotSchema }),
   chat: z.strictObject({ text: z.string().trim().min(1).max(MAX_CHAT_LETTERS) }),
   block: z.strictObject({ playerId: z.uuid(), blocked: z.boolean() }),

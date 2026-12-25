@@ -19,7 +19,7 @@ import {
   type Player,
   type Point,
 } from '@aetheria/game-rules';
-import type { Appearance, GearSlot, WornGear } from '@aetheria/shared';
+import { GRADES, type Appearance, type GearSlot, type WornGear } from '@aetheria/shared';
 import Phaser from 'phaser';
 import type { AudioEngine } from '../audio/audio-engine';
 import type { SettingsStore } from '../settings/settings-store';
@@ -34,6 +34,7 @@ import { FightSigns } from './fight-signs';
 import { HeroView, type Auras } from './hero-view';
 import {
   createHudStore,
+  GRADE_NAMES,
   nameOfNpc,
   quickItemOf,
   readHud,
@@ -125,7 +126,11 @@ interface SceneOptions {
   onError(): void;
 }
 
-const TOAST_MS = { small: 2600, warning: 2600, big: 2800 };
+const TOAST_MS = {
+  ...{ small: 2600, warning: 2600, big: 2800 },
+  ...{ 'grade-common': 2600, 'grade-uncommon': 3000 },
+  ...{ 'grade-rare': 4000, 'grade-epic': 5000, 'grade-legendary': 6000 },
+};
 const MOST_TOASTS = 4;
 const MAP_FADE_MS = 380;
 
@@ -396,6 +401,12 @@ export class WorldScene extends Phaser.Scene {
   }
   takeOff(slot: GearSlot) {
     this.playSoundOf(this.source.takeOff(slot));
+  }
+  arm(gearId: string, show: boolean) {
+    this.playSoundOf(this.source.arm(gearId, show));
+  }
+  disarm(slot: GearSlot) {
+    this.playSoundOf(this.source.disarm(slot));
   }
   private playSoundOf(done: boolean) {
     if (!done) this.options.audio.play('refused');
@@ -702,6 +713,21 @@ export class WorldScene extends Phaser.Scene {
         attacks.taken(event.at);
         this.toast('small', name, event.count);
         this.playAt('coin', event.at);
+        return;
+      }
+      case 'gear-found': {
+        const { gearId, grade, coins, at } = event;
+        const name = world.content.gear.find(({ id }) => id === gearId)?.name ?? gearId;
+        const great = GRADES.indexOf(grade) >= GRADES.indexOf('rare');
+        attacks.taken(at);
+        if (coins !== null) {
+          this.toast('small', `${name} again: +${coins} coins`);
+          this.playAt('coin', at);
+          return;
+        }
+        if (great) attacks.appeared(at);
+        this.toast(`grade-${grade}`, `${GRADE_NAMES[grade]}: ${name}`);
+        this.playAt(great ? 'gear-great' : 'gear-found', at);
         return;
       }
       case 'item-used': {

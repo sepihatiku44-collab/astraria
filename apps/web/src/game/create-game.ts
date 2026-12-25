@@ -43,6 +43,9 @@ export interface GameHandle {
   showInMirror(clip: MirrorClip): void;
   wear(gearId: string): void;
   takeOff(slot: GearSlot): void;
+  /** Uses the strength of found gear. show = its look goes on as well. */
+  arm(gearId: string, show: boolean): void;
+  disarm(slot: GearSlot): void;
   setDebug(debug: boolean): void;
   readStatus(): GameStatus & {
     width: number;
@@ -135,6 +138,8 @@ export function createGame(parent: HTMLElement, options: GameOptions): GameHandl
     showInMirror: (clip) => scene.showInMirror(clip),
     wear: (gearId) => scene.wear(gearId),
     takeOff: (slot) => scene.takeOff(slot),
+    arm: (gearId, show) => scene.arm(gearId, show),
+    disarm: (slot) => scene.disarm(slot),
     setDebug: (debug) => scene.setDebug(debug),
     readStatus: () => ({
       ...scene.takeStatus(),

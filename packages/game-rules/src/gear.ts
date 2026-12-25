@@ -16,7 +16,7 @@ export function wear(
 ): boolean {
   const item = gear.find(({ id }) => id === gearId);
   if (!item || player.defeatedMs !== null) return false;
-  if (item.earned && !player.earned.includes(gearId)) return false;
+  if (item.earned && !player.owned[gearId]) return false;
   player.worn = { ...player.worn, [item.slot]: item.id };
   return true;
 }

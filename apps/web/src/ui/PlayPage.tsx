@@ -36,7 +36,7 @@ export function PlayPage(props: PlayPageProps) {
   const [dressing, setDressing] = useState(false);
   const [bagWanted, setBagWanted] = useState(false);
   const [talking, setTalking] = useState(false);
-  const { dialogue, status, worn, earned } = hud;
+  const { dialogue, status } = hud;
   const canDress = !dialogue && status === 'alive' && !paused;
   const bagOpen = bagWanted && canDress && !dressing;
 
@@ -129,7 +129,7 @@ export function PlayPage(props: PlayPageProps) {
       )}
       {bagOpen && <BagPanel game={game} hud={hud} onClose={toggleBag} />}
       {dressing && !paused && (
-        <GearPanel game={game} worn={worn} earned={earned} onClose={closeGear} />
+        <GearPanel game={game} hud={hud} settings={settings} onClose={closeGear} />
       )}
       {dialogue && !paused && (
         <DialogueBox

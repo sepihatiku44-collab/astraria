@@ -9,6 +9,7 @@ export * from './progress/items';
 export * from './progress/loot';
 export * from './progress/quests';
 export * from './progress/save';
+export * from './progress/strength';
 export * from './random';
 export * from './world/attacks';
 export * from './world/collision';

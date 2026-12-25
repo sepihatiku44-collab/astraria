@@ -210,11 +210,21 @@ test('plays both quests, from the first puff to the Clover Charm', async ({ page
   await expect(tracker).toContainText('1 / 1');
   await player.walk(TO_BOARS);
   const isDone = async () => (await tracker.innerText()).includes('Go back to Pella');
-  for (let i = 0; i < 12 && !(await isDone()); i++) {
-    await player.fight(true, 'mossback-boar');
-    await player.collect();
-    if ((await player.hp()) < 90) await player.drink();
+  for (let i = 0; i < 16 && !(await isDone()); i++) {
+    try {
+      await player.getReady();
+      await player.fight(true, 'mossback-boar');
+      await player.collect();
+      if ((await player.hp()) < 90) await player.drink();
+    } catch (error) {
+      // Boars are strong. Whoever is defeated keeps the progress and comes back
+      if ((await player.hp()) > 0) throw error;
+      await player.lean(0, 0);
+      await player.getReady();
+      await player.walk(TO_BOARS);
+    }
   }
+  await player.getReady();
   await expect(tracker).toContainText('Go back to Pella');
 
   // Back to Pella, who gives something that can be worn
@@ -228,8 +238,23 @@ test('plays both quests, from the first puff to the Clover Charm', async ({ page
   await player.read('Take reward');
   await expect(tracker).toHaveCount(0);
   await page.getByRole('button', { name: 'Gear' }).click();
+  await page.getByRole('button', { name: 'Looks', exact: true }).click();
   await page.getByRole('button', { name: 'Clover Charm' }).click();
   await expect.poll(async () => (await player.status()).layers).toContain('clover-charm');
+
+  // The charm also makes stronger, once it is used
+  await page.getByRole('button', { name: 'Strength', exact: true }).click();
+  const critical = page.locator('.stats div', { hasText: 'Critical' }).locator('dd');
+  const before = Number.parseFloat(await critical.innerText());
+  const best = page.getByRole('button', { name: 'Use the strongest' });
+  await best.click();
+  await expect(best).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Clover Charm Rare/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(Number.parseFloat(await critical.innerText())).toBeGreaterThan(before);
+  await page.screenshot({ path: test.info().outputPath('strength.png') });
   expect(errors).toEqual([]);
 });
 

@@ -1,4 +1,94 @@
 import type { GearDefinition, GearSet, GearSlot } from '@aetheria/shared';
+import { commonStrength, type Lean } from './strength';
+
+/** What each piece is good at. */
+const LEANS: Record<Lean, readonly string[]> = {
+  might: [
+    'harbor-blade',
+    'tidebreaker',
+    'well-staff',
+    'travel-gloves',
+    'tide-gauntlets',
+    'lily-staff',
+    'willow-bow',
+    'feather-quiver',
+    'spark-rod',
+    'pocket-grimoire',
+    'reed-saber',
+    'swallow-tails',
+    'oathcleaver',
+    'right-fang',
+    'left-fang',
+    'river-wraps',
+    'bead-string',
+    'orrery-staff',
+    'lantern-crozier',
+    'dipper-staff',
+    'acorn-sling',
+    'dawnquill',
+    'emberfang',
+    'ember-ward',
+    'ember-horns',
+    'ember-scale',
+    'ember-claws',
+    'ember-cloak',
+  ],
+  guard: [
+    'sun-buckler',
+    'tide-shield',
+    'tide-helm',
+    'squire-tunic',
+    'tidewarden-plate',
+    'tide-greaves',
+    'tidewarden-cloak',
+    'banner-plate',
+    'banner-cloak',
+    'temple-gi',
+    'ember-treads',
+  ],
+  vigor: [
+    'stargazer-hat',
+    'travel-boots',
+    'sea-cape',
+    'lily-habit',
+    'dusk-coat',
+    'little-moon',
+    'comet-robe',
+    'vigil-robe',
+    'vigil-veil',
+    'wellwater-robe',
+    'ripple-hat',
+    'thicket-coat',
+    'fox-hood',
+    'dawn-mirror',
+    'dawn-diadem',
+    'dawn-raiment',
+    'dawn-gloves',
+    'dawn-boots',
+    'dawn-mantle',
+  ],
+  luck: [
+    'fern-jerkin',
+    'swallow-coat',
+    'ember-vest',
+    'fang-band',
+    'whisper-dirk',
+    'echo-dirk',
+    'evening-garb',
+    'evening-cowl',
+    'comet-circlet',
+    'moonsickle',
+    'moon-disc',
+    'moon-hood',
+    'moon-gown',
+    'moon-gloves',
+    'moon-slippers',
+    'moon-shawl',
+    'clover-charm',
+  ],
+};
+const leanOf = (id: string) =>
+  (Object.keys(LEANS) as Lean[]).find((lean) => LEANS[lean].includes(id)) ?? 'vigor';
 
 const item = (
   id: string,
@@ -14,17 +104,26 @@ const item = (
   hides: [],
   pressesHair: false,
   earned: false,
+  level: more.level ?? 1,
+  strength: commonStrength(slot, more.level ?? 1, leanOf(id)),
   ...more,
 });
 
-/** All gear that has pictures. It only changes how a hero looks: stats come with real loot. */
+/** All gear that has pictures. Every look is free, but its strength must be found. */
 export const gear: readonly GearDefinition[] = [
   item('harbor-blade', 'weapon', 'Harbor Blade', 'A short sword that opens crates as well.'),
-  item('tidebreaker', 'weapon', 'Tidebreaker', 'Lumen runs down the middle of this wide blade.'),
-  item('well-staff', 'weapon', 'Well Staff', 'A drop of the first Lumen Well, in a ring of gold.'),
+  item('tidebreaker', 'weapon', 'Tidebreaker', 'Lumen runs down the middle of this wide blade.', {
+    level: 5,
+  }),
+  item('well-staff', 'weapon', 'Well Staff', 'A drop of the first Lumen Well, in a ring of gold.', {
+    level: 3,
+  }),
   item('sun-buckler', 'offhand', 'Sun Buckler', 'Eight rays, one for each wind of the harbor.'),
-  item('tide-shield', 'offhand', 'Tide Shield', 'The sea wall in small, says the guard.'),
+  item('tide-shield', 'offhand', 'Tide Shield', 'The sea wall in small, says the guard.', {
+    level: 5,
+  }),
   item('tide-helm', 'head', 'Tidewarden Helm', 'Its fins are those of a flying fish.', {
+    level: 5,
     pressesHair: true,
   }),
   item('stargazer-hat', 'head', 'Stargazer Hat', 'The tip glows when somebody lies.', {
@@ -36,13 +135,24 @@ export const gear: readonly GearDefinition[] = [
     'body',
     'Tidewarden Plate',
     'Steel over navy cloth. It hums at high tide.',
+    { level: 5 },
   ),
   item('travel-gloves', 'gloves', 'Travel Gloves', 'Soft leather, a little salty.'),
-  item('tide-gauntlets', 'gloves', 'Tidewarden Gauntlets', 'They never rust. Nobody knows why.'),
+  item('tide-gauntlets', 'gloves', 'Tidewarden Gauntlets', 'They never rust. Nobody knows why.', {
+    level: 5,
+  }),
   item('travel-boots', 'boots', 'Travel Boots', 'Made for ten islands. They have seen two.'),
-  item('tide-greaves', 'boots', 'Tidewarden Greaves', 'For standing where others are washed away.'),
+  item(
+    'tide-greaves',
+    'boots',
+    'Tidewarden Greaves',
+    'For standing where others are washed away.',
+    { level: 5 },
+  ),
   item('sea-cape', 'accessory-1', 'Sea Cape', 'Short enough to climb a mast.'),
-  item('tidewarden-cloak', 'accessory-1', 'Tidewarden Cloak', 'Long, heavy, and proud of it.'),
+  item('tidewarden-cloak', 'accessory-1', 'Tidewarden Cloak', 'Long, heavy, and proud of it.', {
+    level: 5,
+  }),
   item('lily-staff', 'weapon', 'Lily Staff', 'The bud opens when somebody nearby gets well.'),
   item('lily-habit', 'body', 'Lily Habit', 'Washed in well water, dried in the sun.'),
   item('willow-bow', 'weapon', 'Willow Bow', 'It bends, but it does not weep.'),
@@ -89,31 +199,62 @@ export const gear: readonly GearDefinition[] = [
   item('fox-hood', 'head', 'Fox Hood', 'Bramble gave the fur. Bramble has enough.', {
     pressesHair: true,
   }),
-  item('dawnquill', 'weapon', 'Dawnfeather Quill', 'It writes only one word: morning.'),
-  item('dawn-mirror', 'offhand', 'Dawnfeather Mirror', 'It shows the sun, even at night.'),
+  item('dawnquill', 'weapon', 'Dawnfeather Quill', 'It writes only one word: morning.', {
+    level: 8,
+  }),
+  item('dawn-mirror', 'offhand', 'Dawnfeather Mirror', 'It shows the sun, even at night.', {
+    level: 8,
+  }),
   item('dawn-diadem', 'head', 'Dawnfeather Diadem', 'The wings beat when you laugh.', {
+    level: 8,
     pressesHair: true,
   }),
-  item('dawn-raiment', 'body', 'Dawnfeather Raiment', 'Woven from the first light of spring.'),
-  item('dawn-gloves', 'gloves', 'Dawnfeather Gloves', 'So white that you fear to touch anything.'),
-  item('dawn-boots', 'boots', 'Dawnfeather Boots', 'They leave no prints in the dew.'),
-  item('dawn-mantle', 'accessory-1', 'Dawnfeather Mantle', 'It smells of warm bread.'),
-  item('emberfang', 'weapon', 'Emberwyrm Fang', 'Older than the mountain, and just as warm.'),
-  item('ember-ward', 'offhand', 'Emberwyrm Ward', 'One scale. The wyrm did not miss it.'),
-  item('ember-horns', 'head', 'Emberwyrm Horns', 'Mind the door frames.', { pressesHair: true }),
-  item('ember-scale', 'body', 'Emberwyrm Scale', 'It has never been cold in winter.'),
-  item('ember-claws', 'gloves', 'Emberwyrm Claws', 'Good for chestnuts, bad for letters.'),
-  item('ember-treads', 'boots', 'Emberwyrm Treads', 'Snow gets out of their way.'),
-  item('ember-cloak', 'accessory-1', 'Emberwyrm Cloak', 'Burnt at the edge, on purpose.'),
-  item('moonsickle', 'weapon', 'Moonwhisper Sickle', 'It waxes and wanes with the real one.'),
-  item('moon-disc', 'offhand', 'Moonwhisper Disc', 'Hold it to your ear and hear the tide.'),
+  item('dawn-raiment', 'body', 'Dawnfeather Raiment', 'Woven from the first light of spring.', {
+    level: 8,
+  }),
+  item('dawn-gloves', 'gloves', 'Dawnfeather Gloves', 'So white that you fear to touch anything.', {
+    level: 8,
+  }),
+  item('dawn-boots', 'boots', 'Dawnfeather Boots', 'They leave no prints in the dew.', {
+    level: 8,
+  }),
+  item('dawn-mantle', 'accessory-1', 'Dawnfeather Mantle', 'It smells of warm bread.', {
+    level: 8,
+  }),
+  item('emberfang', 'weapon', 'Emberwyrm Fang', 'Older than the mountain, and just as warm.', {
+    level: 8,
+  }),
+  item('ember-ward', 'offhand', 'Emberwyrm Ward', 'One scale. The wyrm did not miss it.', {
+    level: 8,
+  }),
+  item('ember-horns', 'head', 'Emberwyrm Horns', 'Mind the door frames.', {
+    level: 8,
+    pressesHair: true,
+  }),
+  item('ember-scale', 'body', 'Emberwyrm Scale', 'It has never been cold in winter.', { level: 8 }),
+  item('ember-claws', 'gloves', 'Emberwyrm Claws', 'Good for chestnuts, bad for letters.', {
+    level: 8,
+  }),
+  item('ember-treads', 'boots', 'Emberwyrm Treads', 'Snow gets out of their way.', { level: 8 }),
+  item('ember-cloak', 'accessory-1', 'Emberwyrm Cloak', 'Burnt at the edge, on purpose.', {
+    level: 8,
+  }),
+  item('moonsickle', 'weapon', 'Moonwhisper Sickle', 'It waxes and wanes with the real one.', {
+    level: 8,
+  }),
+  item('moon-disc', 'offhand', 'Moonwhisper Disc', 'Hold it to your ear and hear the tide.', {
+    level: 8,
+  }),
   item('moon-hood', 'head', 'Moonwhisper Hood', 'The ears are only for show. Probably.', {
+    level: 8,
     pressesHair: true,
   }),
-  item('moon-gown', 'body', 'Moonwhisper Gown', 'Every star on it has a name.'),
-  item('moon-gloves', 'gloves', 'Moonwhisper Gloves', 'For picking flowers that open at night.'),
-  item('moon-slippers', 'boots', 'Moonwhisper Slippers', 'Cats approve of them.'),
-  item('moon-shawl', 'accessory-1', 'Moonwhisper Shawl', 'Light as a yawn.'),
+  item('moon-gown', 'body', 'Moonwhisper Gown', 'Every star on it has a name.', { level: 8 }),
+  item('moon-gloves', 'gloves', 'Moonwhisper Gloves', 'For picking flowers that open at night.', {
+    level: 8,
+  }),
+  item('moon-slippers', 'boots', 'Moonwhisper Slippers', 'Cats approve of them.', { level: 8 }),
+  item('moon-shawl', 'accessory-1', 'Moonwhisper Shawl', 'Light as a yawn.', { level: 8 }),
   item('clover-charm', 'accessory-2', 'Clover Charm', 'Made by Pella. You earned it.', {
     earned: true,
   }),
@@ -156,3 +297,13 @@ export const gearSets: readonly GearSet[] = [
     ],
   },
 ];
+
+/** The first clothes and tools of all Callings, and what else one can use at once. */
+export const firstPieces = gear
+  .filter(({ level, earned, strength }) => level === 1 && !earned && strength)
+  .map(({ id }) => id);
+const piecesFrom = (from: number, to: number) =>
+  gear.filter(({ level }) => level >= from && level <= to).map(({ id }) => id);
+/** For heroes who have seen the meadow, and what they can look forward to. */
+export const meadowPieces = piecesFrom(3, 5);
+export const farPieces = piecesFrom(8, 8);

@@ -43,6 +43,7 @@ the `back` layer. The shadow of the item on the body is kept as half-transparent
 1. Draw it: a function in `assets-source/hero/gear/` that adds parts to the rig, like the others there.
    Give it an id in the `gear` table of `assets-source/hero/layers.mjs`. Hats also go into `ON_THE_HEAD`.
 2. Describe it in `packages/content/src/gear/items.ts` with the same id and its slot.
+   Say in `LEANS` there what it is good at, and give it a `level` if it is not for beginners.
 3. `npm run art:characters -- <id>` and `npm run art:ui` (for the icon).
 4. `npm test`. It fails if a frame, the icon or the description is missing.
 

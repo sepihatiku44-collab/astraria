@@ -383,6 +383,14 @@ export class OnlineGame implements GameSource {
     this.send('take-off', { slot });
     return this.canChange();
   }
+  arm(gearId: string, show: boolean) {
+    this.send('arm', { gearId, show });
+    return this.canChange();
+  }
+  disarm(slot: GearSlot) {
+    this.send('disarm', { slot });
+    return this.canChange();
+  }
   private canChange() {
     return this.world.player.defeatedMs === null;
   }

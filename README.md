@@ -83,7 +83,11 @@ Semua kekunci komputer boleh ditukar dalam Settings.
 - Dua quest daripada Pella. Yang pertama membuka pagar, yang kedua memberi Clover Charm
 - HP, tewas dan bangun semula (kemajuan kekal), EXP dan level sehingga 15
 - Syiling dan barang yang jatuh daripada raksasa, beg 20 petak, Clover Tea yang memulihkan HP
-- Gear berlapis: 9 slot, 75 barang yang boleh dicuba dan satu yang mesti diperoleh. Ia mengubah **rupa sahaja**, belum mengubah kekuatan
+- Gear berlapis: 9 slot, 75 barang yang boleh dicuba dan satu yang mesti diperoleh. Semua rupa boleh
+  dicuba dengan percuma
+- Gear yang ada **kekuatan**: raksasa meninggalkan peti kecil dengan gear Common, Uncommon, Rare, Epic atau
+  Legendary. Ia menambah serangan, pertahanan, HP dan peluang kritikal. Kekuatan dan rupa dipilih berasingan.
+  Peluang ditunjukkan dalam permainan, dan gear yang sama bertukar menjadi syiling
 - Empat set dengan aura sendiri: Tidewarden, Dawnfeather, Emberwyrm dan Moonwhisper
 - Komputer, telefon landscape dan telefon menegak
 
@@ -102,7 +106,7 @@ Semua ini hanya rancangan dalam GAME_DESIGN.md:
 
 - Pengesahan email dan captcha, yang perlu ada sebelum dibuka kepada umum
 - Emote, dan alat untuk moderator membaca laporan
-- Phase 3 dan seterusnya: dua lagi watak (pemanggil dan penjinak), skill tree, gear dengan stat, crafting, drill, dungeon, party, guild, pasaran
+- Phase 3 dan seterusnya: attribute, skill tree, boss, crafting, drill, dungeon, party, guild, pasaran
 
 Semua gambar dan bunyi asli dan dibuat oleh kod projek ini, tetapi ditanda "placeholder", bukan seni akhir.
 

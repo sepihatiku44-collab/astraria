@@ -4,10 +4,12 @@ import type {
   ClassDefinition,
   LeapDefinition,
   SkillDefinition,
+  OwnedGear,
   WornGear,
 } from '@aetheria/shared';
 import type { Bag } from '../progress/bag';
 import { useItem } from '../progress/items';
+import { gearStrength } from '../progress/strength';
 import type { QuestProgress } from '../progress/quests';
 import { limitToOne, type Point } from './geometry';
 import { moveBody } from './collision';
@@ -79,14 +81,17 @@ export interface Player {
   facing: Point;
   walking: boolean;
   hp: number;
+  /** What is seen. */
   worn: WornGear;
+  /** What makes them stronger. */
+  armed: WornGear;
   level: number;
   /** Base EXP since the last level. */
   experience: number;
   coins: number;
   bag: Bag;
-  /** Gear that had to be earned. */
-  earned: readonly string[];
+  /** Gear that they have found, and how good it is. */
+  owned: OwnedGear;
   quests: Record<string, QuestProgress>;
   attack: PlayerAttack | null;
   /** A dash that is going on, and where it goes. */
@@ -133,8 +138,8 @@ export function createPlayer(
     facing: { x: 0, y: 1 },
     walking: false,
     hp: hero.stats.maxHp,
-    worn,
-    ...{ level: 1, experience: 0, coins: 0, bag: [], earned: [], quests: {} },
+    ...{ worn, armed: {}, owned: {} },
+    ...{ level: 1, experience: 0, coins: 0, bag: [], quests: {} },
     attack: null,
     dash: null,
     waiting: null,
@@ -147,16 +152,20 @@ export function createPlayer(
   };
 }
 
-/** The numbers of a player at their level. */
-export function heroStats({ content }: Zone, player: Player): ClassDefinition['stats'] {
+/** The numbers of a player at their level, with their gear. */
+export function heroStats(
+  { content }: Pick<Zone, 'content'>,
+  player: Player,
+): ClassDefinition['stats'] {
   const { growth } = content.levels;
   const { hero } = player;
   const levels = player.level - 1;
+  const more = gearStrength(content, player);
   return {
-    ...hero.stats,
-    maxHp: hero.stats.maxHp + growth.maxHp * levels,
-    power: hero.stats.power + growth.power * levels,
-    defense: hero.stats.defense + growth.defense * levels,
+    maxHp: hero.stats.maxHp + growth.maxHp * levels + more.maxHp,
+    power: hero.stats.power + growth.power * levels + more.power,
+    defense: hero.stats.defense + growth.defense * levels + more.defense,
+    criticalChance: hero.stats.criticalChance + more.criticalChance,
   };
 }
 
@@ -197,6 +206,8 @@ export function stepPlayer(
     return null;
   }
 
+  // Whoever takes off armour has no more than what is left
+  player.hp = Math.min(player.hp, heroStats(zone, player).maxHp);
   stepBuffs(zone, player, ms);
   readAttacks(zone, player, input, ms);
   if (input.useItem !== null) useItem(zone, player, input.useItem);

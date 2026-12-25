@@ -1,4 +1,4 @@
-import type { CharacterState } from '@aetheria/shared';
+import type { CharacterState, OwnedGear, WornGear } from '@aetheria/shared';
 import { isBlocked } from '../world/collision';
 import { heroStats, type Identity, type Player } from '../world/player';
 import { newPlayer, type WorldContent, type Zone } from '../world/world';
@@ -13,7 +13,7 @@ const copyQuests = (quests: CharacterState['quests']) =>
 
 /** What is worth keeping. Attacks, buffs and cooldowns are not. */
 export function toState(player: Player, mapId: string): CharacterState {
-  const { level, experience, coins, worn, earned, bag, quests, travel } = player;
+  const { level, experience, coins, worn, armed, owned, bag, quests, travel } = player;
   const position = travel?.to ?? player.position;
   return {
     ...{ level, experience, coins, mapId: travel?.mapId ?? mapId },
@@ -22,7 +22,8 @@ export function toState(player: Player, mapId: string): CharacterState {
     x: Math.round(position.x),
     y: Math.round(position.y),
     worn: { ...worn },
-    earned: [...earned],
+    armed: { ...armed },
+    owned: { ...owned },
     bag: bag.map((slot) => ({ ...slot })),
     quests: copyQuests(quests),
   };
@@ -39,11 +40,20 @@ export function fromState(
 ): { player: Player; mapId: string } {
   const player = newPlayer(content, identity);
   const known = (id: string) => content.gear.some((item) => item.id === id);
+  const only = (worn: WornGear): WornGear =>
+    Object.fromEntries(Object.entries(worn).filter(([, id]) => known(id)));
+  const owned: OwnedGear = Object.fromEntries(
+    Object.entries(state.owned).filter(([id]) => known(id)),
+  );
+  const armed = Object.fromEntries(
+    Object.entries(only(state.armed)).filter(([, id]) => owned[id] !== undefined),
+  );
   Object.assign(player, {
     level: Math.min(state.level, content.levels.toNext.length + 1),
     ...{ experience: state.experience, coins: state.coins, hp: state.hp },
-    worn: Object.fromEntries(Object.entries(state.worn).filter(([, id]) => known(id))),
-    earned: state.earned.filter(known),
+    worn: only(state.worn),
+    owned,
+    armed,
     bag: state.bag.filter(({ itemId }) => content.items.some(({ id }) => id === itemId)),
     quests: copyQuests(state.quests),
   });

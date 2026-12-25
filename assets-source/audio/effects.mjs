@@ -1117,6 +1117,25 @@ export const effects = {
       ),
       { size: 1.6, amount: 0.4 },
     ),
+  /** A small chest opens. */
+  'gear-found': () =>
+    layers(
+      0.7,
+      [thump(190, 110, 0.12, 0.03), 0, 0.5],
+      [chime([74, 81, 86], 0.06, 0.4, 0.09), 0.05, 0.7],
+    ),
+  /** It shines from inside. */
+  'gear-great': () =>
+    room(
+      layers(
+        1.9,
+        [thump(150, 80, 0.2, 0.05), 0, 0.5],
+        [whoosh(0.4, { from: 700, to: 5200, seed: 47 }), 0.05, 0.3],
+        [chime([69, 74, 78, 81, 86, 90, 93], 0.055, 1, 0.26), 0.1, 0.8],
+        [chime([50, 57, 66], 0, 1.5, 0.5), 0.3, 0.45],
+      ),
+      { size: 1.3, amount: 0.4 },
+    ),
   /** Something small lands in the bag. */
   coin: () => chime([88, 95], 0.045, 0.2, 0.05),
   /** A boar that has had enough. */

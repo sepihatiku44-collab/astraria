@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { wornGearSchema } from './gear';
+import { ownedGearSchema, wornGearSchema } from './gear';
 import { contentIdSchema } from './ids';
 
 /** What a player chooses for their hero. It never changes how strong they are. */
@@ -33,8 +33,11 @@ export const characterStateSchema = z.strictObject({
   mapId: contentIdSchema,
   x: z.number().min(0),
   y: z.number().min(0),
+  /** What is seen. */
   worn: wornGearSchema,
-  earned: z.array(contentIdSchema),
+  /** What makes them stronger. */
+  armed: wornGearSchema,
+  owned: ownedGearSchema,
   bag: z.array(z.strictObject({ itemId: contentIdSchema, count: z.int().min(1) })),
   quests: z.record(
     contentIdSchema,

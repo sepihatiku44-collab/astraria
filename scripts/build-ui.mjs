@@ -9,18 +9,19 @@ import {
   gear,
   gearIds,
 } from '../assets-source/hero/layers.mjs';
-import { glow, gold } from '../assets-source/hero/materials.mjs';
+import * as mats from '../assets-source/hero/materials.mjs';
 import { drawPella } from '../assets-source/hero/pella.mjs';
 import { drawLayer, FOOT_X, FOOT_Y, stack } from '../assets-source/hero/rig.mjs';
 import { Picture } from '../assets-source/render/picture.mjs';
 import { material, Painter, rgb } from '../assets-source/render/paint.mjs';
-import { alert, digits, shadow, sign, talk } from '../assets-source/ui/symbols.mjs';
+import { alert, beam, digits, shadow, sign, talk } from '../assets-source/ui/symbols.mjs';
 import { buildBladeVfx } from '../assets-source/vfx/blades.mjs';
 import { buildCallerVfx } from '../assets-source/vfx/callers.mjs';
 import { buildCallingVfx } from '../assets-source/vfx/callings.mjs';
 import { buildSageVfx } from '../assets-source/vfx/sages.mjs';
 import { saveAtlas } from './save-atlas.mjs';
 
+const { glow, gold } = mats;
 const PORTRAIT = 34;
 const ICON = 30;
 const GEAR = 42;
@@ -288,6 +289,45 @@ const items = {
     p.oval([1, -4], 2, 1.7, 0, cup);
     p.oval([1, -4], 0.8, 0.7, 0, gold, { shadow: false });
   }),
+};
+
+/** What found gear lies in: the better it is, the finer the chest. */
+function chest(box, metal, gem) {
+  return item((p) => {
+    const wall = (x1, x2, y1, y2) => [
+      [x1, y1],
+      [x2, y1],
+      [x2, y2],
+      [x1, y2],
+    ];
+    p.shape(wall(-9, 9, -1, 8), box, {
+      bevel: 2,
+      light: (x, y) => (y > 3.4 && y < 4.4 ? -0.2 : 0),
+    });
+    p.shape(
+      [
+        [-9.6, -1],
+        [-9, -5],
+        [-6, -8],
+        [6, -8],
+        [9, -5],
+        [9.6, -1],
+      ],
+      box,
+      { bevel: 4 },
+    );
+    for (const x of [-6.6, 6.6]) p.limb([x, -6.8], [x, 7.4], 1.1, 1.1, metal, { shadow: false });
+    p.limb([-9, -0.6], [9, -0.6], 1, 1, metal);
+    p.oval([0, 0.4], 3.2, 3.4, 0, metal);
+    p.oval([0, 0.4], 1.9, 2.1, 0, gem, { shadow: false, light: (u, v) => -0.2 * (u + v) });
+  });
+}
+const chests = {
+  common: chest(mats.wood, mats.steel, mats.linen),
+  uncommon: chest(mats.fern, mats.steel, mats.mint),
+  rare: chest(mats.cosmos, mats.silver, mats.sky),
+  epic: chest(mats.violet, gold, mats.moonlight),
+  legendary: chest(mats.scarlet, gold, mats.amber),
 };
 
 /** A picture of an effect on a plate, a part of it or all of it. */
@@ -611,6 +651,12 @@ const pictures = [
   ['quest-new', sign('new')],
   ['quest-ready', sign('ready')],
   ...Object.entries(items).map(([id, picture]) => [`item-${id}`, picture]),
+  ...Object.entries(chests).map(([id, picture]) => [`chest-${id}`, picture]),
+  // Common things have no light
+  ['beam-uncommon', beam(14, 44, ['#3cc860', '#90f490', '#f0ffe0'])],
+  ['beam-rare', beam(18, 66, ['#2c80f0', '#74c4ff', '#f0fcff'])],
+  ['beam-epic', beam(22, 88, ['#9038e8', '#d08cff', '#fff0ff'])],
+  ['beam-legendary', beam(28, 116, ['#f07c18', '#ffc040', '#fffce0'])],
   // The aura of the tea has the same sign as the tea
   ['icon-clover-tea', lay(plate(ICON, '#143c34', '#3c9450'), items['clover-tea'], -5, -5)],
   ['alert', alert()],

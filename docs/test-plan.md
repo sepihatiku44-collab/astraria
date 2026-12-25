@@ -4,18 +4,18 @@
 
 ## What is checked
 
-| Part               | How                                                                                                                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rules              | Unit tests: walking, collision, attacks, cooldowns, monsters, buffs, shots, traps, helpers, places, lightning, healing, aiming, defeat, gear, layers, loot, levels, quests, portals         |
-| Content            | Unit tests: schemas, references, maps can be walked, the start is safe                                                                                                                      |
-| Pictures           | Unit tests: every clip, direction and frame exists, for every layer of every gear                                                                                                           |
-| Secrets            | `npm run check:secrets`, and the build stops at secret `VITE_` values                                                                                                                       |
-| The game in a page | Browser tests: title, walking, talking, both quests to the end, gear, fighting, all skills of the thirteen Callings, helpers, buff, auras, defeat, pause, settings, turning the phone, keys |
-| The realm          | Unit tests with `OnlineGame` and `Realm` in one process: prediction, every skill of every Calling, helpers, late messages, portals, cheating, chat, blocking, ten players in one fight      |
-| The server         | Unit tests over real sockets: tokens, heroes, two players, a second window, a lost connection, eight players in one fight, saving                                                           |
-| Storage            | The same unit tests for the store in memory and in PostgreSQL 16. For PostgreSQL also: row level security, and that players can write nothing                                               |
-| Playing together   | Browser tests with two browsers and a real server: making heroes, seeing each other, chat, coming back, taking over, a cut line                                                             |
-| Speed              | `npm run measure`, `npx tsx scripts/measure-crowd.ts`                                                                                                                                       |
+| Part               | How                                                                                                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rules              | Unit tests: walking, collision, attacks, cooldowns, monsters, buffs, shots, traps, helpers, places, lightning, healing, aiming, defeat, gear and its strength, grades, layers, loot, levels, quests, portals |
+| Content            | Unit tests: schemas, references, maps can be walked, the start is safe                                                                                                                                       |
+| Pictures           | Unit tests: every clip, direction and frame exists, for every layer of every gear                                                                                                                            |
+| Secrets            | `npm run check:secrets`, and the build stops at secret `VITE_` values                                                                                                                                        |
+| The game in a page | Browser tests: title, walking, talking, both quests to the end, gear, fighting, all skills of the thirteen Callings, helpers, buff, auras, defeat, pause, settings, turning the phone, keys                  |
+| The realm          | Unit tests with `OnlineGame` and `Realm` in one process: prediction, every skill of every Calling, helpers, late messages, portals, cheating, chat, blocking, ten players in one fight                       |
+| The server         | Unit tests over real sockets: tokens, heroes, two players, a second window, a lost connection, eight players in one fight, saving                                                                            |
+| Storage            | The same unit tests for the store in memory and in PostgreSQL 16. For PostgreSQL also: row level security, and that players can write nothing                                                                |
+| Playing together   | Browser tests with two browsers and a real server: making heroes, seeing each other, chat, coming back, taking over, a cut line                                                                              |
+| Speed              | `npm run measure`, `npx tsx scripts/measure-crowd.ts`                                                                                                                                                        |
 
 The browser tests play with keys on a desktop size, and with fingers on three phone sizes: iPhone 14
 sideways and upright, Pixel 7 sideways.
@@ -67,6 +67,18 @@ card. "Work" is the time that the game needs of the 16.7 ms of a frame.
 
 This does not measure a real phone's graphics chip.
 
+### What gear changes
+
+Simulated 100 times for each row, with a Squire: 15 Puddle Puffs first, then boars, always with the best gear found.
+
+| Defeated | Level | Blows for a boar (without gear) | Boar hits that one survives (without gear) | Has a Legendary |
+| -------- | ----- | ------------------------------- | ------------------------------------------ | --------------- |
+| 10       | 3     | 6.4 (7.0)                       | 7.7 (7.3)                                  | 2 %             |
+| 50       | 7     | 3.7 (5.0)                       | 18 (12)                                    | 5 %             |
+| 200      | 12    | 2.3 (3.7)                       | 53 (19)                                    | 22 %            |
+
+From level 10 on both maps are easy. They are for beginners, and stronger monsters are still to come.
+
 ### Many players
 
 Measured when there were four Callings. All on one map, of all of them, walking, attacking and using their skills. The clients and the server were on the same computer, so the way of the
@@ -85,5 +97,5 @@ A browser at the size of an iPhone 14 held sideways, with 20 others in different
 1. Open the page, turn the phone both ways, play for five minutes. Is the text readable, and do thumbs reach
    the buttons?
 2. Is there sound after the first tap, and does it stop when the page is in the background?
-3. Open Gear, change everything, turn the hero, and fight in it.
+3. Open Gear, change everything, turn the hero, and fight in it. Find a chest, and use what was in it.
 4. Set effects to "Low" and "Reduced motion" on, and use Crescent Strike.

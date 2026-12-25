@@ -18,6 +18,7 @@ import { levels } from './progress/levels';
 import { quests } from './story/quests';
 import { clovermeadow } from './maps/clovermeadow';
 import { gear, gearSets } from './gear/items';
+import { grades } from './gear/strength';
 import { heroRig } from './gear/rig';
 import { puddlePuff } from './monsters/puddle-puff';
 import { mossbackBoar } from './monsters/mossback-boar';
@@ -27,7 +28,7 @@ export * from './assets/manifests';
 export * from './assets/sounds';
 export * from './looks';
 export { blockedNames, blockedWords } from './story/blocked-names';
-export { gear, gearSets, harborGuide, heroRig, props, items, puddlePuff, quests, squire };
+export { gear, gearSets, grades, harborGuide, heroRig, props, items, puddlePuff, quests, squire };
 
 /** Everything the first world needs. */
 export const startContent = {
@@ -38,6 +39,6 @@ export const startContent = {
     ...[stillfist, starsage, dawnkeeper],
     ...[wellcaller, beastfriend],
   ],
-  ...{ monsters: [puddlePuff, mossbackBoar], gear, items, quests, levels },
+  ...{ monsters: [puddlePuff, mossbackBoar], gear, grades, items, quests, levels },
 };
 export const npcs = [harborGuide];

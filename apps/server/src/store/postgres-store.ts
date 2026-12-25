@@ -1,10 +1,14 @@
 import {
   appearanceSchema,
   characterStateSchema,
+  gradeSchema,
   MAX_CHARACTERS,
   type CharacterState,
   type CharacterSummary,
+  type Grade,
+  type OwnedGear,
 } from '@aetheria/shared';
+import { isBetter } from '@aetheria/game-rules';
 import pg from 'pg';
 import { z } from 'zod';
 import { tlsFor } from './supabase-ca';
@@ -18,9 +22,23 @@ import {
 
 const UNIQUE_VIOLATION = '23505';
 const wornSchema = characterStateSchema.shape.worn;
+/** Rows of equipment_loadouts for gear that makes stronger. The others are the looks. */
+const ARMED = 'armed:';
 /** Reads equipment_loadouts as { slot: gear }. */
-const WORN = `coalesce((select jsonb_object_agg(slot, gear_id)
-  from public.equipment_loadouts where character_id = c.id), '{}') as worn`;
+const WORN = `coalesce((select jsonb_object_agg(slot, gear_id) from public.equipment_loadouts
+  where character_id = c.id and not starts_with(slot, '${ARMED}')), '{}') as worn`;
+
+/** character_gear has "gear.grade". One without a grade is from before there were any. */
+const FIRST_GRADE: Grade = 'rare';
+function ownedOf(rows: unknown): OwnedGear {
+  const owned: Record<string, Grade> = {};
+  for (const row of z.array(z.string()).parse(rows)) {
+    const [id = '', name] = row.split('.');
+    const grade = name === undefined ? FIRST_GRADE : gradeSchema.parse(name);
+    if (isBetter(grade, owned[id])) owned[id] = grade;
+  }
+  return owned;
+}
 
 /** Characters in PostgreSQL. The tables are in database/migrations. */
 export class PostgresStore implements CharacterStore {
@@ -111,8 +129,11 @@ export class PostgresStore implements CharacterStore {
     const { rows } = await this.pool.query(
       `select c.name, c.class_id, c.look, c.version, c.level, c.experience, c.coins, c.hp, c.map_id, c.x, c.y,
          ${WORN},
-         coalesce((select jsonb_agg(gear_id order by earned_at, gear_id)
-           from public.character_gear where character_id = c.id), '[]') as earned,
+         coalesce((select jsonb_object_agg(substr(slot, ${ARMED.length + 1}), gear_id)
+           from public.equipment_loadouts
+           where character_id = c.id and starts_with(slot, '${ARMED}')), '{}') as armed,
+         coalesce((select jsonb_agg(gear_id order by gear_id)
+           from public.character_gear where character_id = c.id), '[]') as owned,
          coalesce((select jsonb_agg(jsonb_build_object('itemId', item_id, 'count', count) order by place)
            from public.inventory_items where character_id = c.id), '[]') as bag,
          coalesce((select jsonb_object_agg(quest_id,
@@ -127,7 +148,7 @@ export class PostgresStore implements CharacterStore {
     );
     const row = rows[0];
     if (!row) return null;
-    const { level, experience, coins, hp, x, y, worn, earned, bag, quests } = row;
+    const { level, experience, coins, hp, x, y, worn, armed, owned, bag, quests } = row;
     return {
       ...{ id, name: String(row.name), classId: String(row.class_id) },
       look: appearanceSchema.parse(row.look),
@@ -135,7 +156,7 @@ export class PostgresStore implements CharacterStore {
       blocked: z.array(z.uuid()).parse(row.blocked),
       state: characterStateSchema.parse({
         ...{ level, experience, coins, hp, mapId: row.map_id, x, y },
-        ...{ worn, earned, bag, quests },
+        ...{ worn, armed, owned: ownedOf(owned), bag, quests },
       }),
     };
   }
@@ -191,7 +212,7 @@ const numbersOf = ({ level, experience, coins, hp, mapId, x, y }: CharacterState
 
 /** The lists of a character. They are short, so all of each is written again. */
 async function saveParts(client: pg.PoolClient, id: string, state: CharacterState) {
-  const { bag, earned, worn, quests } = state;
+  const { bag, owned, worn, armed, quests } = state;
   const replace = async (table: string, columns: string, types: string, rows: object[]) => {
     await client.query(`delete from public.${table} where character_id = $1`, [id]);
     if (rows.length === 0) return;
@@ -210,11 +231,14 @@ async function saveParts(client: pg.PoolClient, id: string, state: CharacterStat
   await client.query(
     `insert into public.character_gear (character_id, gear_id)
      select $1, unnest($2::text[]) on conflict do nothing`,
-    [id, earned],
+    [id, Object.entries(owned).map(([gearId, grade]) => `${gearId}.${grade}`)],
   );
   await replace(
     ...(['equipment_loadouts', 'slot, gear_id', 'slot text, gear_id text'] as const),
-    Object.entries(worn).map(([slot, gearId]) => ({ slot, gear_id: gearId })),
+    [
+      ...Object.entries(worn),
+      ...Object.entries(armed).map(([slot, gearId]) => [ARMED + slot, gearId]),
+    ].map(([slot, gearId]) => ({ slot, gear_id: gearId })),
   );
   await replace(
     ...(['character_quests', 'quest_id, completed, counts'] as const),

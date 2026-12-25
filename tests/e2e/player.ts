@@ -227,7 +227,26 @@ export class TestPlayer {
     }
   }
 
-  /** Drinks Clover Tea. */
+  private async hasTea() {
+    if (this.touch) return this.page.locator('button.act.item').isVisible();
+    return !(await this.page.locator('.slots').innerText()).includes('Clover Tea 0');
+  }
+
+  /** Does what anybody would: uses what is stronger, and gets up again after a defeat. */
+  async getReady() {
+    const again = this.page.getByRole('button', { name: 'Get up again' });
+    if (await again.isVisible()) {
+      await again.click();
+      await expect(again).toBeHidden();
+    }
+    const gear = this.page.getByRole('button', { name: 'Gear' });
+    if ((await gear.getAttribute('data-news')) !== 'true') return;
+    await gear.click();
+    await this.page.getByRole('button', { name: 'Use the strongest' }).click();
+    await this.page.getByRole('button', { name: 'Done' }).click();
+  }
+
+  /** Drinks Clover Tea, if there is any. */
   async drink() {
     // A monster may hit in the same moment, so compare with the lowest
     let lowest = await this.hp();
@@ -237,6 +256,7 @@ export class TestPlayer {
           const hp = await this.hp();
           if (hp > lowest) return true;
           lowest = hp;
+          if (!(await this.hasTea())) return true;
           await this.sip();
           return false;
         },
@@ -254,7 +274,8 @@ export class TestPlayer {
   /** Goes to the nearest monster and hits it until one is defeated. */
   async fight(withSkill = false, kind = '') {
     const before = await this.defeated();
-    const end = Date.now() + 60_000;
+    // Boars charge past, and whoever loses one must begin again: it goes home and heals
+    const end = Date.now() + 110_000;
     let around = this.detour();
     while ((await this.defeated()) === before) {
       if (Date.now() > end) throw new Error('No monster was defeated');

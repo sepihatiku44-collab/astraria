@@ -18,7 +18,8 @@ const hero = (name: string): NewCharacter => ({ name, classId, look, state: star
 const later: NewCharacter['state'] = {
   ...{ ...start, level: 3, experience: 12, coins: 340, hp: 71, x: 420, y: 333 },
   worn: { ...start.worn, head: 'tide-helm' },
-  earned: ['tide-blade', 'tide-helm'],
+  armed: { ...start.armed, head: 'tide-helm' },
+  owned: { ...start.owned, 'tide-blade': 'epic', 'tide-helm': 'common' },
   bag: [
     { itemId: 'puddle-pearl', count: 7 },
     { itemId: 'clover-tea', count: 2 },
@@ -158,6 +159,24 @@ describe.skipIf(!adminUrl)('the store in PostgreSQL', () => {
   });
 
   contract(() => ({ store, account }));
+
+  it('reads heroes from before gear had strength, and keeps the best of each piece', async () => {
+    const me = await account();
+    const made = await store.create(me, hero('Early'));
+    if (typeof made === 'string') throw new Error(made);
+    await admin.query('insert into public.character_gear values ($1, $2)', [
+      ...[made.id, 'clover-charm'],
+    ]);
+    const early = await store.load(me, made.id);
+    expect(early?.state).toEqual({ ...start, owned: { 'clover-charm': 'rare' } });
+    if (!early) return;
+    const armed = { 'accessory-2': 'clover-charm' };
+    const now = { ...early.state, armed, owned: { 'clover-charm': 'epic' as const } };
+    await store.save(made.id, early.version, now);
+    expect((await store.load(me, made.id))?.state).toEqual(now);
+    // The looks of the list are not mixed with it
+    expect((await store.list(me))[0]?.worn).toEqual(start.worn);
+  });
 
   describe('a player who asks the database directly', () => {
     /** As the browser would, with the public key of Supabase. */

@@ -1,4 +1,5 @@
 import type { MonsterDefinition } from '@aetheria/shared';
+import { farPieces, meadowPieces } from '../gear/items';
 
 /** Slow to anger and hard to stop: it charges in a straight line, so step aside. */
 export const mossbackBoar: MonsterDefinition = {
@@ -19,6 +20,10 @@ export const mossbackBoar: MonsterDefinition = {
   loot: [
     { itemId: 'boar-moss', chance: 0.8, min: 1, max: 2 },
     { itemId: 'clover-tea', chance: 0.22, min: 1, max: 1 },
+  ],
+  gear: [
+    { chance: 0.15, pieces: meadowPieces },
+    { chance: 0.05, pieces: farPieces },
   ],
   attack: {
     kind: 'charge',

@@ -1,8 +1,10 @@
 import { startContent } from '@aetheria/content';
 import {
   acceptQuest,
+  arm,
   completeQuest,
   createWorld,
+  disarm,
   stepWorld,
   takeOff,
   wear,
@@ -29,6 +31,9 @@ export interface GameSource {
   /** Returns false when it is already clear that this cannot be. */
   wear(gearId: string): boolean;
   takeOff(slot: GearSlot): boolean;
+  /** Uses its strength. show = its look goes on as well. */
+  arm(gearId: string, show: boolean): boolean;
+  disarm(slot: GearSlot): boolean;
 }
 
 /** The game of one player on this device. Nothing of it is kept. */
@@ -55,5 +60,14 @@ export class LocalGame implements GameSource {
   }
   takeOff(slot: GearSlot) {
     return takeOff(this.world.player, slot);
+  }
+  arm(gearId: string, show: boolean) {
+    const { world } = this;
+    const done = arm(world.content, world.player, gearId);
+    if (done && show) wear(world, world.player, gearId);
+    return done;
+  }
+  disarm(slot: GearSlot) {
+    return disarm(this.world.player, slot);
   }
 }

@@ -56,6 +56,8 @@ export const sounds: SoundManifest = {
     sfx('blink', 0.5),
     sfx('dash', 0.55),
     ...['level-up', 'quest-step', 'quest-done', 'drink', 'coin', 'snort'].map((id) => sfx(id, 0.8)),
+    sfx('gear-found', 0.7),
+    sfx('gear-great', 0.9),
     sfx('splash', 0.5),
     sfx('respawn', 0.6),
     sfx('slash-1', 0.5),

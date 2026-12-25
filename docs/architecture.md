@@ -105,10 +105,31 @@ state of the player ─ playerPose ─ ClipClock ─ one moment ─────�
 A sword that swings behind the body changes from `weapon` to `weapon-back` by itself: its picture was cut at
 the body when it was drawn. So the order never has to change while playing.
 
-`wear` and `takeOff` are rules. The browser only asks for them, and online the server decides. Gear has no stats yet.
+`wear` and `takeOff` are rules. The browser only asks for them, and online the server decides.
 
 Gear is downloaded when it is first worn. Until it is there, the old clothes stay on. In the choice of a Calling
 what all of them wear at first is loaded one after the other.
+
+## The strength of gear
+
+What is seen and what makes stronger are two choices, so nobody has to give up a look they love.
+
+| Of a player | What it is                                 | Who changes it                                         |
+| ----------- | ------------------------------------------ | ------------------------------------------------------ |
+| `worn`      | What is seen. All looks are free           | `wear`, `takeOff`                                      |
+| `owned`     | Found gear and the best grade of each      | `giveGear`: chests and quests                          |
+| `armed`     | What of it counts, one piece for each slot | `arm`, `disarm`: only what is owned, from its level on |
+
+- Every piece has fixed numbers (`packages/content/src/gear/strength.ts`): how much comes from its slot and level,
+  what of it from what the piece is good at. The grade multiplies them. Nothing else is random, so two of the
+  same piece and grade are always the same.
+- `heroStats` adds it to the hero and the level. It is the only place where numbers of a hero come from.
+- A monster rolls its `gear` lines for each player by itself, and then the grade from `grades`. The panel shows
+  the same table, so the odds that players read are those of the rules.
+- A piece that one has already, as good or better, becomes coins. So the bag never fills with gear.
+- The first clothes have no strength: a new hero is as strong as their Calling says.
+- It needs no new table. `character_gear` keeps "gear.grade", and `equipment_loadouts` keeps the armed pieces
+  in slots that begin with `armed:`. A row without a grade is from before there were any, and is read as rare.
 
 ## Faces, hair and colours
 

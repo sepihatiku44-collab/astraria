@@ -16,6 +16,39 @@ export const GEAR_SLOTS = [
 export const gearSlotSchema = z.enum(GEAR_SLOTS);
 export type GearSlot = z.infer<typeof gearSlotSchema>;
 
+/** From plain to the best. GAME_DESIGN.md section 10. */
+export const GRADES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+export const gradeSchema = z.enum(GRADES);
+export type Grade = z.infer<typeof gradeSchema>;
+
+/** What a piece of gear adds to a hero. */
+export const strengthSchema = z.strictObject({
+  maxHp: z.int().min(0),
+  power: z.int().min(0),
+  defense: z.int().min(0),
+  /** A part of 1: 0.02 = two more critical hits in a hundred. */
+  criticalChance: z.number().min(0).max(0.5),
+});
+export type Strength = z.infer<typeof strengthSchema>;
+
+/** What a found piece can be, for all monsters. The chances of the grades are shown to players. */
+export const gradeTableSchema = z.record(
+  gradeSchema,
+  z.strictObject({
+    /** How likely it is among found pieces. All together are 1. */
+    chance: z.number().min(0).max(1),
+    /** How much stronger than common it is. */
+    share: z.number().min(1),
+    /** Coins for a piece that one has already, for each level of the piece. */
+    coins: z.int().min(1),
+  }),
+);
+export type GradeTable = z.infer<typeof gradeTableSchema>;
+
+/** What somebody has found, and the best grade of it. */
+export const ownedGearSchema = z.record(contentIdSchema, gradeSchema);
+export type OwnedGear = Readonly<Record<string, Grade>>;
+
 /** Something to wear. How it looks is in the pictures "<id>-front" and "<id>-back". */
 export const gearDefinitionSchema = z.strictObject({
   id: contentIdSchema,
@@ -26,8 +59,15 @@ export const gearDefinitionSchema = z.strictObject({
   hides: z.array(gearSlotSchema).default([]),
   /** A hat presses the hair down, so its tips do not stick through. */
   pressesHair: z.boolean().default(false),
-  /** It must be earned first. Everything else is free to try. */
+  /** Its look must be earned first. All other looks are free to try. */
   earned: z.boolean().default(false),
+  /** Its strength counts only from this level of the hero. */
+  level: z.int().min(1).default(1),
+  /**
+   * When it is common. Nobody has this for free, not even of the first clothes: the piece must be
+   * found. null = only a look.
+   */
+  strength: strengthSchema.nullable().default(null),
 });
 export type GearDefinition = z.infer<typeof gearDefinitionSchema>;
 

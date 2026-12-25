@@ -1,4 +1,5 @@
 import type { MonsterDefinition } from '@aetheria/shared';
+import { firstPieces } from '../gear/items';
 
 export const puddlePuff: MonsterDefinition = {
   id: 'puddle-puff',
@@ -19,6 +20,7 @@ export const puddlePuff: MonsterDefinition = {
     { itemId: 'puff-dew', chance: 0.6, min: 1, max: 2 },
     { itemId: 'clover-tea', chance: 0.14, min: 1, max: 1 },
   ],
+  gear: [{ chance: 0.12, pieces: firstPieces }],
   attack: {
     kind: 'leap',
     range: 58,

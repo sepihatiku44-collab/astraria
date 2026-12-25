@@ -929,7 +929,7 @@ button.act.interact .picture {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: 40% 1fr;
+  grid-template-columns: 40% minmax(0, 1fr);
   background: linear-gradient(90deg, rgb(14 13 32 / 0) 30%, rgb(14 13 32 / 0.6) 44%);
 }
 .mirror {
@@ -946,10 +946,15 @@ button.act.interact .picture {
   margin-block: auto;
 }
 .mirror .row:last-child:not(:first-child) {
-  justify-content: center;
+  /* Seven of them are too many for a small phone: they can be pushed aside */
+  justify-content: safe center;
   gap: 6px;
+  max-width: 100%;
+  overflow-x: auto;
+  touch-action: pan-x;
 }
 .mirror button.quiet {
+  flex: none;
   min-height: 44px;
   padding: 4px clamp(6px, 1vw, 12px) 6px;
   font-size: clamp(15px, 1.7vw, 18px);
@@ -1056,6 +1061,108 @@ button.item small {
 }
 button.item small {
   font-size: 13px;
+}
+
+/* How good found gear is. The name of the grade always stands beside the colour */
+.grade-common {
+  --grade: #e8e4f4;
+}
+.grade-uncommon {
+  --grade: #8cf08c;
+}
+.grade-rare {
+  --grade: #8cccff;
+}
+.grade-epic {
+  --grade: #dcb0ff;
+}
+.grade-legendary {
+  --grade: #ffc860;
+}
+.toasts [class^='grade-'] {
+  border-bottom: 2px solid var(--grade);
+  color: var(--grade);
+  font-weight: 700;
+}
+button.item[class*='grade-'] {
+  border-left: 5px solid var(--grade);
+}
+.shelves em {
+  color: var(--grade);
+  font-style: normal;
+  font-weight: 700;
+}
+.wardrobe button[aria-pressed='true'] em {
+  color: inherit;
+}
+button.item:disabled {
+  opacity: 0.65;
+}
+[data-news='true'] {
+  position: relative;
+}
+[data-news='true']::after {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #0e0d20;
+  background: #ff6070;
+  content: '';
+}
+.closet header .row {
+  gap: 6px;
+}
+.wardrobe button[aria-checked='true'].quiet {
+  border-color: #8a6a20;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0 0 8px;
+  text-align: center;
+}
+.stats div {
+  padding: 4px 2px 5px;
+  background: #1c2f4c;
+}
+.stats dt {
+  color: #d6d0f0;
+  font-size: 13px;
+}
+.stats dd {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+.shelves > .row {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.shelves > .row button {
+  min-height: 44px;
+  padding: 4px 12px 6px;
+  font-size: 16px;
+}
+.chances {
+  margin-top: 12px;
+  color: #d6d0f0;
+  font-size: 14px;
+}
+.chances summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #ffe070;
+  cursor: pointer;
+}
+.chances ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
 }
 
 /* Playing with others: signing in, heroes, chat */
@@ -1362,7 +1469,7 @@ button.link {
 /* The same question as in the game: is the screen taller than wide? */
 @media (max-aspect-ratio: 1/1) {
   .wardrobe {
-    grid-template: 46% 1fr / 1fr;
+    grid-template: 46% minmax(0, 1fr) / minmax(0, 1fr);
     background: none;
   }
   .mirror {
@@ -1370,6 +1477,17 @@ button.link {
   }
   .closet {
     padding: 8px var(--safe-right) 0 var(--safe-left);
+  }
+  .closet h2 {
+    font-size: 24px;
+  }
+  .closet header button,
+  .closet header button.quiet {
+    padding-inline: 10px;
+    font-size: 17px;
+  }
+  .shelves > .row button {
+    font-size: 14px;
   }
 }
 

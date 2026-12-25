@@ -8,15 +8,15 @@ still change.
 Most of these systems need accounts, saving and a server that decides. So they come in phases, one milestone
 at a time, and each one is only called done when it is coded and tested.
 
-| Phase | What it brings                                                                    | State                    |
-| ----- | --------------------------------------------------------------------------------- | ------------------------ |
-| 1     | One hero, two maps, fighting, EXP, loot, bag, quests, without a server            | Done, see the test plan  |
-| 2     | Accounts, making a hero, saving, seeing other players, local chat                 | Live for friends to test |
-| 3     | Four Callings, attributes, skill trees, gear with strength, Echoes, bosses, party | Begun: thirteen Callings |
-| 4     | Guilds, trade, stalls, auction, friends, post                                     | Planned                  |
-| 5     | More zones, Oaths, arena, companions, festivals, mini-games                       | Planned                  |
-| 6     | Wellspring War, keeps, Skyfields. Needs many players and load tests               | Planned, new             |
-| 7     | Renewal, Last Oath, Wayfarers, Wellsprites, relics, bonds                         | Planned, new             |
+| Phase | What it brings                                                                    | State                          |
+| ----- | --------------------------------------------------------------------------------- | ------------------------------ |
+| 1     | One hero, two maps, fighting, EXP, loot, bag, quests, without a server            | Done, see the test plan        |
+| 2     | Accounts, making a hero, saving, seeing other players, local chat                 | Live for friends to test       |
+| 3     | Four Callings, attributes, skill trees, gear with strength, Echoes, bosses, party | Begun: thirteen Callings, gear |
+| 4     | Guilds, trade, stalls, auction, friends, post                                     | Planned                        |
+| 5     | More zones, Oaths, arena, companions, festivals, mini-games                       | Planned                        |
+| 6     | Wellspring War, keeps, Skyfields. Needs many players and load tests               | Planned, new                   |
+| 7     | Renewal, Last Oath, Wayfarers, Wellsprites, relics, bonds                         | Planned, new                   |
 
 Phases 1 to 5 are those of [GAME_DESIGN.md](../GAME_DESIGN.md) section 20. Phases 6 and 7 are new.
 
@@ -105,22 +105,22 @@ Group 3 needs a new part of the rules first: something that fights for a player 
 
 | Asked for             | Our name                                                          | Phase | Today                       |
 | --------------------- | ----------------------------------------------------------------- | ----- | --------------------------- |
-| Equipment             | Gear                                                              | 3     | Looks only, no strength yet |
-| Weapon                | Weapons                                                           | 3     | Looks only                  |
-| Armor                 | Armor                                                             | 3     | Looks only                  |
-| Accessory             | Charms                                                            | 3     | Looks only                  |
+| Equipment             | Gear                                                              | 3     | Works: looks and strength   |
+| Weapon                | Weapons                                                           | 3     | Works                       |
+| Armor                 | Armor                                                             | 3     | Works                       |
+| Accessory             | Charms                                                            | 3     | Works                       |
 | Equipment Refinement  | Tempering: known odds, gear never breaks                          | 3     | Planned                     |
 | Equipment Enchantment | Runework                                                          | 5     | Planned                     |
 | Card Socket           | Echo Slots                                                        | 3     | Planned                     |
 | Card Compound         | Echo Binding                                                      | 3     | Planned                     |
 | Equipment Upgrade     | Reforging                                                         | 5     | Planned                     |
-| Item Rarity           | Rarity                                                            | 3     | Planned                     |
+| Item Rarity           | Rarity                                                            | 3     | Works: five grades of gear  |
 | Inventory             | Bag                                                               | 1     | Works, 20 places, not saved |
 | Storage               | Vault                                                             | 3     | Planned                     |
 | Kafra Storage         | Tidekeeper Service: vault and travel, from an own order of people | 3     | Planned                     |
 | Consumable Item       | Consumables                                                       | 1     | Clover Tea                  |
 | Costume Equipment     | Costumes                                                          | 1     | Works                       |
-| Headgear              | Headgear                                                          | 1     | Works, looks only           |
+| Headgear              | Headgear                                                          | 1     | Works                       |
 | Item Crafting         | Crafting                                                          | 3     | Planned                     |
 | Item Identification   | Appraisal                                                         | 5     | Planned                     |
 | Item Drop             | Drops                                                             | 1     | Works                       |

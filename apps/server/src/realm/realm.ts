@@ -1,5 +1,7 @@
 import { blockedWords } from '@aetheria/content';
 import {
+  arm,
+  disarm,
   acceptQuest,
   arrive,
   completeQuest,
@@ -333,6 +335,12 @@ const HANDLERS: Handlers = {
   },
   wear: (realm, member, { gearId }) =>
     realm.act(member, (zone, player) => void wear(zone, player, gearId)),
+  arm: (realm, member, { gearId, show }) =>
+    realm.act(member, (zone, player) => {
+      if (arm(zone.content, player, gearId) && show) wear(zone, player, gearId);
+    }),
+  disarm: (realm, member, { slot }) =>
+    realm.act(member, (_zone, player) => void disarm(player, slot)),
   'take-off': (realm, member, { slot }) =>
     realm.act(member, (_zone, player) => void takeOff(player, slot)),
   chat: (realm, member, { text }) => realm.say(member, text),

@@ -22,6 +22,8 @@ export interface Settings {
   flashes: boolean;
   /** Calmer camera, no blinking, no moving decoration. */
   reducedMotion: boolean;
+  /** Whoever uses stronger gear puts on its look as well. */
+  gearLook: boolean;
   /** Size of the touch buttons in percent. */
   buttonSize: number;
   /** Key positions, so any keyboard layout works. */
@@ -63,6 +65,7 @@ export function defaultSettings(prefersReducedMotion: boolean): Settings {
     shake: !prefersReducedMotion,
     flashes: !prefersReducedMotion,
     reducedMotion: prefersReducedMotion,
+    gearLook: true,
     buttonSize: 100,
     keys: DEFAULT_KEYS,
   };
@@ -91,6 +94,7 @@ export function readSettings(saved: string | null, defaults: Settings): Settings
     flashes: typeof data.flashes === 'boolean' ? data.flashes : defaults.flashes,
     reducedMotion:
       typeof data.reducedMotion === 'boolean' ? data.reducedMotion : defaults.reducedMotion,
+    gearLook: typeof data.gearLook === 'boolean' ? data.gearLook : defaults.gearLook,
     buttonSize: whole(data.buttonSize, min, max, defaults.buttonSize),
     keys: readKeys(data.keys) ?? defaults.keys,
   };

@@ -103,6 +103,7 @@ export function Hud({
           className="square"
           aria-label="Gear"
           disabled={!free}
+          data-news={hud.better.length > 0}
           onClick={onGear}
         >
           <svg viewBox="0 0 10 10" width="26" height="26" aria-hidden="true">

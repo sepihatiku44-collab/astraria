@@ -1,5 +1,6 @@
 import { npcs } from '@aetheria/content';
 import {
+  betterGear,
   canRespawn,
   countOf,
   heroStats,
@@ -9,7 +10,7 @@ import {
   type Bag,
   type World,
 } from '@aetheria/game-rules';
-import type { WornGear } from '@aetheria/shared';
+import type { GearSlot, Grade, OwnedGear, Strength, WornGear } from '@aetheria/shared';
 
 export interface HudSkill {
   id: string;
@@ -44,7 +45,8 @@ export interface HudQuest {
 /** A short message. big = in the middle, for great moments. */
 export interface HudToast {
   id: number;
-  kind: 'small' | 'warning' | 'big';
+  /** The last ones tell of found gear. */
+  kind: 'small' | 'warning' | 'big' | `grade-${Grade}`;
   text: string;
 }
 
@@ -73,7 +75,12 @@ export interface HudState extends HudExtras {
   toNext: number | null;
   coins: number;
   bag: Bag;
-  earned: readonly string[];
+  /** Found gear, what of it is in use, and which pieces would be better. */
+  owned: OwnedGear;
+  armed: WornGear;
+  better: readonly string[];
+  /** With level and gear. */
+  strength: Strength;
   /** On its own button. */
   quickItem: (HudSkill & { count: number }) | null;
   quests: HudQuest[];
@@ -99,6 +106,23 @@ const cooling = (
   { id, name, cooldownMs }: Omit<HudSkill, 'remainingMs'>,
   cooldowns: Record<string, number>,
 ): HudSkill => ({ id, name, cooldownMs, remainingMs: inSteps(cooldowns[id] ?? 0) });
+
+export const GRADE_NAMES: Record<Grade, string> = {
+  ...{ common: 'Common', uncommon: 'Uncommon', rare: 'Rare' },
+  ...{ epic: 'Epic', legendary: 'Legendary' },
+};
+
+export const SLOT_NAMES: Record<GearSlot, string> = {
+  weapon: 'Weapon',
+  offhand: 'Off hand',
+  head: 'Head',
+  body: 'Body',
+  gloves: 'Gloves',
+  boots: 'Boots',
+  'accessory-1': 'Accessory 1',
+  'accessory-2': 'Accessory 2',
+  costume: 'Costume',
+};
 
 export const nameOfNpc = (id: string) => npcs.find((npc) => npc.id === id)?.name ?? id;
 
@@ -137,15 +161,18 @@ function readQuickItem(world: World): HudState['quickItem'] {
 export function readHud(world: World, extras: HudExtras): HudState {
   const { player, map, content } = world;
   const { hero } = player;
+  const strength = heroStats(world, player);
   const helpers = [...content.heroes.flatMap(({ skills }) => skills), ...content.items];
   return {
     mapName: map.name,
     heroId: hero.id,
     heroName: player.name,
     hp: Math.ceil(player.hp),
-    maxHp: heroStats(world, player).maxHp,
+    maxHp: strength.maxHp,
     ...{ level: player.level, experience: player.experience, toNext: toNextLevel(world, player) },
-    ...{ coins: player.coins, bag: player.bag, earned: player.earned },
+    ...{ coins: player.coins, bag: player.bag, owned: player.owned },
+    ...{ armed: player.armed, strength },
+    better: betterGear(content, player).map(({ id }) => id),
     quickItem: readQuickItem(world),
     quests: readQuests(world),
     attack: { id: hero.basicAttack.id, name: hero.basicAttack.name },

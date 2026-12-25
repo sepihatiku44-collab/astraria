@@ -1,4 +1,10 @@
-import type { Appearance, CharacterState, SkillDefinition, WornGear } from '@aetheria/shared';
+import {
+  GRADES,
+  type Appearance,
+  type CharacterState,
+  type SkillDefinition,
+  type WornGear,
+} from '@aetheria/shared';
 import type { Drop } from '../progress/loot';
 import type { GameEvent } from '../world/events';
 import type { Point } from '../world/geometry';
@@ -31,6 +37,8 @@ export type DropFrame = readonly [
   count: number,
   x: number,
   y: number,
+  /** For gear, from 1. 0 = it is something else. */
+  grade: number,
   ageMs: number,
 ];
 export type PlayerFrame = readonly [
@@ -68,7 +76,7 @@ export interface SelfFrame extends Pick<
 /** What the own hero has gained. */
 export type Book = Pick<
   CharacterState,
-  'level' | 'experience' | 'coins' | 'bag' | 'earned' | 'quests' | 'worn'
+  'level' | 'experience' | 'coins' | 'bag' | 'owned' | 'quests' | 'worn' | 'armed'
 >;
 
 /** Everything about a map, for somebody who has just come. */
@@ -237,8 +245,8 @@ export const cardOf = ({ id, name, look, hero, level, worn }: Player): PlayerCar
 });
 
 export const bookOf = (player: Player): Book => {
-  const { level, experience, coins, bag, earned, quests, worn } = player;
-  return { level, experience, coins, bag: [...bag], earned: [...earned], quests, worn };
+  const { level, experience, coins, bag, owned, quests, worn, armed } = player;
+  return { level, experience, coins, bag: [...bag], owned, quests, worn, armed };
 };
 
 /** Exact numbers: the browser goes on from here with the same rules. */
@@ -280,15 +288,16 @@ export function applySelfFrame(content: WorldContent, player: Player, frame: Sel
   });
 }
 
-export const frameOfDrop = ({ id, itemId, count, position, ageMs }: Drop): DropFrame => [
+export const frameOfDrop = ({ id, itemId, count, grade, position, ageMs }: Drop): DropFrame => [
   ...([id, itemId, count, Math.round(position.x), Math.round(position.y)] as const),
-  Math.round(ageMs),
+  ...([grade === null ? 0 : GRADES.indexOf(grade) + 1, Math.round(ageMs)] as const),
 ];
 export const dropOfFrame = (
-  [id, itemId, count, x, y, ageMs]: DropFrame,
+  [id, itemId, count, x, y, grade, ageMs]: DropFrame,
   ownerId: string,
 ): Drop => ({
   ...{ id, ownerId, itemId, count, position: { x, y }, ageMs },
+  grade: GRADES[grade - 1] ?? null,
 });
 
 /** The same for two frames that differ only in their age. */

@@ -173,6 +173,7 @@ export const blob: MonsterDefinition = {
   ...{ alertMs: 300, hitStunMs: 200, respawnMs: 3000 },
   ...{ experience: 30, coins: { min: 2, max: 2 } },
   loot: [{ itemId: 'gel', chance: 1, min: 1, max: 1 }],
+  gear: [],
   attack: {
     ...{ range: 50, windupMs: 500, strikeMs: 200, recoverMs: 500, impactRadius: 20 },
     ...{ coefficient: 1, kind: 'leap', overrun: 0 },
@@ -181,7 +182,7 @@ export const blob: MonsterDefinition = {
 
 const wear = (id: string, slot: GearDefinition['slot']): GearDefinition => ({
   ...{ id, slot, name: id, description: 'For tests.', hides: [], pressesHair: false },
-  earned: false,
+  ...{ earned: false, level: 1, strength: null },
 });
 export const testGear: GearDefinition[] = [
   wear('sword', 'weapon'),
@@ -224,6 +225,13 @@ export const testWorld = (change: Partial<MapDefinition> = {}, seed = 1) =>
       heroes: [hero, archer, fencer],
       monsters: [blob],
       gear: testGear,
+      grades: {
+        common: { chance: 0.5, share: 1, coins: 2 },
+        uncommon: { chance: 0.2, share: 1.25, coins: 4 },
+        rare: { chance: 0.15, share: 1.5, coins: 10 },
+        epic: { chance: 0.1, share: 2, coins: 20 },
+        legendary: { chance: 0.05, share: 3, coins: 50 },
+      },
       items: [
         { ...{ id: 'gel', name: 'Gel', description: 'For tests.', kind: 'material', stack: 3 } },
         {

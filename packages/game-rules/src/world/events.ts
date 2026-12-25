@@ -1,3 +1,4 @@
+import type { Grade } from '@aetheria/shared';
 import type { Point } from './geometry';
 
 /**
@@ -68,6 +69,15 @@ export type GameEvent =
   | { type: 'level-up'; playerId: string; level: number; at: Point }
   /** itemId null = coins. */
   | { type: 'loot-taken'; playerId: string; itemId: string | null; count: number; at: Point }
+  /** coins = they had one that is as good, and got these for it. */
+  | {
+      type: 'gear-found';
+      playerId: string;
+      gearId: string;
+      grade: Grade;
+      coins: number | null;
+      at: Point;
+    }
   | { type: 'item-used'; playerId: string; itemId: string; at: Point }
   | { type: 'quest-accepted'; playerId: string; questId: string }
   | { type: 'quest-progress'; playerId: string; questId: string }
@@ -79,6 +89,7 @@ export type GameEvent =
 /** Nobody else needs to know about these. */
 const PRIVATE = new Set<GameEvent['type']>([
   ...(['refused', 'experience', 'loot-taken', 'portal-closed', 'map-entered'] as const),
+  'gear-found',
   ...(['quest-accepted', 'quest-progress', 'quest-ready', 'quest-completed'] as const),
 ]);
 const SEEN_ALONE = new Set<GameEvent['type']>(['shot-burst', 'field-struck']);

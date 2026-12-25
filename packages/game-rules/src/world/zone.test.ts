@@ -131,14 +131,22 @@ describe('a saved player', () => {
     const world = testWorld();
     const state = {
       ...toState(world.player, 'gone'),
-      ...{ worn: { weapon: 'sword', body: 'lost' }, earned: ['medal', 'lost'], level: 99 },
+      ...{
+        worn: { weapon: 'sword', body: 'lost' },
+        owned: { medal: 'epic' as const, lost: 'rare' as const },
+        level: 99,
+      },
       bag: [{ itemId: 'lost', count: 1 }],
       ...{ x: 5000, y: 5000 },
     };
     const { player, mapId } = fromState(world.content, identity, state);
     wakeUp(world, player);
     expect(mapId).toBe('test-field');
-    expect(player).toMatchObject({ worn: { weapon: 'sword' }, earned: ['medal'], bag: [] });
+    expect(player).toMatchObject({
+      worn: { weapon: 'sword' },
+      owned: { medal: 'epic' },
+      bag: [],
+    });
     expect(player).toMatchObject({ level: 3, position: world.map.spawn });
   });
 });

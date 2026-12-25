@@ -253,6 +253,14 @@ export const monsterDefinitionSchema = z.strictObject({
       max: z.int().min(1),
     }),
   ),
+  /** Which gear it may leave. Its grade is rolled from the table of all monsters. */
+  gear: z.array(
+    z.strictObject({
+      chance: z.number().min(0).max(1),
+      /** One of these, all as likely. */
+      pieces: z.array(contentIdSchema).min(1),
+    }),
+  ),
   attack: z.strictObject({
     /** A leap hits where it lands. A charge hits everything on a straight way. */
     kind: z.enum(['leap', 'charge']),

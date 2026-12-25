@@ -4,6 +4,7 @@ import type { Zone } from '../world/world';
 import { countOf, takeFrom } from './bag';
 import { giveExperience } from './experience';
 import { giveItem } from './items';
+import { giveGear } from './strength';
 
 /** What the player has done for a quest. Things to collect are counted in the bag instead. */
 export interface QuestProgress {
@@ -12,6 +13,9 @@ export interface QuestProgress {
   counts: number[];
 }
 export type QuestState = 'locked' | 'available' | 'accepted' | 'ready' | 'completed';
+
+/** Gear from a person is better than what lies on a field. */
+const QUEST_GRADE = 'rare';
 
 const goalOf = (objective: QuestObjective) => ('count' in objective ? objective.count : 1);
 
@@ -76,12 +80,12 @@ export function completeQuest(zone: Zone, player: Player, questId: string): bool
     if (left > 0) {
       const position = { ...player.position };
       zone.drops.push({
-        ...{ id: ++zone.lastDropId, ownerId: player.id, itemId, count: left },
+        ...{ id: ++zone.lastDropId, ownerId: player.id, itemId, count: left, grade: null },
         ...{ position, ageMs: 0 },
       });
     }
   }
-  player.earned = [...player.earned, ...gearIds];
+  for (const id of gearIds) giveGear(content, player, id, QUEST_GRADE);
   zone.events.push({ type: 'quest-completed', playerId: player.id, questId });
   giveExperience(zone, player, experience);
   return true;

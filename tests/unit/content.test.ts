@@ -2,6 +2,7 @@ import {
   assetManifests,
   gear,
   gearSets,
+  grades,
   heroRig,
   isKnownLook,
   LOOKS,
@@ -14,6 +15,7 @@ import {
   GEAR_SLOTS,
   gearDefinitionSchema,
   gearSetSchema,
+  gradeTableSchema,
   itemDefinitionSchema,
   levelCurveSchema,
   mapDefinitionSchema,
@@ -36,6 +38,7 @@ import {
   layersOf,
   npcInReach,
   TALK_RANGE,
+  worthOf,
 } from '@aetheria/game-rules';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -130,6 +133,37 @@ describe('gear', () => {
       expect(layers.has(layer), layer).toBe(true);
     expect(isKnownLook(hero.look)).toBe(true);
     expect(isKnownLook({ ...hero.look, hair: 'hair-of-somebody-else' })).toBe(false);
+  });
+
+  it('has strength for everything but costumes, and more on higher levels', () => {
+    gradeTableSchema.parse(grades);
+    const all = Object.values(grades).reduce((sum, { chance }) => sum + chance, 0);
+    expect(all).toBeCloseTo(1, 9);
+    for (const { id, slot, strength } of gear) {
+      expect(strength === null, id).toBe(slot === 'costume');
+      if (strength) expect(worthOf(strength), id).toBeGreaterThan(3);
+    }
+    const best = (slot: string, from: number, to: number) =>
+      gear.flatMap((item) =>
+        item.strength && item.slot === slot && item.level >= from && item.level <= to
+          ? [worthOf(item.strength)]
+          : [],
+      );
+    for (const slot of ['weapon', 'offhand', 'head', 'body', 'gloves', 'boots', 'accessory-1'])
+      expect(Math.min(...best(slot, 5, 8)), slot).toBeGreaterThan(Math.max(...best(slot, 1, 1)));
+  });
+
+  it('every piece with strength can be found somewhere', () => {
+    const left = new Set(monsters.flatMap((one) => one.gear.flatMap(({ pieces }) => pieces)));
+    for (const { rewards } of quests) rewards.gearIds.forEach((id) => left.add(id));
+    expect([...left].sort()).toEqual(
+      gear
+        .filter(({ strength }) => strength)
+        .map(({ id }) => id)
+        .sort(),
+    );
+    for (const grade of Object.keys(grades))
+      expect(pictures.has(`chest-${grade}`), grade).toBe(true);
   });
 
   it('every set has real pieces for different slots, and every aura has its pictures', () => {

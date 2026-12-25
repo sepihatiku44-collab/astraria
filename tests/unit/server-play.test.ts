@@ -1,5 +1,5 @@
 import { startContent } from '@aetheria/content';
-import { heroOf, NO_INPUT, type PlayerInput } from '@aetheria/game-rules';
+import { heroOf, heroStats, NO_INPUT, type PlayerInput } from '@aetheria/game-rules';
 import { ROOM_NAME, type CharacterSummary, type ChatLine } from '@aetheria/shared';
 import { matchMaker } from '@colyseus/core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -190,6 +190,31 @@ describe('the world', () => {
     expect(member?.player.position.x).toBeLessThan(before - 20);
     await farid.stop();
     expect(server.visits.isPlaying(hero.id)).toBe(false);
+  });
+
+  it('found gear makes stronger, and the server lets nobody use what they have not found', async () => {
+    const game = await signIn('gita');
+    const hero = await game.create('Gita', 'squire', look);
+    const saved = await store.load(developmentAccount('gita'), hero.id);
+    if (!saved) throw new Error('Nothing was saved');
+    const owned = { 'harbor-blade': 'epic', 'dawn-raiment': 'legendary' } as const;
+    await store.save(hero.id, saved.version, { ...saved.state, owned });
+    const gita = await play(game, hero);
+    await wait(400);
+    const { player, content } = gita.visit.game.world;
+    const strength = () => heroStats({ content }, player);
+    expect(player.owned).toEqual(owned);
+    const before = strength();
+    gita.visit.game.arm('emberfang', true); // not theirs
+    gita.visit.game.arm('dawn-raiment', true); // from level 8
+    gita.visit.game.arm('harbor-blade', false);
+    await vi.waitFor(() => expect(player.armed).toEqual({ weapon: 'harbor-blade' }), 3000);
+    await wait(200);
+    expect(player.armed).toEqual({ weapon: 'harbor-blade' });
+    expect(player.worn).toEqual(saved.state.worn);
+    expect(strength().power).toBeGreaterThan(before.power);
+    await gita.stop();
+    expect((await stateOf('gita', hero))?.armed).toEqual({ weapon: 'harbor-blade' });
   });
 
   it('eight browsers fight for the same loot, and nothing is there twice', async () => {

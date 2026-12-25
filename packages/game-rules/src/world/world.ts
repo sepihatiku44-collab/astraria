@@ -1,6 +1,7 @@
 import type {
   ClassDefinition,
   GearDefinition,
+  GradeTable,
   ItemDefinition,
   LevelCurve,
   MapDefinition,
@@ -32,6 +33,7 @@ export interface WorldContent {
   monsters: readonly MonsterDefinition[];
   /** Everything that can be worn. */
   gear: readonly GearDefinition[];
+  grades: GradeTable;
   items: readonly ItemDefinition[];
   quests: readonly QuestDefinition[];
   levels: LevelCurve;
